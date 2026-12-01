@@ -1,0 +1,64 @@
+@startuml 14-arquitectura
+!pragma layout smetana
+!include _estilo.iuml
+skinparam RectangleFontSize 10
+skinparam RectangleStereotypeFontSize 8
+skinparam NodeFontSize 11
+skinparam ArrowFontSize 9
+skinparam rectangle {
+  BackgroundColor<<layer>> #F6F6F6
+  BorderColor<<layer>> #6B1E36
+  BorderStyle<<layer>> dashed
+  FontStyle<<layer>> bold
+}
+
+title Arquitectura en N capas (cf. Kappel et al., Fig. 4-4 y 4-5) y despliegue de SIGMA-SGM
+
+node "Cliente" as CLI {
+  rectangle "Navegador web\n(HTML + CSS, Ajax de Faces)" as BR
+}
+
+node "Payara Server Community 7  (compatible con GlassFish 7 · Jakarta EE 10 · JDK 21)\ndomain1 · HTTP 8180 · admin 4848" as SRV {
+  rectangle "dist/sgm.war  (contexto /sgm, un solo WAR con EJB Lite)" as WAR {
+    rectangle "Capa de presentación  (paquetes *.controlador + web/)" <<layer>> as LP {
+      rectangle "AuthFilter\n@WebFilter(urlPatterns = /*)" <<filter>> as AF
+      rectangle "FacesServlet\n(*.xhtml)" <<controller MVC>> as FS
+      rectangle "Facelets: template.xhtml, componentes/,\nresources/componentes/ (sgm:),\nindex, login, vistas/<módulo>/*.xhtml" <<view MVC>> as VW
+      rectangle "Beans CDI @Named\nseguridad: LoginBean, SesionBean\ncomun: IndiceBean, DepartamentoBean\nactivos: ActivoBean\nsolicitudes: SolicitudBean\ncalendario: CalendarioBean\nauditoria: BitacoraBean" <<controller>> as CT
+    }
+    rectangle "Capa de negocio  (paquetes *.negocio)" <<layer>> as LN {
+      rectangle "EJB @Stateless\nAuthService · DepartamentoService ·\nActivoService · SolicitudService ·\nProgramaAnualService · BitacoraService" <<service>> as SVC
+      rectangle "Reglas puras (sin contenedor, JUnit 5)\nFolioReglas · GarantiaReglas · SolicitudReglas ·\nFilaReglas · CalendarioReglas · UsuarioVigente\nReglaNegocioException (@ApplicationException rollback)" <<rules>> as RG
+    }
+    rectangle "Capa de datos  (paquetes *.datos + *.modelo)" <<layer>> as LD {
+      rectangle "Beans de acceso a datos: EJB @Stateless\nAbstractFacade<T> → UsuarioFacade, DepartamentoFacade,\nBitacoraFacade, ActivoFacade, SolicitudFacade,\nProgramaAnualFacade" <<data access>> as FAC
+      rectangle "JPA 3.1 (EclipseLink)\n@PersistenceContext(unitName = sigmaPU)\nJTA · ddl-generation = none\n7 entidades @Entity" <<persistence>> as JPA
+    }
+  }
+  rectangle "Recurso JNDI jdbc/sigmaSGM\n(pool SigmaPool, driver PostgreSQL JDBC 42.7.4\nen domains/domain1/lib)" <<jdbc resource>> as JNDI
+}
+
+node "Servidor de base de datos" as DBS {
+  database "PostgreSQL · localhost:5432\nbase sigma_sgm (db/sigma_sgm.sql)\n7 tablas + trigger de bitácora inmutable" as DB
+}
+
+BR --> AF : "1 petición HTTP\nGET / POST"
+AF --> FS : "doFilter\n(sesión y rol)"
+FS --> CT : "2 acción / EL"
+CT --> SVC : "3 @EJB"
+SVC --> RG
+SVC --> FAC : "@EJB"
+FAC --> JPA : EntityManager
+JPA --> JNDI : "jta-data-source"
+JNDI --> DB : JDBC
+FS --> VW : "4 selección de vista\n(outcome)"
+VW ..> CT : "EL #{bean…}"
+VW --> BR : "5 respuesta HTML"
+
+legend bottom
+  Capas según §4.5.2 (N-layer): presentación (servidor web/Faces), negocio (servidor de aplicaciones: EJB y reglas)
+  y datos (acceso a datos + servidor de BD). Dentro del contenedor se sigue el patrón MVC "Model 2" (Fig. 4-5):
+  FacesServlet = Controller, Facelets = View, beans CDI + EJB + entidades = Model. Numeración 1-5 = ciclo petición/respuesta.
+  Despliegue: ant dist → ant setup-db (pool y recurso) → ant deploy. Sin descriptores propietarios de Payara.
+endlegend
+@enduml

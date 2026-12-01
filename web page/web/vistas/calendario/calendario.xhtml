@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Calendario anual #{calendarioBean.anio}</ui:define>
+    <ui:define name="content">
+        <h1>Calendario anual de mantenimiento y calibración #{calendarioBean.anio}</h1>
+        <p class="texto-suave">Programa compartido por todos los departamentos. Los Jefes de departamento programan sus
+            activos y el Encargado de mantenimiento cualquiera; Gerencia y Calidad consultan. Un mes se considera
+            <strong>saturado</strong> con #{calendarioBean.umbral} o más preventivos internos.</p>
+
+        <h:form id="frmFiltros" styleClass="formulario filtros">
+            <sgm:campoFormulario etiqueta="Año">
+                <h:selectOneMenu id="anio" value="#{calendarioBean.anio}">
+                    <f:selectItems value="#{calendarioBean.anios}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Departamento">
+                <h:selectOneMenu id="dep" value="#{calendarioBean.departamentoId}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{calendarioBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Tipo">
+                <h:selectOneMenu id="tipo" value="#{calendarioBean.tipoFiltro}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{calendarioBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <div class="acciones">
+                <h:commandButton id="btnVer" value="Ver" action="#{calendarioBean.cargar}" styleClass="btn btn-primario"/>
+            </div>
+        </h:form>
+
+        <ui:fragment rendered="#{calendarioBean.haySaturacion}">
+            <p class="aviso">Hay meses saturados en #{calendarioBean.anio} (resaltados en la fila «Carga por mes»).
+                Al programar en ellos, negocia otro mes con el Encargado de mantenimiento.</p>
+        </ui:fragment>
+
+        <h:form id="frmCalendario">
+            <div class="tabla-scroll">
+                <table class="calendario" id="tblCalendario">
+                    <thead>
+                        <tr>
+                            <th class="col-activo" scope="col">Activo</th>
+                            <ui:repeat value="#{calendarioBean.mesesCortos}" var="m"><th scope="col">#{m}</th></ui:repeat>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{calendarioBean.filas}" var="fila">
+                            <tr>
+                                <th scope="row" class="col-activo">
+                                    <span class="dep-marca #{fila.claseDepartamento}"></span>
+                                    <strong>#{fila.activo.codigoInterno}</strong>
+                                    <span class="texto-suave">#{fila.activo.nombre} · #{fila.activo.departamento.clave}</span>
+                                </th>
+                                <ui:repeat value="#{fila.celdas}" var="celda">
+                                    <td class="#{empty celda.programas ? 'vacia' : 'ocupada'}">
+                                        <ui:repeat value="#{celda.programas}" var="pr">
+                                            <h:commandLink id="chip" action="#{calendarioBean.seleccionar(pr)}"
+                                                           rendered="#{calendarioBean.puedeEditar(pr)}"
+                                                           styleClass="chip #{fila.claseDepartamento} tipo-#{pr.tipo.clave} pe-#{pr.estado.clave}"
+                                                           title="#{pr.tipo.etiqueta} #{pr.ejecutor.etiqueta.toLowerCase()} · #{pr.estado.etiqueta}#{pr.conDesfase ? ' (realizado en '.concat(calendarioBean.nombreMes(pr.mesReal)).concat(')') : ''} — clic para mover o marcar realizado">
+                                                #{pr.tipo.clave == 'PREVENTIVO' ? 'P' : 'C'}#{pr.ejecutor.clave == 'EXTERNO' ? 'e' : ''}#{pr.estado.clave == 'REALIZADO' ? ' ✓' : ''}#{pr.estado.clave == 'REPROGRAMADO' ? ' ↻' : ''}#{pr.conDesfase ? ' →'.concat(calendarioBean.mesCorto(pr.mesReal)) : ''}
+                                            </h:commandLink>
+                                            <h:outputText rendered="#{not calendarioBean.puedeEditar(pr)}"
+                                                          styleClass="chip #{fila.claseDepartamento} tipo-#{pr.tipo.clave} pe-#{pr.estado.clave}"
+                                                          title="#{pr.tipo.etiqueta} #{pr.ejecutor.etiqueta.toLowerCase()} · #{pr.estado.etiqueta}#{pr.conDesfase ? ' (realizado en '.concat(calendarioBean.nombreMes(pr.mesReal)).concat(')') : ''}"
+                                                          value="#{pr.tipo.clave == 'PREVENTIVO' ? 'P' : 'C'}#{pr.ejecutor.clave == 'EXTERNO' ? 'e' : ''}#{pr.estado.clave == 'REALIZADO' ? ' ✓' : ''}#{pr.estado.clave == 'REPROGRAMADO' ? ' ↻' : ''}#{pr.conDesfase ? ' →'.concat(calendarioBean.mesCorto(pr.mesReal)) : ''}"/>
+                                        </ui:repeat>
+                                    </td>
+                                </ui:repeat>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                    <tfoot>
+                        <tr class="fila-carga">
+                            <th scope="row" class="col-activo">Carga por mes<br/><small>preventivos internos</small></th>
+                            <ui:repeat value="#{calendarioBean.carga}" var="c">
+                                <td class="#{c.saturado ? 'saturado' : ''}" title="#{c.saturado ? 'Mes saturado' : ''}">
+                                    #{c.carga}#{c.saturado ? ' ⚠' : ''}
+                                </td>
+                            </ui:repeat>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <h:outputText value="No hay actividades programadas con estos filtros." styleClass="vacio"
+                          rendered="#{empty calendarioBean.filas}"/>
+        </h:form>
+
+        <div class="leyenda">
+            <span><span class="chip">P</span> Preventivo</span>
+            <span><span class="chip tipo-CALIBRACION">C</span> Calibración</span>
+            <span>«e» = ejecutor externo</span>
+            <span><span class="chip pe-REALIZADO">P ✓</span> Realizado</span>
+            <span><span class="chip pe-REPROGRAMADO">P ↻</span> Reprogramado</span>
+            <span>→Mes = realizado con desfase</span>
+            <ui:repeat value="#{calendarioBean.departamentos}" var="d">
+                <span><span class="dep-marca dep-#{d.id % 6}"></span> #{d.clave}</span>
+            </ui:repeat>
+        </div>
+
+        <div class="paneles">
+            <h:form id="frmProgramar" styleClass="panel formulario" rendered="#{sesionBean.puedeEditarCalendario}">
+                <h2>Programar o mover</h2>
+                <p class="texto-suave">Si el activo ya tiene ese tipo programado en #{calendarioBean.anio}, se mueve al mes indicado.
+                    La calibración no puede quedar antes del mantenimiento preventivo.</p>
+                <sgm:campoFormulario etiqueta="Activo" obligatorio="true" ancho="completo">
+                    <h:selectOneMenu id="activo" value="#{calendarioBean.activoId}" required="true"
+                                     requiredMessage="Selecciona el activo.">
+                        <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                        <f:selectItems value="#{calendarioBean.activosEditables}"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Tipo" obligatorio="true">
+                    <h:selectOneMenu id="tipo" value="#{calendarioBean.tipo}" required="true">
+                        <f:selectItems value="#{calendarioBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Ejecutor" obligatorio="true">
+                    <h:selectOneMenu id="ejecutor" value="#{calendarioBean.ejecutor}" required="true">
+                        <f:selectItems value="#{calendarioBean.ejecutores}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Mes" obligatorio="true">
+                    <h:selectOneMenu id="mes" value="#{calendarioBean.mes}" required="true" requiredMessage="Selecciona el mes.">
+                        <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                        <f:selectItems value="#{calendarioBean.meses}"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <h:commandButton id="btnProgramar" value="Programar / mover" action="#{calendarioBean.programar}" styleClass="btn btn-primario"/>
+            </h:form>
+
+            <h:form id="frmRealizado" styleClass="panel formulario"
+                    rendered="#{sesionBean.puedeEditarCalendario and not empty calendarioBean.seleccionado}">
+                <h2>Marcar realizado</h2>
+                <p><strong>#{calendarioBean.seleccionado.tipo.etiqueta}</strong> de #{calendarioBean.seleccionado.activo.etiqueta},
+                    programado en #{calendarioBean.nombreMes(calendarioBean.seleccionado.mes)}
+                    (#{calendarioBean.seleccionado.estado.etiqueta}).</p>
+                <ui:fragment rendered="#{calendarioBean.seleccionado.estado.clave != 'REALIZADO'}">
+                    <sgm:campoFormulario etiqueta="Mes real" obligatorio="true">
+                        <h:selectOneMenu id="mesReal" value="#{calendarioBean.mesReal}" required="true">
+                            <f:selectItems value="#{calendarioBean.meses}"/>
+                        </h:selectOneMenu>
+                    </sgm:campoFormulario>
+                    <sgm:campoFormulario etiqueta="Justificación del desfase" ayuda="Obligatoria si el mes real es distinto al programado." ancho="completo">
+                        <h:inputTextarea id="justificacion" value="#{calendarioBean.justificacion}" rows="2"/>
+                    </sgm:campoFormulario>
+                    <h:commandButton id="btnRealizado" value="Marcar realizado" action="#{calendarioBean.marcarRealizado}" styleClass="btn btn-primario"/>
+                </ui:fragment>
+                <ui:fragment rendered="#{calendarioBean.seleccionado.estado.clave == 'REALIZADO'}">
+                    <p>Realizado en #{calendarioBean.nombreMes(calendarioBean.seleccionado.mesReal)}.
+                        #{calendarioBean.seleccionado.justificacionDesfase}</p>
+                </ui:fragment>
+                <h:commandButton id="btnCerrar" value="Cerrar" action="#{calendarioBean.cancelarSeleccion}" styleClass="btn" immediate="true"/>
+            </h:form>
+        </div>
+    </ui:define>
+</ui:composition>

@@ -1,0 +1,97 @@
+@startuml 07-seq-registrar-solicitud
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: registrar solicitud (folio con bloqueo, garantía/póliza y posición en fila)
+
+mainframe **sd** Registrar solicitud
+
+actor ":JefeDepto" as U
+participant "<<page>>\nsolicitudes/nueva.xhtml" as P
+participant "<<input form>>\n:frmNueva" as F
+participant "<<controller>>\n:SolicitudBean\n(@ViewScoped)" as C
+participant "<<service>>\n:SolicitudService" as SV
+participant "<<rules>>\nGarantiaReglas\nFolioReglas\nFilaReglas" as R
+participant "<<data access>>\n:ActivoFacade\n:UsuarioFacade" as DA2
+participant "<<data access>>\n:SolicitudFacade" as DA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> P : navigate (menú "Nueva solicitud" o "Solicitar"\ndesde activos/lista con ?activoId=…)
+activate P
+note right of P : AuthFilter: GERENCIA, JEFE_DEPTO,\nENCARGADO_MANT, TECNICO
+P -> C : f:viewParam activoId;\ngetActivosSeleccionables()
+activate C
+C -> DA2 : activoService.listar()\n(ActivoService → activoFacade.buscar(null, null, null))
+loop por cada Activo
+  C -> C : new SelectItem(id, etiqueta + depto\n+ [garantía vigente]/[póliza activa])
+end
+C --> P : List<SelectItem>
+deactivate C
+P --> U : show (formulario; fieldset de excepción\nsolo si puedeGestionarSolicitudes)
+deactivate P
+
+U -> F : activo, tipo, prioridad, ejecutor, descripción\n[excepción + motivo]
+U -> F : clic "Registrar solicitud"
+activate F
+F -> C : registrar()
+deactivate F
+activate C
+C -> SV : crear(activoId, tipo, prioridad, ejecutor, descripcion,\nexcepcion, motivoExcepcion, sesion.getUsuarioId())
+activate SV
+SV -> DA2 : UsuarioVigente.requerir(usuarioFacade, id)
+SV -> DA2 : activoFacade.find(activoId)
+SV -> R : GarantiaReglas.garantiaVigente(marcada, fechaFin, hoy)
+SV -> R : GarantiaReglas.validar(garantia, poliza, ejecutor,\nexcepcion, motivo, rol)
+alt rol CALIDAD, activo nulo, campos vacíos, o activo con garantía/póliza\ny ejecutor INTERNO sin excepción válida (rol o motivo)
+  R --> SV : throw ReglaNegocioException
+  SV --> C : ReglaNegocioException (rollback)
+  C -> C : FacesUtil.error(e)
+  C --> P : null → misma vista con FacesMessage
+else reglas cumplidas
+  R --> SV : excepcion (boolean)
+  SV -> DA : bloquearYObtenerMaxConsecutivo(anio)
+  activate DA
+  DA -> EM : createNativeQuery("LOCK TABLE solicitudes_mantenimiento\nIN SHARE ROW EXCLUSIVE MODE")
+  EM -> DB : LOCK TABLE … (hasta el commit)
+  DA -> EM : SELECT MAX(s.consecutivo) … WHERE s.anio = :a
+  EM -> DB : SELECT max(consecutivo)
+  DA --> SV : Integer | null
+  deactivate DA
+  SV -> R : FolioReglas.siguienteConsecutivo(max)
+  SV -> R : FolioReglas.formatear(anio, consecutivo)
+  R --> SV : "SM-2026-0008"
+  SV -> SV : new SolicitudMantenimiento(); estado = PENDIENTE;\ndepartamento = activo.departamento; solicitante = u
+  SV -> DA : createAndFlush(s)
+  activate DA
+  DA -> EM : persist(s); flush()
+  EM -> DB : INSERT INTO solicitudes_mantenimiento
+  deactivate DA
+  SV -> BS : registrar(usuarioId, "ALTA", "solicitudes_mantenimiento", s.id, …)
+  BS -> EM : persist(Bitacora)
+  opt excepcion de garantía aplicada
+    SV -> BS : registrar(usuarioId, "EXCEPCION_GARANTIA", …, motivo)
+    BS -> EM : persist(Bitacora)
+  end
+  SV --> C : s
+  deactivate SV
+  note right of SV : commit JTA: INSERTs y liberación del LOCK
+  C -> SV : posicionesEnFila()
+  activate SV
+  SV -> DA : abiertas()
+  DA -> EM : SELECT s … WHERE s.estado IN (PENDIENTE,\nEN_PROCESO, ESPERA_PROVEEDOR)
+  SV -> R : FilaReglas.posiciones(abiertas, prioridad, folio)
+  loop por cada solicitud ordenada (ALTA > MEDIA > BAJA, luego folio)
+    R -> R : pos.put(folio, i++)
+  end
+  SV --> C : Map<folio, posición>
+  deactivate SV
+  C -> C : FacesUtil.info("Solicitud SM-… registrada.\nPosición en la fila: n.")
+  C --> U : "/vistas/solicitudes/detalle?faces-redirect=true&id=…"
+  deactivate C
+end
+@enduml

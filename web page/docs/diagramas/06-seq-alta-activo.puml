@@ -1,0 +1,82 @@
+@startuml 06-seq-alta-activo
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: alta de activo (alta progresiva)
+
+mainframe **sd** Registrar activo
+
+actor ":JefeDepto" as U
+participant "<<filter>>\n:AuthFilter" as AF
+participant "<<page>>\nactivos/form.xhtml" as P
+participant "<<input form>>\n:frmActivo" as F
+participant "<<controller>>\n:ActivoBean\n(@ViewScoped)" as C
+participant "<<service>>\n:ActivoService" as SV
+participant "<<data access>>\n:UsuarioFacade\n:DepartamentoFacade" as DU
+participant "<<data access>>\n:ActivoFacade" as DA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> AF : GET /vistas/activos/form.xhtml ("+ Registrar activo")
+activate AF
+AF -> AF : permitido(ruta, JEFE_DEPTO)\n(GERENCIA, JEFE_DEPTO, ENCARGADO_MANT)
+AF -> P : chain.doFilter()
+deactivate AF
+activate P
+P -> C : f:viewAction cargar()
+activate C
+C -> C : id == null → activo = new Activo();\ndepartamentoId = sesion.getDepartamentoId()
+C --> P : null
+deactivate C
+P -> C : getDepartamentosFormulario()\n(solo su departamento si es JEFE_DEPTO)
+P --> U : show
+deactivate P
+
+U -> F : código, nombre, tipo, departamento,\n[inventario, serie, marca, …, garantía, póliza, calidad]
+U -> F : clic "Guardar"
+activate F
+F -> F : validación Faces (required, maxlength,\nconversores de año y fecha)
+F -> C : guardar()
+deactivate F
+activate C
+C -> SV : guardar(activo, departamentoId, sesion.getUsuarioId())
+activate SV
+SV -> DU : UsuarioVigente.requerir(usuarioFacade, usuarioId) → find(id)
+SV -> DU : departamentoFacade.find(departamentoId)
+SV -> SV : puedeEditar(rol, depUsuario, depActivo)
+SV -> SV : Texto.limpio(codigo).toUpperCase()
+SV -> DA : existeCodigo(codigo, null)
+activate DA
+DA -> EM : SELECT COUNT(a) … UPPER(codigoInterno) = :c
+EM -> DB : SELECT count(*) FROM activos
+DA --> SV : boolean
+deactivate DA
+alt sin departamento, sin permiso, código o nombre vacío, código duplicado,\naño fuera de 1950..año actual o garantía vigente sin fecha de fin
+  SV --> C : throw ReglaNegocioException(mensaje)\n(@ApplicationException(rollback = true))
+  C -> C : FacesUtil.error(e) → FacesMessage SEVERITY_ERROR
+  C --> P : null (misma vista, datos conservados)
+else datos válidos
+  SV -> SV : a = new Activo(); copia campos;\nestado = OPERATIVO si viene nulo;\nfechaAlta = now
+  SV -> DA : createAndFlush(a)
+  activate DA
+  DA -> EM : persist(a); flush()
+  EM -> DB : INSERT INTO activos … RETURNING id
+  DA --> SV : a (con id)
+  deactivate DA
+  SV -> BS : registrar(usuarioId, "ALTA", "activos", a.id,\n"Alta de activo " + etiqueta)
+  activate BS
+  BS -> EM : persist(new Bitacora(...))
+  EM -> DB : INSERT INTO bitacora_auditoria
+  deactivate BS
+  SV --> C : a
+  deactivate SV
+  note right of SV : commit JTA al salir del método EJB
+  C -> C : FacesUtil.info("Activo registrado: …")\nconservarMensajes()
+  C --> U : "/vistas/activos/lista?faces-redirect=true"
+  deactivate C
+end
+@enduml

@@ -1,0 +1,47 @@
+' Estilo común de los diagramas de SIGMA-SGM (entrega C4, DWEA).
+' Sobrio: grises y un acento guinda institucional.
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam ArrowColor #444444
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #333333
+skinparam BorderColor #555555
+skinparam BackgroundColor #FFFFFF
+skinparam TitleFontSize 15
+skinparam TitleFontStyle bold
+skinparam TitleFontColor #6B1E36
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #B8A26A
+skinparam NoteFontSize 10
+skinparam LegendBackgroundColor #F7F7F7
+skinparam LegendBorderColor #999999
+skinparam LegendFontSize 10
+skinparam PackageBorderColor #6B1E36
+skinparam PackageFontColor #6B1E36
+skinparam ClassBackgroundColor #FAFAFA
+skinparam ClassBorderColor #555555
+skinparam ClassHeaderBackgroundColor #EFE4E8
+skinparam ComponentBackgroundColor #FAFAFA
+skinparam ComponentBorderColor #555555
+skinparam StateBackgroundColor #FAFAFA
+skinparam StateBorderColor #555555
+skinparam ActivityBackgroundColor #FAFAFA
+skinparam ActivityBorderColor #555555
+skinparam ActivityDiamondBackgroundColor #EFE4E8
+skinparam ParticipantBackgroundColor #FAFAFA
+skinparam ParticipantBorderColor #555555
+skinparam ActorBackgroundColor #FAFAFA
+skinparam ActorBorderColor #555555
+skinparam DatabaseBackgroundColor #EDEDED
+skinparam SequenceLifeLineBorderColor #888888
+skinparam SequenceGroupBorderColor #6B1E36
+skinparam SequenceGroupHeaderFontColor #6B1E36
+skinparam SequenceBoxBorderColor #BBBBBB
+skinparam SequenceBoxBackgroundColor #F6F6F6
+skinparam ObjectBackgroundColor #FAFAFA
+skinparam ObjectBorderColor #555555
+skinparam footerFontSize 9
+skinparam footerFontColor #777777

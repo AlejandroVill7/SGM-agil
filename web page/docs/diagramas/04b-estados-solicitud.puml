@@ -1,0 +1,73 @@
+@startuml 04b-estados-solicitud
+!pragma layout smetana
+!include _estilo.iuml
+skinparam StateFontSize 11
+skinparam StateAttributeFontSize 9
+skinparam ArrowFontSize 9
+hide empty description
+
+title Máquinas de estado (UWE, cf. Fig. 3-6): SolicitudMantenimiento y ProgramaAnual
+
+state "SolicitudMantenimiento" as SM {
+  state PENDIENTE
+  PENDIENTE : entry / folio = SM-AAAA-NNNN,\n  fechaSolicitud = now
+  state EN_PROCESO
+  EN_PROCESO : entry / fechaInicio ?= now;\n  autorizadaPor ?= gestor
+  state ESPERA_PROVEEDOR
+  state CONCLUIDO
+  CONCLUIDO : entry / fechaCierre = now
+  state CANCELADO
+  CANCELADO : entry / fechaCierre = now
+
+  [*] --> PENDIENTE : crear(...)\n[activo existe y regla de\ngarantía/póliza cumplida]
+  PENDIENTE --> EN_PROCESO : cambiarEstado(EN_PROCESO)\n[gestor o técnico asignado]\n/ si activo.impactaCalidad:\nactivo.estado = BLOQUEADO
+  PENDIENTE --> CANCELADO : cambiarEstado(CANCELADO)\n[gestor, técnico asignado\no solicitante]
+  EN_PROCESO --> ESPERA_PROVEEDOR : cambiarEstado(ESPERA_PROVEEDOR)
+  ESPERA_PROVEEDOR --> EN_PROCESO : cambiarEstado(EN_PROCESO)\n/ activo sigue BLOQUEADO\nsi impacta calidad
+  EN_PROCESO --> CONCLUIDO : cambiarEstado(CONCLUIDO)\n[trabajo_realizado != null]\n/ si activo BLOQUEADO:\nactivo.estado = OPERATIVO
+  EN_PROCESO --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
+  ESPERA_PROVEEDOR --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
+  CONCLUIDO --> [*]
+  CANCELADO --> [*]
+}
+
+note right of SM
+  **SolicitudReglas** (sgm.solicitudes.negocio)
+  · TRANSICIONES / validarTransicion(de, a, trabajo):
+    cualquier otra transición → ReglaNegocioException
+  · estadoActivoTras(nuevo, impactaCalidad, estadoActual)
+  · gestor = GERENCIA o ENCARGADO_MANT
+  Cada transición registra CAMBIO_ESTADO en la bitácora
+  y, si cambia el activo, BLOQUEO_CALIDAD / DESBLOQUEO_CALIDAD.
+  Abierta = PENDIENTE, EN_PROCESO o ESPERA_PROVEEDOR:
+  solo abiertas admiten asignarTecnico, cambiarPrioridad
+  (solo GERENCIA, con motivo) y cambiarEjecutor.
+end note
+
+state "ProgramaAnual" as PA {
+  state PROGRAMADO
+  state REPROGRAMADO
+  state REALIZADO
+  REALIZADO : entry / mesReal = m;\n  justificacionDesfase si m != mes
+
+  [*] --> PROGRAMADO : programar(activo, anio, tipo, ejecutor, mes)\n[JEFE_DEPTO de su depto. o ENCARGADO_MANT;\nmes CALIBRACION >= mes PREVENTIVO]\n/ advertencia si carga del mes >= 4
+  PROGRAMADO --> REPROGRAMADO : programar(..., mes')\n[mes' != mes]
+  REPROGRAMADO --> REPROGRAMADO : programar(..., mes')
+  PROGRAMADO --> PROGRAMADO : programar(..., mes)\n[mismo mes: solo cambia ejecutor]
+  PROGRAMADO --> REALIZADO : marcarRealizado(m, justificación)\n[m == mes o justificación != vacía]
+  REPROGRAMADO --> REALIZADO : marcarRealizado(m, justificación)\n[m == mes o justificación != vacía]
+  REALIZADO --> [*]
+}
+
+note right of PA
+  **CalendarioReglas** (sgm.calendario.negocio)
+  · validarMantenimientoAntesDeCalibracion
+  · advertenciaSaturacion (UMBRAL_SATURACION = 4,
+    solo PREVENTIVO + INTERNO; no bloquea)
+  · validarDesfase(mes, mesReal, justificación)
+  REALIZADO es final: programar() y marcarRealizado()
+  lo rechazan con ReglaNegocioException.
+end note
+
+SM -[hidden]down-> PA
+@enduml

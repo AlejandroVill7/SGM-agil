@@ -1,0 +1,154 @@
+package sgm.solicitudes.modelo;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.Objects;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import sgm.activos.modelo.Activo;
+import sgm.comun.modelo.Departamento;
+import sgm.comun.modelo.Ejecutor;
+import sgm.comun.modelo.Usuario;
+
+/** Solicitud de mantenimiento (preventivo o correctivo) con folio SM-AAAA-NNNN. */
+@Entity
+@Table(name = "solicitudes_mantenimiento",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"anio", "consecutivo"}))
+public class SolicitudMantenimiento implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "folio", nullable = false, unique = true, length = 12)
+    private String folio;
+
+    @Column(name = "anio", nullable = false)
+    private int anio;
+
+    @Column(name = "consecutivo", nullable = false)
+    private int consecutivo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo", nullable = false, length = 15)
+    private TipoSolicitud tipo;
+
+    @ManyToOne
+    @JoinColumn(name = "activo_id", nullable = false)
+    private Activo activo;
+
+    @ManyToOne
+    @JoinColumn(name = "departamento_id", nullable = false)
+    private Departamento departamento;
+
+    @ManyToOne
+    @JoinColumn(name = "solicitante_id", nullable = false)
+    private Usuario solicitante;
+
+    @Column(name = "descripcion", nullable = false, length = 2000)
+    private String descripcion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "prioridad", nullable = false, length = 10)
+    private Prioridad prioridad = Prioridad.MEDIA;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false, length = 20)
+    private EstadoSolicitud estado = EstadoSolicitud.PENDIENTE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ejecutor", nullable = false, length = 10)
+    private Ejecutor ejecutor = Ejecutor.INTERNO;
+
+    @ManyToOne
+    @JoinColumn(name = "tecnico_id")
+    private Usuario tecnico;
+
+    @ManyToOne
+    @JoinColumn(name = "autorizada_por")
+    private Usuario autorizadaPor;
+
+    @Column(name = "excepcion_garantia", nullable = false)
+    private boolean excepcionGarantia;
+
+    @Column(name = "motivo_excepcion", length = 500)
+    private String motivoExcepcion;
+
+    @Column(name = "fecha_solicitud", nullable = false)
+    private LocalDateTime fechaSolicitud;
+
+    @Column(name = "fecha_inicio")
+    private LocalDateTime fechaInicio;
+
+    @Column(name = "fecha_cierre")
+    private LocalDateTime fechaCierre;
+
+    @Column(name = "trabajo_realizado", length = 2000)
+    private String trabajoRealizado;
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getFolio() { return folio; }
+    public void setFolio(String folio) { this.folio = folio; }
+    public int getAnio() { return anio; }
+    public void setAnio(int anio) { this.anio = anio; }
+    public int getConsecutivo() { return consecutivo; }
+    public void setConsecutivo(int consecutivo) { this.consecutivo = consecutivo; }
+    public TipoSolicitud getTipo() { return tipo; }
+    public void setTipo(TipoSolicitud tipo) { this.tipo = tipo; }
+    public Activo getActivo() { return activo; }
+    public void setActivo(Activo activo) { this.activo = activo; }
+    public Departamento getDepartamento() { return departamento; }
+    public void setDepartamento(Departamento departamento) { this.departamento = departamento; }
+    public Usuario getSolicitante() { return solicitante; }
+    public void setSolicitante(Usuario solicitante) { this.solicitante = solicitante; }
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public Prioridad getPrioridad() { return prioridad; }
+    public void setPrioridad(Prioridad prioridad) { this.prioridad = prioridad; }
+    public EstadoSolicitud getEstado() { return estado; }
+    public void setEstado(EstadoSolicitud estado) { this.estado = estado; }
+    public Ejecutor getEjecutor() { return ejecutor; }
+    public void setEjecutor(Ejecutor ejecutor) { this.ejecutor = ejecutor; }
+    public Usuario getTecnico() { return tecnico; }
+    public void setTecnico(Usuario tecnico) { this.tecnico = tecnico; }
+    public Usuario getAutorizadaPor() { return autorizadaPor; }
+    public void setAutorizadaPor(Usuario autorizadaPor) { this.autorizadaPor = autorizadaPor; }
+    public boolean isExcepcionGarantia() { return excepcionGarantia; }
+    public void setExcepcionGarantia(boolean excepcionGarantia) { this.excepcionGarantia = excepcionGarantia; }
+    public String getMotivoExcepcion() { return motivoExcepcion; }
+    public void setMotivoExcepcion(String motivoExcepcion) { this.motivoExcepcion = motivoExcepcion; }
+    public LocalDateTime getFechaSolicitud() { return fechaSolicitud; }
+    public void setFechaSolicitud(LocalDateTime fechaSolicitud) { this.fechaSolicitud = fechaSolicitud; }
+    public LocalDateTime getFechaInicio() { return fechaInicio; }
+    public void setFechaInicio(LocalDateTime fechaInicio) { this.fechaInicio = fechaInicio; }
+    public LocalDateTime getFechaCierre() { return fechaCierre; }
+    public void setFechaCierre(LocalDateTime fechaCierre) { this.fechaCierre = fechaCierre; }
+    public String getTrabajoRealizado() { return trabajoRealizado; }
+    public void setTrabajoRealizado(String trabajoRealizado) { this.trabajoRealizado = trabajoRealizado; }
+
+    /** Abierta = sigue en la cola de mantenimiento. */
+    public boolean isAbierta() {
+        return estado == EstadoSolicitud.PENDIENTE || estado == EstadoSolicitud.EN_PROCESO
+                || estado == EstadoSolicitud.ESPERA_PROVEEDOR;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof SolicitudMantenimiento && id != null && id.equals(((SolicitudMantenimiento) o).id);
+    }
+
+    @Override
+    public int hashCode() { return Objects.hashCode(id); }
+}

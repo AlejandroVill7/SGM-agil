@@ -1,0 +1,72 @@
+@startuml 09-seq-cambiar-prioridad
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: cambiar prioridad (solo Gerencia, con motivo y bitácora)
+
+mainframe **sd** Cambiar prioridad
+
+actor ":Gerencia" as U
+participant "<<page>>\nsolicitudes/detalle.xhtml" as P
+participant "<<input form>>\n:frmPrioridad" as F
+participant "<<controller>>\n:SolicitudBean" as C
+participant "<<service>>\n:SolicitudService" as SV
+participant "<<rules>>\nSolicitudReglas\nFilaReglas" as R
+participant "<<data access>>\n:UsuarioFacade\n:SolicitudFacade" as DA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> P : navigate (detalle?id=…)
+activate P
+P -> C : isPuedeCambiarPrioridad()\n(solicitud abierta y sesion.isGerencia())
+P --> U : show (panel "Cambiar prioridad (Gerencia)")
+deactivate P
+U -> F : nueva prioridad = ALTA; motivo
+U -> F : clic "Cambiar prioridad"
+activate F
+F -> C : cambiarPrioridad()
+deactivate F
+activate C
+C -> SV : cambiarPrioridad(id, nuevaPrioridad, motivoPrioridad, usuarioId)
+activate SV
+SV -> DA : UsuarioVigente.requerir(usuarioFacade, usuarioId)
+SV -> DA : requerirAbierta(id) → solicitudFacade.find(id)
+DA -> EM : find(SolicitudMantenimiento, id)
+EM -> DB : SELECT … FROM solicitudes_mantenimiento
+alt solicitud inexistente o cerrada (CONCLUIDO/CANCELADO)
+  SV --> C : throw ReglaNegocioException("La solicitud … ya está cerrada.")
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista)
+else solicitud abierta
+  SV -> R : validarCambioPrioridad(rol, anterior, nueva, motivo)
+  alt rol != GERENCIA, prioridad nula, igual a la actual o motivo vacío
+    R --> SV : throw ReglaNegocioException
+    SV --> C : ReglaNegocioException (rollback)
+    C -> C : FacesUtil.error(e)
+    C --> P : null (misma vista)
+  else válido
+    SV -> SV : s.setPrioridad(nueva)
+    SV -> BS : registrar(usuarioId, "CAMBIO_PRIORIDAD", "solicitudes_mantenimiento", s.id,\n"SM-…: <nombre> cambió prioridad MEDIA → ALTA. Motivo: …")
+    BS -> EM : persist(Bitacora)
+    SV --> C : s
+    deactivate SV
+    EM -> DB : commit JTA: UPDATE solicitudes_mantenimiento SET prioridad;\nINSERT INTO bitacora_auditoria
+    C -> SV : posicionesEnFila()
+    activate SV
+    SV -> DA : abiertas()
+    SV -> R : FilaReglas.posiciones(abiertas, prioridad, folio)
+    loop solicitudes abiertas ordenadas por prioridad y folio
+      R -> R : pos.put(folio, i++)
+    end
+    SV --> C : Map<folio, posición>
+    deactivate SV
+    C -> C : recargarDetalle("Prioridad cambiada a Alta.\nNueva posición en fila: n.")
+    C --> U : "/vistas/solicitudes/detalle?faces-redirect=true&id=…"
+    deactivate C
+  end
+end
+@enduml

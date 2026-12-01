@@ -1,0 +1,10 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:cc="jakarta.faces.composite">
+    <cc:interface shortDescription="Etiqueta de prioridad ALTA/MEDIA/BAJA">
+        <cc:attribute name="valor" required="true"/>
+    </cc:interface>
+    <cc:implementation>
+        <span class="badge prioridad-#{cc.attrs.valor.clave}">#{cc.attrs.valor.etiqueta}</span>
+    </cc:implementation>
+</html>

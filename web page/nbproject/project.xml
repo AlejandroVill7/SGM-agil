@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://www.netbeans.org/ns/project/1">
+<type>org.netbeans.modules.ant.freeform</type>
+<configuration>
+<general-data xmlns="http://www.netbeans.org/ns/freeform-project/1">
+<name>SIGMA-SGM</name>
+<properties><property-file>build.properties</property-file></properties>
+<folders>
+<source-folder><label>Source Packages</label><type>java</type><location>source</location><encoding>UTF-8</encoding></source-folder>
+<source-folder><label>Test Packages</label><type>java</type><location>test</location><encoding>UTF-8</encoding></source-folder>
+<source-folder><label>Web Pages</label><location>web</location><encoding>UTF-8</encoding></source-folder>
+<source-folder><label>Base de datos</label><location>db</location><encoding>UTF-8</encoding></source-folder>
+<source-folder><label>Documentación</label><location>docs</location><encoding>UTF-8</encoding></source-folder>
+</folders>
+<ide-actions>
+<action name="build"><target>dist</target></action>
+<action name="clean"><target>clean</target></action>
+<action name="rebuild"><target>rebuild</target></action>
+<action name="run"><target>run</target></action>
+<action name="test"><target>test</target></action>
+</ide-actions>
+<export><type>folder</type><location>build/web/WEB-INF/classes</location><build-target>compile</build-target></export>
+<export><type>jar</type><location>dist/sgm.war</location><build-target>dist</build-target></export>
+<view><items>
+<source-folder style="packages"><label>Source Packages</label><location>source</location></source-folder>
+<source-folder style="packages"><label>Test Packages</label><location>test</location></source-folder>
+<source-folder style="tree"><label>Web Pages</label><location>web</location></source-folder>
+<source-folder style="tree"><label>Base de datos</label><location>db</location></source-folder>
+<source-folder style="tree"><label>Documentación</label><location>docs</location></source-folder>
+<source-file><location>build.xml</location></source-file>
+<source-file><location>build.properties.example</location></source-file>
+<source-file><location>README.md</location></source-file>
+</items><context-menu>
+<ide-action name="build"/><ide-action name="rebuild"/><ide-action name="clean"/><ide-action name="test"/><ide-action name="run"/>
+<action><label>Cargar base de datos (load-db)</label><target>load-db</target></action>
+<action><label>Configurar pool JDBC (setup-db)</label><target>setup-db</target></action>
+<action><label>Iniciar servidor</label><target>start-server</target></action>
+<action><label>Detener servidor</label><target>stop-server</target></action>
+</context-menu></view>
+</general-data>
+<java-data xmlns="http://www.netbeans.org/ns/freeform-project-java/5">
+<compilation-unit><package-root>source</package-root><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar</classpath><built-to>build/web/WEB-INF/classes</built-to><built-to>dist/sgm.war</built-to><source-level>21</source-level></compilation-unit>
+<compilation-unit><package-root>test</package-root><unit-tests/><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar:build/web/WEB-INF/classes:lib/junit-platform-console-standalone-1.10.2.jar</classpath><built-to>build/test</built-to><source-level>21</source-level></compilation-unit>
+</java-data>
+</configuration></project>

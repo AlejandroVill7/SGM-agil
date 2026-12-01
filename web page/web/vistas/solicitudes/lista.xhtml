@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Solicitudes</ui:define>
+    <ui:define name="content">
+        <div class="titulo-con-acciones">
+            <h1>Cola de solicitudes de mantenimiento</h1>
+            <h:link outcome="/vistas/solicitudes/nueva" value="+ Nueva solicitud" styleClass="btn btn-primario"
+                    rendered="#{sesionBean.puedeCrearSolicitud}"/>
+        </div>
+        <p class="texto-suave">La fila se ordena por prioridad (Alta, Media, Baja) y después por folio.
+            Solicitudes abiertas en la fila: <strong>#{solicitudBean.totalEnFila}</strong>.</p>
+
+        <h:form id="frmFiltros" styleClass="formulario filtros">
+            <sgm:campoFormulario etiqueta="Estado">
+                <h:selectOneMenu id="estado" value="#{solicitudBean.filtroEstado}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{solicitudBean.estados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Prioridad">
+                <h:selectOneMenu id="prioridad" value="#{solicitudBean.filtroPrioridad}">
+                    <f:selectItem itemLabel="Todas" noSelectionOption="true"/>
+                    <f:selectItems value="#{solicitudBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Departamento">
+                <h:selectOneMenu id="dep" value="#{solicitudBean.filtroDepartamento}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{solicitudBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <div class="campo casillas">
+                <label><h:selectBooleanCheckbox id="abiertas" value="#{solicitudBean.soloAbiertas}"/> Solo abiertas</label>
+            </div>
+            <div class="acciones">
+                <h:commandButton id="btnFiltrar" value="Filtrar" action="#{solicitudBean.buscar}" styleClass="btn btn-primario"/>
+                <h:commandButton id="btnLimpiar" value="Limpiar" action="#{solicitudBean.limpiar}" styleClass="btn"/>
+            </div>
+        </h:form>
+
+        <div class="tabla-scroll">
+        <h:dataTable id="tblSolicitudes" value="#{solicitudBean.resultados}" var="s" styleClass="tabla"
+                     rendered="#{not empty solicitudBean.resultados}">
+            <h:column><f:facet name="header">Fila</f:facet>
+                <h:outputText value="#{solicitudBean.posicion(s)}" styleClass="posicion" rendered="#{s.abierta}"/>
+                <h:outputText value="—" rendered="#{not s.abierta}"/>
+            </h:column>
+            <h:column><f:facet name="header">Folio</f:facet>
+                <h:link outcome="/vistas/solicitudes/detalle" value="#{s.folio}"><f:param name="id" value="#{s.id}"/></h:link>
+            </h:column>
+            <h:column><f:facet name="header">Tipo</f:facet>#{s.tipo.etiqueta}</h:column>
+            <h:column><f:facet name="header">Activo</f:facet>#{s.activo.etiqueta}</h:column>
+            <h:column><f:facet name="header">Departamento</f:facet>#{s.departamento.clave}</h:column>
+            <h:column><f:facet name="header">Prioridad</f:facet><sgm:badgePrioridad valor="#{s.prioridad}"/></h:column>
+            <h:column><f:facet name="header">Estado</f:facet><sgm:badgeEstado valor="#{s.estado}"/></h:column>
+            <h:column><f:facet name="header">Ejecutor</f:facet>#{s.ejecutor.etiqueta}</h:column>
+            <h:column><f:facet name="header">Técnico</f:facet>#{empty s.tecnico ? '—' : s.tecnico.nombre}</h:column>
+            <h:column><f:facet name="header">Fecha</f:facet>
+                <h:outputText value="#{s.fechaSolicitud}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+            </h:column>
+        </h:dataTable>
+        </div>
+        <h:outputText value="No hay solicitudes con esos filtros." styleClass="vacio"
+                      rendered="#{empty solicitudBean.resultados}"/>
+    </ui:define>
+</ui:composition>

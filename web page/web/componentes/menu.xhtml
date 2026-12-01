@@ -1,0 +1,16 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html">
+    <ui:fragment rendered="#{sesionBean.autenticado}">
+        <nav class="menu" aria-label="Menú principal">
+            <h:link outcome="/index" value="Índice"/>
+            <h:link outcome="/vistas/activos/lista" value="Activos"/>
+            <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes"/>
+            <h:link outcome="/vistas/solicitudes/nueva" value="Nueva solicitud" rendered="#{sesionBean.puedeCrearSolicitud}"/>
+            <h:link outcome="/vistas/calendario/calendario" value="Calendario anual"/>
+            <h:link outcome="/vistas/departamentos/lista" value="Departamentos"/>
+            <h:link outcome="/vistas/auditoria/bitacora" value="Bitácora" rendered="#{sesionBean.puedeVerBitacora}"/>
+            <h:link outcome="/vistas/contacto" value="Contacto"/>
+        </nav>
+    </ui:fragment>
+</ui:composition>

@@ -1,0 +1,52 @@
+@startsalt 02d-maquetas
+!include _estilo.iuml
+title Maquetas (wireframes) de index.xhtml y calendario.xhtml
+{
+{^"index.xhtml — Índice de módulos"
+  {+ <b>SIGMA-SGM</b> · Gestión de Mantenimiento y Calibración | . | Ing. Roberto Santiago López · Encargado de mantenimiento | [Cerrar sesión] }
+  { <u>Índice</u> | <u>Activos</u> | <u>Solicitudes</u> | <u>Nueva solicitud</u> | <u>Calendario anual</u> | <u>Departamentos</u> | <u>Contacto</u> }
+  <b>Índice de módulos</b>
+  {
+    {+ ⚙ <b>Activos</b> | Equipos, inmuebles y sistemas } |
+    {+ ☰ <b>Solicitudes</b> | Cola con posición en fila } |
+    {+ + <b>Nueva solicitud</b> | Folio SM-AAAA-NNNN }
+    {+ ▦ <b>Calendario anual</b> | Preventivos y calibraciones } |
+    {+ ▤ <b>Departamentos</b> | Catálogo } |
+    .
+  }
+  <b>Solicitudes por estado</b>
+  {# 3 Pendiente | 1 En proceso | 1 Espera proveedor | 1 Concluido | 1 Cancelado }
+  <b>Mis solicitudes</b>
+  {# Folio | Activo | Prioridad | Estado | Posición en fila
+     <u>SM-2026-0006</u> | PRE-TRI-01 - Trituradora | Baja | Cancelado | —
+     <u>SM-2026-0005</u> | MSA-COM-02 - Compresor | Media | Espera proveedor | 4 de 5
+     <u>SM-2026-0003</u> | PRE-MUF-01 - Mufla | Media | Pendiente | 3 de 5
+     <u>SM-2026-0001</u> | MSA-AIR-01 - Aire comprimido | Baja | Concluido | — }
+}
+.
+{^"calendario.xhtml — Calendario anual 2026"
+  { Año | ^2026^ | Departamento | ^Todos^ | Tipo | ^Todos^ | [Ver] }
+  {# Activo | Ene | Feb | Mar | Abr | May | Jun | Jul | Ago | Sep | Oct | Nov | Dic
+     MIN-DRX-01 | . | . | P ✓ | Ce ✓ | . | . | . | . | . | . | . | .
+     QUI-ICP-01 | . | Pe ✓ | . | . | . | Ce ✓ →Jul | . | . | . | . | . | .
+     PRE-MUF-01 | . | . | . | . | . | . | . | . | P ✓ | Ce | . | .
+     MSA-AIR-01 | . | . | . | . | . | . | . | . | P ↻ | . | . | .
+     <b>Carga por mes</b> | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | <b>5 ⚠</b> | 0 | 0 | 0 }
+  {
+    {^"Programar o mover"
+      Activo | ^Selecciona…^
+      Tipo | ^Preventivo^
+      Ejecutor | ^Interno^
+      Mes | ^Selecciona…^
+      [Programar / mover] | .
+    } |
+    {^"Marcar realizado"
+      Preventivo de MSA-AIR-01, programado en Septiembre
+      Mes real | ^Septiembre^
+      Justificación | "                    "
+      [Marcar realizado] | [Cerrar]
+    }
+  }
+}
+}
+@endsalt

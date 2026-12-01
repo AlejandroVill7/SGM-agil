@@ -1,0 +1,191 @@
+@startuml 04-modelo-clases-entidades
+!pragma layout smetana
+!include _estilo.iuml
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 9
+skinparam ArrowFontSize 9
+hide enum methods
+set separator none
+hide circle
+
+title Modelo de contenido (UWE, cf. Fig. 3-5): entidades JPA y enumeraciones
+
+package "sgm.comun.modelo" {
+  class Departamento <<entity>> {
+    - id : Long
+    - clave : String {unique}
+    - nombre : String
+    - activo : boolean
+  }
+  class Usuario <<entity>> {
+    - id : Long
+    - numEmpleado : String {unique}
+    - nombre : String
+    - correo : String
+    - passwordHash : String
+    - salt : String
+    - rol : Rol
+    - activo : boolean
+  }
+  class Bitacora <<entity>> {
+    - id : Long
+    - fecha : LocalDateTime
+    - accion : String
+    - entidad : String
+    - entidadId : Long
+    - detalle : String
+    + Bitacora(usuario, accion, entidad, entidadId, detalle)
+  }
+  enum Rol <<enumeration>> {
+    GERENCIA
+    JEFE_DEPTO
+    ENCARGADO_MANT
+    CALIDAD
+    TECNICO
+  }
+  enum Ejecutor <<enumeration>> {
+    INTERNO
+    EXTERNO
+  }
+}
+
+package "sgm.activos.modelo" {
+  class Activo <<entity>> {
+    - id : Long
+    - codigoInterno : String {unique}
+    - numeroInventario : String [0..1]
+    - numeroSerie : String [0..1]
+    - nombre : String
+    - tipo : TipoActivo
+    - ubicacion, marca, modelo : String [0..1]
+    - anioAdquisicion : Integer [0..1]
+    - impactaCalidad : boolean
+    - garantiaVigente : boolean
+    - fechaFinGarantia : LocalDate [0..1]
+    - polizaActiva : boolean
+    - estado : EstadoActivo
+    - fechaAlta : LocalDateTime
+    + getEtiqueta() : String
+  }
+  enum TipoActivo <<enumeration>> {
+    EQUIPO
+    INMUEBLE
+    SISTEMA
+  }
+  enum EstadoActivo <<enumeration>> {
+    OPERATIVO
+    EN_REPARACION
+    FUERA_SERVICIO
+    BLOQUEADO
+  }
+}
+
+package "sgm.calendario.modelo" {
+  class ProgramaAnual <<entity>> {
+    - id : Long
+    - anio : int
+    - mes : int
+    - tipo : TipoPrograma
+    - ejecutor : Ejecutor
+    - estado : EstadoPrograma
+    - mesReal : Integer [0..1]
+    - justificacionDesfase : String [0..1]
+    - fechaRegistro : LocalDateTime
+    + isConDesfase() : boolean
+  }
+  enum TipoPrograma <<enumeration>> {
+    PREVENTIVO
+    CALIBRACION
+  }
+  enum EstadoPrograma <<enumeration>> {
+    PROGRAMADO
+    REALIZADO
+    REPROGRAMADO
+  }
+}
+
+package "sgm.solicitudes.modelo" {
+  class SolicitudMantenimiento <<entity>> {
+    - id : Long
+    - folio : String {unique}
+    - anio : int
+    - consecutivo : int
+    - tipo : TipoSolicitud
+    - descripcion : String
+    - prioridad : Prioridad
+    - estado : EstadoSolicitud
+    - ejecutor : Ejecutor
+    - excepcionGarantia : boolean
+    - motivoExcepcion : String [0..1]
+    - fechaSolicitud : LocalDateTime
+    - fechaInicio, fechaCierre : LocalDateTime [0..1]
+    - trabajoRealizado : String [0..1]
+    + isAbierta() : boolean
+  }
+  class EvidenciaMantenimiento <<entity>> {
+    - id : Long
+    - tipo : TipoEvidencia
+    - rutaArchivo : String
+    - sha256 : String
+    - tamanoBytes : long
+    - fecha : LocalDateTime
+  }
+  enum TipoSolicitud <<enumeration>> {
+    PREVENTIVO
+    CORRECTIVO
+  }
+  enum Prioridad <<enumeration>> {
+    ALTA
+    MEDIA
+    BAJA
+  }
+  enum EstadoSolicitud <<enumeration>> {
+    PENDIENTE
+    EN_PROCESO
+    ESPERA_PROVEEDOR
+    CONCLUIDO
+    CANCELADO
+  }
+  enum TipoEvidencia <<enumeration>> {
+    REPORTE_FIRMADO
+    INFORME_EXTERNO
+    CERTIFICADO_CALIBRACION
+    FOTO
+  }
+}
+
+Usuario "*" --> "1" Departamento : departamento
+Activo "*" --> "1" Departamento : departamento
+ProgramaAnual "*" --> "1" Activo : activo
+ProgramaAnual "*" --> "1" Usuario : registradoPor
+SolicitudMantenimiento "*" --> "1" Activo : activo
+SolicitudMantenimiento "*" --> "1" Departamento : departamento
+SolicitudMantenimiento "*" --> "1" Usuario : solicitante
+SolicitudMantenimiento "*" --> "0..1" Usuario : tecnico
+SolicitudMantenimiento "*" --> "0..1" Usuario : autorizadaPor
+EvidenciaMantenimiento "*" --> "1" SolicitudMantenimiento : solicitud
+EvidenciaMantenimiento "*" --> "1" Usuario : subidoPor
+Bitacora "*" --> "0..1" Usuario : usuario
+
+
+note bottom of Bitacora
+  inv: inmutable (columnas updatable=false;
+  BitacoraFacade.edit/remove lanzan
+  UnsupportedOperationException)
+end note
+note top of SolicitudMantenimiento
+  inv: folio = 'SM-' + anio + '-' + consecutivo(4 díg.)
+  inv: excepcionGarantia implies motivoExcepcion <> null
+  inv: estado = CONCLUIDO implies trabajoRealizado <> null
+end note
+note bottom of ProgramaAnual
+  inv: mesReal <> null and mesReal <> mes
+       implies justificacionDesfase <> null
+  inv: único (activo, anio, tipo)
+end note
+
+legend bottom
+  Todas las asociaciones son @ManyToOne unidireccionales (@JoinColumn). Los enums se guardan con @Enumerated(STRING)
+  y exponen getEtiqueta()/getClave(). Getters y setters omitidos. El tipo de cada atributo enum remite a la enumeración de su paquete.
+endlegend
+@enduml

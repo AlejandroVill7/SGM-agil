@@ -1,0 +1,132 @@
+@startuml 02c-composicion-facelets
+!pragma layout smetana
+!include _estilo.iuml
+hide circle
+set separator none
+hide empty members
+skinparam ClassFontSize 10
+skinparam ClassAttributeFontSize 9
+skinparam ClassStereotypeFontSize 8
+skinparam ArrowFontSize 9
+
+title Composición técnica de Facelets (plantilla, fragmentos y componentes compuestos)
+
+class "plantillas/template.xhtml" as TPL <<plantilla>> #EFE4E8 {
+  ui:insert "metadata"
+  ui:insert "titulo" → título de la pestaña
+  div#top → ui:insert "top"
+  div#content → mensajes + ui:insert "content"
+  div#bottom → pie + h:link Contacto
+  css: default.css, cssLayout.css, sigma.css
+}
+
+package "componentes/ (ui:include)" {
+  class "encabezado.xhtml" as ENC <<fragmento>> {
+    logo + h:link /index
+    frmSesion: btnSalir → sesionBean.cerrarSesion
+  }
+  class "menu.xhtml" as MENU <<fragmento>> {
+    nav: h:link a cada módulo
+    rendered: puedeCrearSolicitud, puedeVerBitacora
+  }
+  class "mensajes.xhtml" as MSG <<fragmento>> {
+    h:messages id="mensajes"
+  }
+}
+
+package "resources/componentes/ — prefijo sgm:" {
+  class "tarjetaModulo" as CC_TAR <<componente>> {
+    titulo*, descripcion, outcome*, icono
+  }
+  class "badgeEstado" as CC_EST <<componente>> {
+    valor* (enum con clave/etiqueta)
+  }
+  class "badgePrioridad" as CC_PRI <<componente>> {
+    valor*
+  }
+  class "campoFormulario" as CC_CAM <<componente>> {
+    etiqueta*, ayuda, obligatorio, ancho
+    cc:insertChildren
+  }
+}
+
+package "Vistas (ui:composition template=…)" {
+  class "login.xhtml" as V_LOGIN <<vista>> {
+    define: metadata, titulo, content
+  }
+  class "index.xhtml" as V_IDX <<vista>> {
+    define: titulo, content
+  }
+  class "activos/lista.xhtml" as V_AL <<vista>> {
+    define: titulo, content
+  }
+  class "activos/form.xhtml" as V_AF <<vista>> {
+    define: metadata, titulo, content
+  }
+  class "solicitudes/lista.xhtml" as V_SL <<vista>> {
+    define: titulo, content
+  }
+  class "solicitudes/nueva.xhtml" as V_SN <<vista>> {
+    define: metadata, titulo, content
+  }
+  class "solicitudes/detalle.xhtml" as V_SD <<vista>> {
+    define: metadata, titulo, content
+  }
+  class "calendario/calendario.xhtml" as V_CAL <<vista>> {
+    define: titulo, content
+  }
+  class "departamentos/lista.xhtml" as V_DEP <<vista>> {
+    define: titulo, content
+  }
+  class "auditoria/bitacora.xhtml" as V_BIT <<vista>> {
+    define: titulo, content
+  }
+  class "contacto.xhtml" as V_CON <<vista>> {
+    define: titulo, content
+  }
+  class "error.xhtml" as V_ERR <<vista>> {
+    ui:param codigo · define: titulo, content
+  }
+}
+
+TPL *-- ENC : ui:include\n(en "top")
+TPL *-- MENU : ui:include\n(en "top")
+TPL *-- MSG : ui:include\n(en div#content)
+
+V_LOGIN ..|> TPL
+V_IDX ..|> TPL
+V_AL ..|> TPL
+V_AF ..|> TPL
+V_SL ..|> TPL
+V_SN ..|> TPL
+V_SD ..|> TPL
+V_CAL ..|> TPL
+V_DEP ..|> TPL
+V_BIT ..|> TPL
+V_CON ..|> TPL
+V_ERR ..|> TPL
+
+V_LOGIN ..> CC_CAM
+V_IDX ..> CC_TAR
+V_IDX ..> CC_EST
+V_IDX ..> CC_PRI
+V_AL ..> CC_CAM
+V_AL ..> CC_EST
+V_AF ..> CC_CAM
+V_SL ..> CC_CAM
+V_SL ..> CC_EST
+V_SL ..> CC_PRI
+V_SN ..> CC_CAM
+V_SD ..> CC_CAM
+V_SD ..> CC_EST
+V_SD ..> CC_PRI
+V_CAL ..> CC_CAM
+V_DEP ..> CC_CAM
+V_BIT ..> CC_CAM
+
+legend bottom
+  ..|> : la vista es una ui:composition con template="/plantillas/template.xhtml" y rellena sus ui:insert con ui:define.
+  ..> : la vista usa el componente compuesto (sgm:…). * = atributo obligatorio del cc:interface.
+  contacto.xhtml y error.xhtml no usan componentes compuestos.
+endlegend
+@enduml

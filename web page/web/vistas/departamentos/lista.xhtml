@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Departamentos</ui:define>
+    <ui:define name="content">
+        <h1>Departamentos</h1>
+        <h:form id="frmDeps">
+            <h:dataTable id="tblDeps" value="#{departamentoBean.departamentos}" var="d" styleClass="tabla">
+                <h:column><f:facet name="header">Clave</f:facet><strong>#{d.clave}</strong></h:column>
+                <h:column><f:facet name="header">Nombre</f:facet>#{d.nombre}</h:column>
+                <h:column><f:facet name="header">Situación</f:facet>
+                    <h:outputText value="#{d.activo ? 'Activo' : 'Inactivo'}" styleClass="badge #{d.activo ? 'estado-OPERATIVO' : 'estado-CANCELADO'}"/>
+                </h:column>
+                <h:column rendered="#{sesionBean.puedeAdministrarCatalogo}"><f:facet name="header">Acciones</f:facet>
+                    <h:commandLink value="#{d.activo ? 'Desactivar' : 'Activar'}" action="#{departamentoBean.cambiarActivo(d)}"/>
+                </h:column>
+            </h:dataTable>
+        </h:form>
+
+        <ui:fragment rendered="#{sesionBean.puedeAdministrarCatalogo}">
+            <h2>Agregar departamento</h2>
+            <h:form id="frmNuevoDep" styleClass="formulario filtros">
+                <sgm:campoFormulario etiqueta="Clave" obligatorio="true">
+                    <h:inputText id="clave" value="#{departamentoBean.clave}" required="true" maxlength="10"
+                                 requiredMessage="La clave es obligatoria."/>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Nombre" obligatorio="true">
+                    <h:inputText id="nombre" value="#{departamentoBean.nombre}" required="true" maxlength="120"
+                                 requiredMessage="El nombre es obligatorio."/>
+                </sgm:campoFormulario>
+                <div class="acciones">
+                    <h:commandButton id="btnAgregar" value="Agregar" action="#{departamentoBean.crear}" styleClass="btn btn-primario"/>
+                </div>
+            </h:form>
+        </ui:fragment>
+    </ui:define>
+</ui:composition>

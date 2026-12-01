@@ -1,0 +1,94 @@
+@startuml 05-seq-login
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: inicio de sesión (con AuthFilter)
+
+mainframe **sd** Iniciar sesión
+
+actor ":Usuario" as U
+participant "<<filter>>\n:AuthFilter" as AF
+participant "<<page>>\nlogin.xhtml" as P
+participant "<<input form>>\n:frmLogin" as F
+participant "<<controller>>\n:LoginBean" as C
+participant "<<controller>>\n:SesionBean" as S
+participant "<<service>>\n:AuthService" as SV
+participant "<<data access>>\n:UsuarioFacade" as DA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL\nsigma_sgm" as DB
+
+U -> AF : GET /sgm/index.xhtml
+activate AF
+AF -> AF : esPublica(ruta) = false;\nsesion.getAttribute("sgm.rol") = null
+AF --> U : 302 sendRedirect(/sgm/login.xhtml)
+deactivate AF
+U -> AF : GET /sgm/login.xhtml
+activate AF
+AF -> AF : esPublica("/login.xhtml") = true
+AF -> P : chain.doFilter()
+deactivate AF
+activate P
+P -> C : f:viewAction redirigirSiAutenticado()
+activate C
+C -> S : isAutenticado()
+C --> P : null (sin sesión)
+deactivate C
+P --> U : show (formulario)
+deactivate P
+
+U -> F : captura identificador y contraseña
+U -> F : clic "Entrar"
+activate F
+F -> C : entrar()
+deactivate F
+activate C
+C -> SV : autenticar(identificador, password)
+activate SV
+SV -> DA : buscarPorIdentificador(id)
+activate DA
+DA -> EM : createQuery("... numEmpleado = :i\nOR LOWER(correo) = :c")
+EM -> DB : SELECT ... FROM usuarios
+DB --> EM : fila / vacío
+DA --> SV : Usuario | null
+deactivate DA
+SV -> SV : Seguridad.verificar(password, salt, hash)\n(PBKDF2WithHmacSHA256)
+alt usuario inexistente, inactivo o contraseña incorrecta
+  SV -> BS : registrar(null, "LOGIN_FALLIDO", "sesion", null, detalle)
+  BS -> EM : persist(Bitacora)
+  SV --> C : null
+  C -> C : FacesUtil.error("Número de empleado/correo\no contraseña incorrectos.")
+  C --> P : null → misma vista con FacesMessage
+else credenciales válidas
+  SV -> BS : registrar(u.id, "LOGIN", "sesion", u.id, detalle)
+  activate BS
+  BS -> EM : persist(Bitacora)
+  EM -> DB : INSERT INTO bitacora_auditoria
+  deactivate BS
+  SV --> C : Usuario
+  deactivate SV
+  C -> C : request.changeSessionId()\n(evita fijación de sesión)
+  C -> S : iniciar(u)
+  activate S
+  S -> S : sessionMap.put("sgm.usuarioId", id)\nsessionMap.put("sgm.rol", rol)
+  deactivate S
+  C -> C : FacesUtil.info("Bienvenido(a)...")\nconservarMensajes()
+  C --> U : "/index?faces-redirect=true"
+  deactivate C
+  U -> AF : GET /sgm/index.xhtml
+  activate AF
+  AF -> AF : rol en sesión;\npermitido("/index.xhtml", rol) = true
+  AF -> AF : Cache-Control: no-cache, no-store
+  AF --> U : chain.doFilter() → index.xhtml
+  deactivate AF
+end
+
+note over AF
+  Si la ruta exige rol (auditoria/, activos/form,
+  solicitudes/nueva) y el rol no está en
+  ROLES_POR_RUTA → sendError(403) → vistas/error.xhtml
+end note
+@enduml

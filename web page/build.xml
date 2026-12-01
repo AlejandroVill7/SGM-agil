@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SIGMA-SGM: proyecto NetBeans Ant freeform. Jakarta EE 10 (jakarta.*), JDK 21, un solo WAR (dist/sgm.war)
+  desplegado en Payara Community 7 o GlassFish 7, contexto /sgm.
+  Targets principales: dist, test, load-db, setup-db, deploy, run, clean.
+-->
+<project name="SIGMA-SGM" default="dist" basedir=".">
+  <property environment="env"/>
+  <property file="build.properties"/>
+  <property name="server.java.home" location="${java.home}"/>
+  <property name="javac.executable" location="${java.home}/bin/javac"/>
+  <property name="domain.name" value="domain1"/>
+  <property name="app.name" value="sgm"/>
+  <property name="http.port" value="8180"/>
+
+  <!-- Dependencias (Maven Central). La API Jakarta EE solo se usa para compilar; no se empaqueta. -->
+  <property name="jakartaee.api.version" value="10.0.0"/>
+  <property name="postgresql.version" value="42.7.4"/>
+  <property name="junit.console.version" value="1.10.2"/>
+  <property name="jakartaee.api.jar" location="lib/jakarta.jakartaee-api-${jakartaee.api.version}.jar"/>
+  <property name="postgresql.jar" location="lib/postgresql-${postgresql.version}.jar"/>
+  <property name="junit.console.jar" location="lib/junit-platform-console-standalone-${junit.console.version}.jar"/>
+
+  <!-- Base de datos (sobrescribibles en build.properties) -->
+  <property name="db.host" value="localhost"/>
+  <property name="db.port" value="5432"/>
+  <property name="db.name" value="sigma_sgm"/>
+  <property name="db.user" value="sigma"/>
+  <property name="db.password" value="sigma2026"/>
+  <property name="psql.executable" value="psql"/>
+  <property name="db.pool" value="SigmaPool"/>
+  <property name="db.jndi" value="jdbc/sigmaSGM"/>
+
+  <property name="asadmin" location="${payara.home}/bin/asadmin"/>
+  <property name="domain.lib" location="${payara.home}/glassfish/domains/${domain.name}/lib"/>
+
+  <path id="compile.classpath"><pathelement location="${jakartaee.api.jar}"/></path>
+
+  <target name="init">
+    <mkdir dir="lib"/><mkdir dir="build/web/WEB-INF/classes"/><mkdir dir="build/test"/><mkdir dir="dist"/>
+  </target>
+
+  <target name="deps" depends="init" description="Descarga dependencias de compilación, driver JDBC y JUnit">
+    <get src="https://repo.maven.apache.org/maven2/jakarta/platform/jakarta.jakartaee-api/${jakartaee.api.version}/jakarta.jakartaee-api-${jakartaee.api.version}.jar" dest="${jakartaee.api.jar}" skipexisting="true"/>
+    <get src="https://repo.maven.apache.org/maven2/org/postgresql/postgresql/${postgresql.version}/postgresql-${postgresql.version}.jar" dest="${postgresql.jar}" skipexisting="true"/>
+    <get src="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-console-standalone/${junit.console.version}/junit-platform-console-standalone-${junit.console.version}.jar" dest="${junit.console.jar}" skipexisting="true"/>
+  </target>
+
+  <target name="compile" depends="deps" description="Compila source/ (y copia META-INF/persistence.xml)">
+    <javac srcdir="source" destdir="build/web/WEB-INF/classes" release="21" fork="true" executable="${javac.executable}" encoding="UTF-8" includeantruntime="false" debug="true">
+      <compilerarg value="-Xlint:unchecked"/>
+      <classpath refid="compile.classpath"/>
+    </javac>
+    <copy todir="build/web/WEB-INF/classes"><fileset dir="source" excludes="**/*.java"/></copy>
+  </target>
+
+  <target name="dist" depends="compile" description="Genera dist/sgm.war">
+    <war destfile="dist/${app.name}.war" webxml="web/WEB-INF/web.xml">
+      <fileset dir="web" excludes="WEB-INF/web.xml"/>
+      <classes dir="build/web/WEB-INF/classes"/>
+    </war>
+  </target>
+
+  <!-- ===================== Pruebas JUnit 5 ===================== -->
+  <target name="compile-test" depends="compile">
+    <javac srcdir="test" destdir="build/test" release="21" fork="true" executable="${javac.executable}" encoding="UTF-8" includeantruntime="false" debug="true">
+      <classpath>
+        <path refid="compile.classpath"/>
+        <pathelement location="build/web/WEB-INF/classes"/>
+        <pathelement location="${junit.console.jar}"/>
+      </classpath>
+    </javac>
+  </target>
+
+  <target name="test" depends="compile-test" description="Ejecuta las pruebas JUnit 5 de las reglas de negocio">
+    <java jar="${junit.console.jar}" fork="true" jvm="${server.java.home}/bin/java" failonerror="true">
+      <arg value="execute"/>
+      <arg value="--class-path"/>
+      <arg path="build/test:build/web/WEB-INF/classes:${jakartaee.api.jar}"/>
+      <arg value="--scan-class-path"/>
+      <arg path="build/test"/>
+      <arg value="--details=tree"/>
+      <arg value="--disable-banner"/>
+      <arg value="--disable-ansi-colors"/>
+    </java>
+  </target>
+
+  <!-- ===================== Servidor ===================== -->
+  <!--
+    asadmin de Payara 7 / GlassFish 7 no encuentra la JVM si JAVA_HOME contiene espacios (como en la
+    carpeta "web page"). En ese caso se crea un enlace simbólico sin espacios en el directorio temporal.
+  -->
+  <target name="check-server">
+    <fail unless="payara.home" message="Configura payara.home en build.properties (consulta README.md)."/>
+    <condition property="java.home.con.espacios"><contains string="${server.java.home}" substring=" "/></condition>
+    <antcall target="-enlace-jdk"/>
+    <condition property="asadmin.java.home" value="${java.io.tmpdir}/sgm-jdk-${user.name}" else="${server.java.home}">
+      <isset property="java.home.con.espacios"/>
+    </condition>
+  </target>
+  <target name="-enlace-jdk" if="java.home.con.espacios">
+    <symlink action="single" link="${java.io.tmpdir}/sgm-jdk-${user.name}" resource="${server.java.home}" overwrite="true" failonerror="true"/>
+  </target>
+
+  <target name="start-server" depends="check-server" description="Inicia el dominio del servidor">
+    <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="start-domain"/><arg value="${domain.name}"/></exec>
+  </target>
+
+  <target name="stop-server" depends="check-server" description="Detiene el dominio del servidor">
+    <exec executable="${asadmin}" failonerror="false"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="stop-domain"/><arg value="${domain.name}"/></exec>
+  </target>
+
+  <!-- Arranca el dominio solo si no está corriendo. -->
+  <target name="ensure-server" depends="check-server">
+    <exec executable="${asadmin}" outputproperty="domains.status" failonerror="false"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="list-domains"/></exec>
+    <condition property="server.running"><matches string="${domains.status}" pattern="${domain.name} running"/></condition>
+    <antcall target="-start-if-needed"/>
+  </target>
+  <target name="-start-if-needed" unless="server.running"><antcall target="start-server"/></target>
+
+  <target name="deploy" depends="dist,check-server" description="Despliega dist/sgm.war en /sgm">
+    <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="deploy"/><arg value="--force=true"/><arg value="--name=${app.name}"/><arg value="--contextroot=${app.name}"/><arg file="dist/${app.name}.war"/></exec>
+  </target>
+
+  <target name="undeploy" depends="check-server">
+    <exec executable="${asadmin}" failonerror="false"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="undeploy"/><arg value="${app.name}"/></exec>
+  </target>
+
+  <target name="run" depends="deploy" description="Despliega y abre el navegador">
+    <exec executable="xdg-open" spawn="true" osfamily="unix"><arg value="http://localhost:${http.port}/${app.name}/"/></exec>
+  </target>
+
+  <!-- ===================== Base de datos ===================== -->
+  <target name="load-db" description="Crea el esquema y carga la semilla (db/sigma_sgm.sql) con psql">
+    <exec executable="${psql.executable}" failonerror="true">
+      <env key="PGPASSWORD" value="${db.password}"/>
+      <arg value="-h"/><arg value="${db.host}"/>
+      <arg value="-p"/><arg value="${db.port}"/>
+      <arg value="-U"/><arg value="${db.user}"/>
+      <arg value="-d"/><arg value="${db.name}"/>
+      <arg value="-v"/><arg value="ON_ERROR_STOP=1"/>
+      <arg value="-q"/>
+      <arg value="-f"/><arg file="db/sigma_sgm.sql"/>
+    </exec>
+    <echo message="Base ${db.name} cargada en ${db.host}:${db.port}."/>
+  </target>
+
+  <target name="setup-db" depends="deps,check-server" description="Instala el driver y crea pool SigmaPool y recurso jdbc/sigmaSGM (idempotente)">
+    <available file="${domain.lib}/postgresql-${postgresql.version}.jar" property="driver.instalado"/>
+    <antcall target="-instalar-driver"/>
+    <antcall target="ensure-server"/>
+
+    <exec executable="${asadmin}" outputproperty="pools.list" failonerror="false"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="list-jdbc-connection-pools"/></exec>
+    <condition property="pool.existe"><matches string="${pools.list}" pattern="(?m)^${db.pool}$"/></condition>
+    <antcall target="-crear-pool"/>
+
+    <exec executable="${asadmin}" outputproperty="resources.list" failonerror="false"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="list-jdbc-resources"/></exec>
+    <condition property="recurso.existe"><matches string="${resources.list}" pattern="(?m)^${db.jndi}$"/></condition>
+    <antcall target="-crear-recurso"/>
+
+    <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="ping-connection-pool"/><arg value="${db.pool}"/></exec>
+  </target>
+
+  <!-- El driver se copia a domain/lib; el dominio debe reiniciarse para cargarlo. -->
+  <target name="-instalar-driver" unless="driver.instalado">
+    <copy file="${postgresql.jar}" todir="${domain.lib}"/>
+    <echo message="Driver PostgreSQL copiado a ${domain.lib}. Reiniciando el dominio (si está corriendo)..."/>
+    <antcall target="stop-server"/>
+  </target>
+
+  <target name="-crear-pool" unless="pool.existe">
+    <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/>
+      <arg value="create-jdbc-connection-pool"/>
+      <arg value="--datasourceclassname=org.postgresql.ds.PGSimpleDataSource"/>
+      <arg value="--restype=javax.sql.DataSource"/>
+      <arg value="--property"/>
+      <arg value="user=${db.user}:password=${db.password}:serverName=${db.host}:portNumber=${db.port}:databaseName=${db.name}"/>
+      <arg value="${db.pool}"/>
+    </exec>
+  </target>
+
+  <target name="-crear-recurso" unless="recurso.existe">
+    <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/>
+      <arg value="create-jdbc-resource"/><arg value="--connectionpoolid=${db.pool}"/><arg value="${db.jndi}"/>
+    </exec>
+  </target>
+
+  <target name="clean" description="Borra build/ y dist/"><delete dir="build"/><delete dir="dist"/></target>
+  <target name="rebuild" depends="clean,dist"/>
+</project>

@@ -1,0 +1,61 @@
+@startuml 02b-presentacion-calendario
+!pragma layout smetana
+!include _estilo.iuml
+skinparam RectangleFontSize 10
+skinparam RectangleStereotypeFontSize 8
+skinparam rectangle {
+  BackgroundColor<<page>> #E6E6E6
+  BorderColor<<page>> #555555
+  FontStyle<<page>> bold
+  BackgroundColor<<presentation unit>> #FFFFFF
+  BackgroundColor #F4F4F4
+  BorderColor #777777
+}
+
+title Modelo de presentación (UWE, cf. Fig. 3-9) — calendario anual
+
+rectangle "vistas/calendario/calendario.xhtml" <<page>> as PG_CAL {
+  rectangle "FiltrosCalendario" <<presentation unit>> as PU_F {
+    rectangle "frmFiltros" <<input form>> as F_F {
+      rectangle "Año · Departamento · Tipo" <<selection>> as F1
+      rectangle "Ver (cargar)" <<button>> as F2
+    }
+  }
+  rectangle "Cuadricula" <<presentation unit>> as PU_C {
+    rectangle "Aviso de meses saturados\n[haySaturacion]" <<text>> as C0
+    rectangle "Filas: código · nombre · depto.\nColumnas: Ene … Dic" <<text>> as C1
+    rectangle "Chips P/C (e, ✓, ↻, →Mes)\n→ seleccionar(pr) [puedeEditar(pr)]" <<anchor collection>> as C2
+    rectangle "Carga por mes (⚠ si ≥ umbral 4)" <<text>> as C3
+    rectangle "Leyenda de tipos y departamentos" <<text>> as C4
+    C0 -[hidden]down-> C1
+    C1 -[hidden]down-> C2
+    C2 -[hidden]down-> C3
+    C3 -[hidden]down-> C4
+  }
+  rectangle "ProgramarMover [puedeEditarCalendario]" <<presentation unit>> as PU_PR {
+    rectangle "frmProgramar" <<input form>> as F_PR {
+      rectangle "Activo (activosEditables)" <<selection>> as R1
+      rectangle "Tipo · Ejecutor · Mes" <<selection>> as R2
+      rectangle "Programar / mover\n(programar)" <<button>> as R3
+    }
+  }
+  rectangle "MarcarRealizado [puedeEditarCalendario y seleccionado]" <<presentation unit>> as PU_MR {
+    rectangle "Tipo de activo, programado en mes (estado)" <<text>> as M0
+    rectangle "frmRealizado" <<input form>> as F_MR {
+      rectangle "Mes real" <<selection>> as M1
+      rectangle "Justificación del desfase" <<text input>> as M2
+      rectangle "Marcar realizado\n(marcarRealizado)" <<button>> as M3
+      rectangle "Cerrar\n(cancelarSeleccion)" <<button>> as M4
+    }
+  }
+  PU_F -[hidden]down-> PU_C
+  PU_C -[hidden]right-> PU_PR
+  PU_PR -[hidden]down-> PU_MR
+}
+
+
+legend bottom
+  [condición] = atributo rendered del «presentation unit» (SesionBean / SolicitudBean / CalendarioBean).
+  «selection», «text input» y «checkbox» detallan los campos de cada «input form»; los botones invocan acciones del controlador.
+endlegend
+@enduml

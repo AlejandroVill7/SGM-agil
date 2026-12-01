@@ -1,0 +1,17 @@
+# Copia este archivo a build.properties y ajusta las rutas.
+
+# Servidor Jakarta EE 10: Payara Community 7 (o GlassFish 7). Directorio que contiene bin/asadmin.
+payara.home=/ruta/a/payara7
+# JDK 21 usado para compilar y para arrancar el servidor.
+javac.executable=/ruta/a/jdk21/bin/javac
+server.java.home=/ruta/a/jdk21
+# Dominio del servidor (por defecto domain1).
+# domain.name=domain1
+
+# Base de datos PostgreSQL (usada por load-db y setup-db).
+db.host=localhost
+db.port=5432
+db.name=sigma_sgm
+db.user=sigma
+db.password=sigma2026
+# psql.executable=psql

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:param name="codigo" value="#{requestScope['jakarta.servlet.error.status_code']}"/>
+    <ui:define name="titulo">Aviso</ui:define>
+    <ui:define name="content">
+        <section class="error-amable">
+            <ui:fragment rendered="#{codigo == 403}">
+                <h1>Acceso restringido</h1>
+                <p>Tu rol no tiene permiso para abrir esta página. Si crees que es un error, solicita el acceso a Gerencia.</p>
+            </ui:fragment>
+            <ui:fragment rendered="#{codigo == 404}">
+                <h1>Página no encontrada</h1>
+                <p>La dirección que intentaste abrir no existe o cambió de lugar.</p>
+            </ui:fragment>
+            <ui:fragment rendered="#{codigo != 403 and codigo != 404}">
+                <h1>Algo salió mal</h1>
+                <p>No pudimos completar la operación. Es posible que la sesión o la página hayan expirado,
+                    o que el servidor de base de datos no esté disponible. Vuelve a intentarlo en unos minutos.</p>
+            </ui:fragment>
+            <p class="acciones">
+                <h:link outcome="/index" value="Ir al índice" styleClass="btn btn-primario" rendered="#{sesionBean.autenticado}"/>
+                <h:link outcome="/login" value="Iniciar sesión" styleClass="btn btn-primario" rendered="#{not sesionBean.autenticado}"/>
+            </p>
+        </section>
+    </ui:define>
+</ui:composition>

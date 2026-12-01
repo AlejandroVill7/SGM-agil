@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence version="3.0" xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd">
+    <!-- SIGMA-SGM: el esquema se define a mano en db/sigma_sgm.sql; JPA no genera tablas. -->
+    <persistence-unit name="sigmaPU" transaction-type="JTA">
+        <jta-data-source>jdbc/sigmaSGM</jta-data-source>
+        <class>sgm.comun.modelo.Departamento</class>
+        <class>sgm.comun.modelo.Usuario</class>
+        <class>sgm.comun.modelo.Bitacora</class>
+        <class>sgm.activos.modelo.Activo</class>
+        <class>sgm.calendario.modelo.ProgramaAnual</class>
+        <class>sgm.solicitudes.modelo.SolicitudMantenimiento</class>
+        <class>sgm.solicitudes.modelo.EvidenciaMantenimiento</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <properties>
+            <property name="eclipselink.ddl-generation" value="none"/>
+            <property name="eclipselink.target-database" value="PostgreSQL"/>
+            <property name="eclipselink.logging.level" value="WARNING"/>
+            <property name="eclipselink.cache.shared.default" value="false"/>
+        </properties>
+    </persistence-unit>
+</persistence>

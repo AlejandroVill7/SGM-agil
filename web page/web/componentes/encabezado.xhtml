@@ -1,0 +1,21 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html">
+    <header class="encabezado">
+        <h:link outcome="/index" styleClass="marca">
+            <img src="#{request.contextPath}/resources/img/logo.svg" alt="" class="logo" />
+            <span class="marca-texto">
+                <strong>SIGMA-SGM</strong>
+                <small>Gestión de Mantenimiento y Calibración · CE Oaxaca</small>
+            </span>
+        </h:link>
+        <h:form id="frmSesion" styleClass="usuario" rendered="#{sesionBean.autenticado}">
+            <span class="usuario-datos">
+                <strong>#{sesionBean.nombre}</strong>
+                <small>#{sesionBean.rolEtiqueta} · #{sesionBean.departamentoNombre}</small>
+            </span>
+            <h:commandButton id="btnSalir" value="Cerrar sesión" action="#{sesionBean.cerrarSesion}"
+                             styleClass="btn btn-claro" immediate="true"/>
+        </h:form>
+    </header>
+</ui:composition>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Bitácora de auditoría</ui:define>
+    <ui:define name="content">
+        <h1>Bitácora de auditoría</h1>
+        <p class="texto-suave">Registro inmutable (la base de datos rechaza modificaciones y borrados).
+            Se muestran los #{bitacoraBean.maximo} registros más recientes que coinciden con el filtro.</p>
+        <h:form id="frmFiltro" styleClass="formulario filtros">
+            <sgm:campoFormulario etiqueta="Entidad">
+                <h:selectOneMenu id="entidad" value="#{bitacoraBean.entidad}">
+                    <f:selectItem itemLabel="Todas" noSelectionOption="true"/>
+                    <f:selectItems value="#{bitacoraBean.entidades}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Texto" ayuda="Acción, detalle o nombre de usuario">
+                <h:inputText id="texto" value="#{bitacoraBean.texto}"/>
+            </sgm:campoFormulario>
+            <div class="acciones">
+                <h:commandButton id="btnBuscar" value="Buscar" action="#{bitacoraBean.buscar}" styleClass="btn btn-primario"/>
+            </div>
+        </h:form>
+        <div class="tabla-scroll">
+        <h:dataTable id="tblBitacora" value="#{bitacoraBean.registros}" var="b" styleClass="tabla">
+            <h:column><f:facet name="header">Fecha</f:facet>
+                <h:outputText value="#{b.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm:ss"/></h:outputText></h:column>
+            <h:column><f:facet name="header">Usuario</f:facet>#{empty b.usuario ? '(sin sesión)' : b.usuario.nombre}</h:column>
+            <h:column><f:facet name="header">Acción</f:facet><code>#{b.accion}</code></h:column>
+            <h:column><f:facet name="header">Entidad</f:facet>#{b.entidad} #{b.entidadId}</h:column>
+            <h:column><f:facet name="header">Detalle</f:facet>#{b.detalle}</h:column>
+        </h:dataTable>
+        </div>
+    </ui:define>
+</ui:composition>

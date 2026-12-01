@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="id" value="#{activoBean.id}"/>
+            <f:viewAction action="#{activoBean.cargar}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="titulo">#{empty activoBean.id ? 'Registrar activo' : 'Editar activo'}</ui:define>
+    <ui:define name="content">
+        <h1>#{empty activoBean.id ? 'Registrar activo' : 'Editar activo'}</h1>
+        <p class="texto-suave">Alta progresiva: solo el código interno, el nombre, el tipo y el departamento son
+            obligatorios. El inventario y la serie pueden capturarse después.</p>
+        <h:form id="frmActivo" styleClass="formulario rejilla" rendered="#{not empty activoBean.activo}">
+            <sgm:campoFormulario etiqueta="Código interno" obligatorio="true">
+                <h:inputText id="codigo" value="#{activoBean.activo.codigoInterno}" required="true" maxlength="30"
+                             label="Código interno" requiredMessage="El código interno es obligatorio."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Nombre" obligatorio="true">
+                <h:inputText id="nombre" value="#{activoBean.activo.nombre}" required="true" maxlength="150"
+                             label="Nombre" requiredMessage="El nombre es obligatorio."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Tipo" obligatorio="true">
+                <h:selectOneMenu id="tipo" value="#{activoBean.activo.tipo}" required="true" label="Tipo">
+                    <f:selectItems value="#{activoBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Departamento" obligatorio="true">
+                <h:selectOneMenu id="dep" value="#{activoBean.departamentoId}" required="true" label="Departamento"
+                                 requiredMessage="Selecciona el departamento.">
+                    <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                    <f:selectItems value="#{activoBean.departamentosFormulario}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Número de inventario">
+                <h:inputText id="inventario" value="#{activoBean.activo.numeroInventario}" maxlength="40"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Número de serie">
+                <h:inputText id="serie" value="#{activoBean.activo.numeroSerie}" maxlength="60"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Marca">
+                <h:inputText id="marca" value="#{activoBean.activo.marca}" maxlength="80"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Modelo">
+                <h:inputText id="modelo" value="#{activoBean.activo.modelo}" maxlength="80"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Ubicación">
+                <h:inputText id="ubicacion" value="#{activoBean.activo.ubicacion}" maxlength="150"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Año de adquisición">
+                <h:inputText id="anio" value="#{activoBean.activo.anioAdquisicion}" label="Año de adquisición"
+                             p:type="number" p:min="1950" p:max="2100"
+                             converterMessage="El año de adquisición debe ser un número."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Estado">
+                <h:selectOneMenu id="estado" value="#{activoBean.activo.estado}">
+                    <f:selectItems value="#{activoBean.estados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Fin de garantía" ayuda="Obligatoria si la garantía está vigente">
+                <h:inputText id="finGarantia" value="#{activoBean.activo.fechaFinGarantia}" p:type="date"
+                             label="Fin de garantía" converterMessage="Fecha inválida (aaaa-mm-dd).">
+                    <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                </h:inputText>
+            </sgm:campoFormulario>
+            <div class="campo completo casillas">
+                <label><h:selectBooleanCheckbox id="calidad" value="#{activoBean.activo.impactaCalidad}"/>
+                    Impacta resultados de calidad (se bloquea durante el mantenimiento)</label>
+                <label><h:selectBooleanCheckbox id="garantia" value="#{activoBean.activo.garantiaVigente}"/>
+                    Garantía vigente</label>
+                <label><h:selectBooleanCheckbox id="poliza" value="#{activoBean.activo.polizaActiva}"/>
+                    Póliza de servicio activa</label>
+            </div>
+            <div class="acciones completo">
+                <h:commandButton id="btnGuardar" value="Guardar" action="#{activoBean.guardar}" styleClass="btn btn-primario"/>
+                <h:link outcome="/vistas/activos/lista" value="Cancelar" styleClass="btn"/>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

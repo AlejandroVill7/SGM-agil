@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="jakarta.faces.passthrough"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Activos</ui:define>
+    <ui:define name="content">
+        <div class="titulo-con-acciones">
+            <h1>Activos</h1>
+            <h:link outcome="/vistas/activos/form" value="+ Registrar activo" styleClass="btn btn-primario"
+                    rendered="#{sesionBean.puedeEditarActivos}"/>
+        </div>
+        <h:form id="frmBuscar" styleClass="formulario filtros">
+            <sgm:campoFormulario etiqueta="Buscar" ayuda="Código interno, número de inventario, número de serie o nombre">
+                <h:inputText id="texto" value="#{activoBean.texto}" p:placeholder="p. ej. ICP, SGM-INV-004512, D8-208877"/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Tipo">
+                <h:selectOneMenu id="tipo" value="#{activoBean.tipo}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{activoBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Departamento">
+                <h:selectOneMenu id="dep" value="#{activoBean.departamentoFiltro}">
+                    <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
+                    <f:selectItems value="#{activoBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <div class="acciones">
+                <h:commandButton id="btnBuscar" value="Buscar" action="#{activoBean.buscar}" styleClass="btn btn-primario"/>
+                <h:commandButton id="btnLimpiar" value="Limpiar" action="#{activoBean.limpiar}" styleClass="btn"/>
+            </div>
+        </h:form>
+
+        <p class="texto-suave">#{activoBean.resultados.size()} activo(s) encontrados.</p>
+        <div class="tabla-scroll">
+        <h:dataTable id="tblActivos" value="#{activoBean.resultados}" var="a" styleClass="tabla"
+                     rendered="#{not empty activoBean.resultados}">
+            <h:column><f:facet name="header">Código</f:facet><strong>#{a.codigoInterno}</strong></h:column>
+            <h:column><f:facet name="header">Nombre</f:facet>#{a.nombre}
+                <div class="texto-suave">#{a.marca} #{a.modelo}</div></h:column>
+            <h:column><f:facet name="header">Tipo</f:facet>#{a.tipo.etiqueta}</h:column>
+            <h:column><f:facet name="header">Departamento</f:facet>#{a.departamento.nombre}</h:column>
+            <h:column><f:facet name="header">Inventario / Serie</f:facet>
+                #{empty a.numeroInventario ? 'Sin inventario' : a.numeroInventario}
+                <div class="texto-suave">#{empty a.numeroSerie ? 'Sin serie' : a.numeroSerie}</div></h:column>
+            <h:column><f:facet name="header">Cobertura</f:facet>
+                <h:outputText value="Garantía" styleClass="badge cobertura" rendered="#{a.garantiaVigente}"/>
+                <h:outputText value="Póliza" styleClass="badge cobertura" rendered="#{a.polizaActiva}"/>
+                <h:outputText value="Calidad" styleClass="badge calidad" rendered="#{a.impactaCalidad}"
+                              title="Impacta resultados de calidad"/>
+            </h:column>
+            <h:column><f:facet name="header">Estado</f:facet><sgm:badgeEstado valor="#{a.estado}"/></h:column>
+            <h:column><f:facet name="header">Acciones</f:facet>
+                <h:link outcome="/vistas/activos/form" value="Editar" rendered="#{activoBean.isPuedeEditar(a)}">
+                    <f:param name="id" value="#{a.id}"/>
+                </h:link>
+                <h:link outcome="/vistas/solicitudes/nueva" value="Solicitar" styleClass="enlace-sec"
+                        rendered="#{sesionBean.puedeCrearSolicitud}">
+                    <f:param name="activoId" value="#{a.id}"/>
+                </h:link>
+            </h:column>
+        </h:dataTable>
+        </div>
+        <h:outputText value="No hay activos que coincidan con la búsqueda." styleClass="vacio"
+                      rendered="#{empty activoBean.resultados}"/>
+    </ui:define>
+</ui:composition>

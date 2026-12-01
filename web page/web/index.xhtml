@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Índice</ui:define>
+    <ui:define name="content">
+        <h1>Índice de módulos</h1>
+        <p class="texto-suave">Hola, #{sesionBean.nombre}. Elige un módulo; solo ves los que corresponden a tu rol
+            (#{sesionBean.rolEtiqueta}).</p>
+
+        <div class="tarjetas">
+            <sgm:tarjetaModulo titulo="Activos" icono="⚙" outcome="/vistas/activos/lista"
+                               descripcion="Equipos, inmuebles y sistemas: búsqueda por código, inventario o serie y alta progresiva."/>
+            <sgm:tarjetaModulo titulo="Solicitudes" icono="☰" outcome="/vistas/solicitudes/lista"
+                               descripcion="Cola de mantenimiento con posición en fila, estados, técnicos y prioridad."/>
+            <sgm:tarjetaModulo titulo="Nueva solicitud" icono="+" outcome="/vistas/solicitudes/nueva"
+                               rendered="#{sesionBean.puedeCrearSolicitud}"
+                               descripcion="Registrar una solicitud preventiva o correctiva con folio SM-AAAA-NNNN."/>
+            <sgm:tarjetaModulo titulo="Calendario anual" icono="▦" outcome="/vistas/calendario/calendario"
+                               descripcion="Programa compartido de preventivos y calibraciones con carga por mes."/>
+            <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista"
+                               descripcion="Catálogo de departamentos técnicos y de apoyo."/>
+            <sgm:tarjetaModulo titulo="Bitácora" icono="✎" outcome="/vistas/auditoria/bitacora"
+                               rendered="#{sesionBean.puedeVerBitacora}"
+                               descripcion="Auditoría inmutable de altas y cambios relevantes."/>
+        </div>
+
+        <h2>Solicitudes por estado</h2>
+        <div class="conteos">
+            <ui:repeat value="#{indiceBean.estados}" var="e">
+                <div class="conteo estado-#{e.clave}">
+                    <span class="conteo-num">#{indiceBean.conteo(e)}</span>
+                    <span class="conteo-etq">#{e.etiqueta}</span>
+                </div>
+            </ui:repeat>
+        </div>
+
+        <h2>Mis solicitudes</h2>
+        <p class="texto-suave">Solicitudes que registraste o que tienes asignadas. Hay #{indiceBean.totalEnFila}
+            solicitudes abiertas en la fila de mantenimiento.</p>
+        <h:dataTable id="tblMias" value="#{indiceBean.misSolicitudes}" var="s" styleClass="tabla"
+                     rendered="#{not empty indiceBean.misSolicitudes}">
+            <h:column><f:facet name="header">Folio</f:facet>
+                <h:link outcome="/vistas/solicitudes/detalle" value="#{s.folio}"><f:param name="id" value="#{s.id}"/></h:link>
+            </h:column>
+            <h:column><f:facet name="header">Activo</f:facet>#{s.activo.etiqueta}</h:column>
+            <h:column><f:facet name="header">Prioridad</f:facet><sgm:badgePrioridad valor="#{s.prioridad}"/></h:column>
+            <h:column><f:facet name="header">Estado</f:facet><sgm:badgeEstado valor="#{s.estado}"/></h:column>
+            <h:column><f:facet name="header">Posición en fila</f:facet>
+                <h:outputText value="#{indiceBean.posicion(s)} de #{indiceBean.totalEnFila}" rendered="#{s.abierta}" styleClass="posicion"/>
+                <h:outputText value="—" rendered="#{not s.abierta}"/>
+            </h:column>
+        </h:dataTable>
+        <h:outputText value="No tienes solicitudes registradas ni asignadas." styleClass="vacio"
+                      rendered="#{empty indiceBean.misSolicitudes}"/>
+    </ui:define>
+</ui:composition>

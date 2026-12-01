@@ -1,0 +1,19 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:cc="jakarta.faces.composite">
+    <cc:interface shortDescription="Campo de formulario: etiqueta, control (hijos) y ayuda opcional">
+        <cc:attribute name="etiqueta" required="true"/>
+        <cc:attribute name="ayuda"/>
+        <cc:attribute name="obligatorio" default="false"/>
+        <cc:attribute name="ancho" default="" shortDescription="'completo' para ocupar toda la fila"/>
+    </cc:interface>
+    <cc:implementation>
+        <div class="campo #{cc.attrs.ancho}">
+            <label>
+                <span class="campo-etiqueta">#{cc.attrs.etiqueta}<ui:fragment rendered="#{cc.attrs.obligatorio}"><span class="obligatorio" title="Obligatorio"> *</span></ui:fragment></span>
+                <cc:insertChildren/>
+            </label>
+            <ui:fragment rendered="#{not empty cc.attrs.ayuda}"><small class="campo-ayuda">#{cc.attrs.ayuda}</small></ui:fragment>
+        </div>
+    </cc:implementation>
+</html>

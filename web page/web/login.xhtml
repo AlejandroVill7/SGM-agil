@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewAction action="#{loginBean.redirigirSiAutenticado}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="titulo">Iniciar sesión</ui:define>
+    <ui:define name="content">
+        <section class="login">
+            <h1>Iniciar sesión</h1>
+            <p class="texto-suave">Sistema Integral de Gestión de Mantenimiento y Calibración del Centro Experimental Oaxaca.</p>
+            <h:form id="frmLogin" styleClass="formulario">
+                <sgm:campoFormulario etiqueta="Número de empleado o correo" obligatorio="true" ancho="completo">
+                    <h:inputText id="usuario" value="#{loginBean.identificador}" required="true"
+                                 label="Número de empleado o correo" autocomplete="username"
+                                 requiredMessage="Captura tu número de empleado o correo."/>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Contraseña" obligatorio="true" ancho="completo">
+                    <h:inputSecret id="password" value="#{loginBean.password}" required="true" label="Contraseña"
+                                   autocomplete="current-password" requiredMessage="Captura tu contraseña."/>
+                </sgm:campoFormulario>
+                <div class="acciones">
+                    <h:commandButton id="btnEntrar" value="Entrar" action="#{loginBean.entrar}" styleClass="btn btn-primario"/>
+                </div>
+            </h:form>
+            <p class="nota">Usuarios de prueba: E1001 (Gerencia), E1002 (Jefe Química), E1006 (Jefa Mineralogía),
+                E1003 (Encargado de mantenimiento), E1004 (Calidad), E1005 (Técnico). Contraseña: <code>Sigma2026!</code></p>
+        </section>
+    </ui:define>
+</ui:composition>

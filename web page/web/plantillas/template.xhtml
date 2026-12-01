@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<!DOCTYPE html>
+<!--
+  Plantilla Facelets de SIGMA-SGM. Basada en template-css-1 de NetBeans (se conservan las regiones
+  "top" y "content" y los estilos default.css / cssLayout.css); se agregan encabezado, menú por rol,
+  mensajes y pie mediante fragmentos de /componentes.
+-->
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      lang="es">
+
+    <ui:insert name="metadata"/>
+
+    <h:head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <h:outputStylesheet name="css/default.css"/>
+        <h:outputStylesheet name="css/cssLayout.css"/>
+        <h:outputStylesheet name="css/sigma.css"/>
+        <link rel="icon" type="image/svg+xml" href="#{request.contextPath}/resources/img/logo.svg" />
+        <title><ui:insert name="titulo">Inicio</ui:insert> · SIGMA-SGM</title>
+    </h:head>
+
+    <h:body>
+
+        <div id="top" class="top">
+            <ui:insert name="top">
+                <ui:include src="/componentes/encabezado.xhtml"/>
+                <ui:include src="/componentes/menu.xhtml"/>
+            </ui:insert>
+        </div>
+
+        <div id="content" class="center_content">
+            <ui:include src="/componentes/mensajes.xhtml"/>
+            <ui:insert name="content">Contenido</ui:insert>
+        </div>
+
+        <div id="bottom" class="pie">
+            SIGMA-SGM · Servicio Geológico Mexicano · Centro Experimental Oaxaca ·
+            <h:link outcome="/vistas/contacto" value="Contacto"/>
+        </div>
+
+    </h:body>
+
+</html>

@@ -9,6 +9,7 @@
             <h:link outcome="/vistas/solicitudes/nueva" value="Nueva solicitud" rendered="#{sesionBean.puedeCrearSolicitud}"/>
             <h:link outcome="/vistas/calendario/calendario" value="Calendario anual"/>
             <h:link outcome="/vistas/departamentos/lista" value="Departamentos"/>
+            <h:link outcome="/vistas/usuarios/lista" value="Usuarios" rendered="#{sesionBean.puedeAdministrarUsuarios}"/>
             <h:link outcome="/vistas/auditoria/bitacora" value="Bitácora" rendered="#{sesionBean.puedeVerBitacora}"/>
             <h:link outcome="/vistas/contacto" value="Contacto"/>
         </nav>

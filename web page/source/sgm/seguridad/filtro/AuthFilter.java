@@ -29,6 +29,7 @@ public class AuthFilter extends HttpFilter {
 
     static {
         ROLES_POR_RUTA.put("/vistas/auditoria/", EnumSet.of(Rol.GERENCIA, Rol.CALIDAD));
+        ROLES_POR_RUTA.put("/vistas/usuarios/", EnumSet.of(Rol.GERENCIA));
         ROLES_POR_RUTA.put("/vistas/activos/form.xhtml", EnumSet.of(Rol.GERENCIA, Rol.JEFE_DEPTO, Rol.ENCARGADO_MANT));
         ROLES_POR_RUTA.put("/vistas/solicitudes/nueva.xhtml",
                 EnumSet.of(Rol.GERENCIA, Rol.JEFE_DEPTO, Rol.ENCARGADO_MANT, Rol.TECNICO));

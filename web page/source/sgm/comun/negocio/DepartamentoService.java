@@ -54,6 +54,23 @@ public class DepartamentoService {
         return d;
     }
 
+    /** Cambia el nombre del departamento. La clave no cambia porque identifica al departamento en listas y folios. */
+    public Departamento editar(Long id, String nombre, Long usuarioId) {
+        validarPermiso(usuarioId);
+        Departamento d = departamentoFacade.find(id);
+        if (d == null) {
+            throw new ReglaNegocioException("El departamento no existe.");
+        }
+        if (Texto.vacio(nombre)) {
+            throw new ReglaNegocioException("El nombre del departamento es obligatorio.");
+        }
+        String antes = d.getNombre();
+        d.setNombre(nombre.trim());
+        bitacora.registrar(usuarioId, "EDICION", BitacoraService.ENT_DEPARTAMENTO, id,
+                d.getClave() + ": nombre «" + antes + "» → «" + d.getNombre() + "»");
+        return d;
+    }
+
     public void cambiarActivo(Long id, boolean activo, Long usuarioId) {
         validarPermiso(usuarioId);
         Departamento d = departamentoFacade.find(id);

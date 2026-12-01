@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="id" value="#{usuarioBean.id}"/>
+            <f:viewAction action="#{usuarioBean.cargar}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="titulo">Editar usuario</ui:define>
+    <ui:define name="content">
+        <h1>Editar usuario #{usuarioBean.numEmpleado}</h1>
+        <p class="texto-suave">Situación: #{usuarioBean.activo ? 'Activo' : 'Inactivo'}. El número de empleado no se
+            puede cambiar. Para activar o desactivar al usuario usa la lista.</p>
+
+        <h2>Datos</h2>
+        <h:form id="frmUsuario" styleClass="formulario rejilla">
+            <sgm:campoFormulario etiqueta="Nombre completo" obligatorio="true">
+                <h:inputText id="nombre" value="#{usuarioBean.nombre}" required="true" maxlength="150"
+                             requiredMessage="El nombre es obligatorio."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Correo" obligatorio="true">
+                <h:inputText id="correo" value="#{usuarioBean.correo}" required="true" maxlength="150"
+                             requiredMessage="El correo es obligatorio."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Rol" obligatorio="true">
+                <h:selectOneMenu id="rol" value="#{usuarioBean.rol}" required="true" requiredMessage="Selecciona el rol.">
+                    <f:selectItems value="#{usuarioBean.roles}" var="r" itemLabel="#{r.etiqueta}" itemValue="#{r}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Departamento" obligatorio="true">
+                <h:selectOneMenu id="dep" value="#{usuarioBean.departamentoId}" required="true"
+                                 requiredMessage="Selecciona el departamento.">
+                    <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                    <f:selectItems value="#{usuarioBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                </h:selectOneMenu>
+            </sgm:campoFormulario>
+            <div class="acciones completo">
+                <h:commandButton id="btnGuardar" value="Guardar cambios" action="#{usuarioBean.guardar}" styleClass="btn btn-primario"/>
+                <h:link outcome="/vistas/usuarios/lista" value="Cancelar" styleClass="btn"/>
+            </div>
+        </h:form>
+
+        <h2>Restablecer contraseña</h2>
+        <p class="texto-suave">Úsalo si el usuario olvidó su contraseña. Dale la nueva en persona; después él puede
+            cambiarla en «Mi contraseña».</p>
+        <h:form id="frmContrasena" styleClass="formulario rejilla">
+            <sgm:campoFormulario etiqueta="Contraseña nueva" obligatorio="true">
+                <h:inputSecret id="contrasena" value="#{usuarioBean.contrasena}" required="true" maxlength="100"
+                               requiredMessage="Escribe la contraseña nueva."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Confirmar contraseña" obligatorio="true">
+                <h:inputSecret id="confirmacion" value="#{usuarioBean.confirmacion}" required="true" maxlength="100"
+                               requiredMessage="Confirma la contraseña nueva."/>
+            </sgm:campoFormulario>
+            <div class="acciones completo">
+                <h:commandButton id="btnRestablecer" value="Restablecer contraseña"
+                                 action="#{usuarioBean.restablecerContrasena}" styleClass="btn btn-primario"/>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

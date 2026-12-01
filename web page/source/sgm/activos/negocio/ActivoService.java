@@ -56,6 +56,23 @@ public class ActivoService {
                 && (departamentoActivo == null || departamentoUsuario.equals(departamentoActivo));
     }
 
+    /**
+     * El bloqueo por calidad solo lo pone y lo quita el sistema al cambiar el estado de una solicitud;
+     * no se puede elegir ni quitar a mano en el formulario.
+     *
+     * @param actual estado guardado (null si el activo es nuevo)
+     */
+    public static void validarEstadoManual(EstadoActivo actual, EstadoActivo nuevo) {
+        if (actual == EstadoActivo.BLOQUEADO && nuevo != EstadoActivo.BLOQUEADO) {
+            throw new ReglaNegocioException("El activo está bloqueado por calidad: se libera solo al concluir o "
+                    + "cancelar su solicitud de mantenimiento.");
+        }
+        if (actual != EstadoActivo.BLOQUEADO && nuevo == EstadoActivo.BLOQUEADO) {
+            throw new ReglaNegocioException("El bloqueo por calidad lo aplica el sistema cuando una solicitud "
+                    + "pasa a «En proceso»; no se puede elegir a mano.");
+        }
+    }
+
     /** Crea (id null) o actualiza un activo. */
     public Activo guardar(Activo datos, Long departamentoId, Long usuarioId) {
         Usuario u = UsuarioVigente.requerir(usuarioFacade, usuarioId);
@@ -90,6 +107,9 @@ public class ActivoService {
         if (datos.isGarantiaVigente() && datos.getFechaFinGarantia() == null) {
             throw new ReglaNegocioException("Indica la fecha de fin de la garantía vigente.");
         }
+        EstadoActivo estado = datos.getEstado() == null ? EstadoActivo.OPERATIVO : datos.getEstado();
+        validarEstadoManual(original == null ? null : original.getEstado(), estado);
+
         Activo a = original == null ? new Activo() : original;
         a.setCodigoInterno(codigo);
         a.setNumeroInventario(Texto.limpio(datos.getNumeroInventario()));
@@ -105,7 +125,7 @@ public class ActivoService {
         a.setGarantiaVigente(datos.isGarantiaVigente());
         a.setFechaFinGarantia(datos.getFechaFinGarantia());
         a.setPolizaActiva(datos.isPolizaActiva());
-        a.setEstado(datos.getEstado() == null ? EstadoActivo.OPERATIVO : datos.getEstado());
+        a.setEstado(estado);
         if (original == null) {
             a.setFechaAlta(LocalDateTime.now());
             activoFacade.createAndFlush(a);

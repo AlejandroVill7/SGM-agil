@@ -21,9 +21,10 @@ source/                      Source Packages
   META-INF/persistence.xml   unidad sigmaPU (JTA, jdbc/sigmaSGM, sin generación de DDL)
   sgm/comun/                 modelo (Departamento, Usuario, Bitacora, Rol, Ejecutor), datos (AbstractFacade<T>,
                              DepartamentoFacade, UsuarioFacade, BitacoraFacade), negocio (BitacoraService,
-                             DepartamentoService), util (FacesUtil, Seguridad/PBKDF2, Texto),
-                             controlador (IndiceBean, DepartamentoBean), ReglaNegocioException
-  sgm/seguridad/             negocio (AuthService), controlador (LoginBean, SesionBean), filtro (AuthFilter)
+                             DepartamentoService, UsuarioService + UsuarioReglas), util (FacesUtil,
+                             Seguridad/PBKDF2, Texto), controlador (IndiceBean, DepartamentoBean, UsuarioBean),
+                             ReglaNegocioException
+  sgm/seguridad/             negocio (AuthService), controlador (LoginBean, SesionBean, ContrasenaBean), filtro (AuthFilter)
   sgm/activos/               modelo (Activo…), datos (ActivoFacade), negocio (ActivoService), controlador (ActivoBean)
   sgm/solicitudes/           modelo (SolicitudMantenimiento, EvidenciaMantenimiento…), datos (SolicitudFacade),
                              negocio (SolicitudService + FolioReglas, SolicitudReglas, GarantiaReglas, FilaReglas),
@@ -40,7 +41,7 @@ web/                         Web Pages
   resources/componentes/     componentes compuestos: tarjetaModulo, badgeEstado, badgePrioridad, campoFormulario
   resources/css/             default.css y cssLayout.css (originales de la plantilla) + sigma.css
   resources/img/logo.svg
-  vistas/activos|solicitudes|calendario|departamentos|auditoria, vistas/contacto.xhtml, vistas/error.xhtml
+  vistas/activos|solicitudes|calendario|departamentos|usuarios|cuenta|auditoria, vistas/contacto.xhtml, vistas/error.xhtml
 db/sigma_sgm.sql             DDL, trigger de bitácora inmutable y datos semilla
 docs/                        documentación de la entrega
 ```
@@ -97,12 +98,24 @@ Todos usan la contraseña **`Sigma2026!`**. Puedes entrar con el número de empl
 
 | Usuario | Rol | Departamento | Puede |
 |---|---|---|---|
-| E1001 · gerencia@sigma.local | GERENCIA | Gerencia | Todo lo de consulta, cambiar prioridad, excepción de garantía, gestionar solicitudes, bitácora |
+| E1001 · gerencia@sigma.local | GERENCIA | Gerencia | Todo lo de consulta, alta de usuarios, cambiar prioridad, excepción de garantía, gestionar solicitudes, bitácora |
 | E1002 · jefe.quimica@sigma.local | JEFE_DEPTO | Química Analítica | Solicitudes, activos y calendario de su departamento |
 | E1006 · jefe.mineralogia@sigma.local | JEFE_DEPTO | Mineralogía | Igual que el anterior, para Mineralogía |
 | E1003 · mantenimiento@sigma.local | ENCARGADO_MANT | Mantenimiento y S.A. | Gestionar solicitudes, asignar técnicos, excepción de garantía, calendario de cualquier activo |
 | E1004 · calidad@sigma.local | CALIDAD | Calidad | Solo consulta y bitácora |
 | E1005 · tecnico@sigma.local | TECNICO | Mantenimiento y S.A. | Cambiar el estado de las solicitudes que tiene asignadas |
+
+**Administración de usuarios (solo Gerencia, menú Usuarios):**
+- **Alta:** número de empleado, nombre, correo, rol, departamento y contraseña (mínimo 8 caracteres). El número de empleado y el correo no se pueden repetir, y la contraseña se guarda con hash PBKDF2.
+- **Editar** (`vistas/usuarios/form.xhtml`): nombre, correo, rol y departamento. El número de empleado no cambia, y Gerencia no puede quitarse su propio rol.
+- **Activar o desactivar:** un usuario inactivo no puede iniciar sesión. Nadie puede desactivarse a sí mismo.
+- **Restablecer contraseña:** para cuando un usuario la olvida.
+
+**Mi contraseña** (enlace junto a «Cerrar sesión», `vistas/cuenta/contrasena.xhtml`): cualquier usuario cambia su contraseña escribiendo la actual.
+
+**Departamentos:** además del alta y de activar o desactivar, se puede editar el nombre (la clave no cambia).
+
+Todos estos cambios quedan en la bitácora.
 
 La semilla trae 6 departamentos, 9 activos, el programa 2026 y 7 solicitudes en distintos estados. En el programa 2026, **septiembre está saturado** con 5 preventivos internos (el umbral es 4).
 

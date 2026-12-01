@@ -86,4 +86,5 @@ public class SesionBean implements Serializable {
     public boolean isPuedeEditarCalendario() { return es(Rol.JEFE_DEPTO, Rol.ENCARGADO_MANT); }
     public boolean isPuedeVerBitacora() { return es(Rol.GERENCIA, Rol.CALIDAD); }
     public boolean isPuedeAdministrarCatalogo() { return es(Rol.GERENCIA, Rol.ENCARGADO_MANT); }
+    public boolean isPuedeAdministrarUsuarios() { return es(Rol.GERENCIA); }
 }

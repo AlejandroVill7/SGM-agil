@@ -26,7 +26,8 @@
             </div>
         </h:form>
         <div class="tabla-scroll">
-        <h:dataTable id="tblBitacora" value="#{bitacoraBean.registros}" var="b" styleClass="tabla">
+        <h:dataTable id="tblBitacora" value="#{bitacoraBean.registros}" var="b" styleClass="tabla"
+                     columnClasses="col-nowrap,,,col-nowrap,">
             <h:column><f:facet name="header">Fecha</f:facet>
                 <h:outputText value="#{b.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm:ss"/></h:outputText></h:column>
             <h:column><f:facet name="header">Usuario</f:facet>#{empty b.usuario ? '(sin sesión)' : b.usuario.nombre}</h:column>

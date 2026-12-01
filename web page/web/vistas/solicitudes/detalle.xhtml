@@ -104,7 +104,8 @@
             </div>
 
             <h2>Historial (bitácora)</h2>
-            <h:dataTable id="tblHistorial" value="#{solicitudBean.historial}" var="b" styleClass="tabla">
+            <h:dataTable id="tblHistorial" value="#{solicitudBean.historial}" var="b" styleClass="tabla"
+                         columnClasses="col-nowrap,,,">
                 <h:column><f:facet name="header">Fecha</f:facet>
                     <h:outputText value="#{b.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></h:column>
                 <h:column><f:facet name="header">Usuario</f:facet>#{empty b.usuario ? '—' : b.usuario.nombre}</h:column>

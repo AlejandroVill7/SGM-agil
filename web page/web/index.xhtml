@@ -42,6 +42,7 @@
         <p class="texto-suave">Solicitudes que registraste o que tienes asignadas. Hay #{indiceBean.totalEnFila}
             solicitudes abiertas en la fila de mantenimiento.</p>
         <h:dataTable id="tblMias" value="#{indiceBean.misSolicitudes}" var="s" styleClass="tabla"
+                     columnClasses="col-nowrap,col-ancho,,,col-nowrap"
                      rendered="#{not empty indiceBean.misSolicitudes}">
             <h:column><f:facet name="header">Folio</f:facet>
                 <h:link outcome="/vistas/solicitudes/detalle" value="#{s.folio}"><f:param name="id" value="#{s.id}"/></h:link>

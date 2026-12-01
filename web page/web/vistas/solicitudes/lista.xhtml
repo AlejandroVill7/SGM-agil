@@ -46,6 +46,7 @@
 
         <div class="tabla-scroll">
         <h:dataTable id="tblSolicitudes" value="#{solicitudBean.resultados}" var="s" styleClass="tabla"
+                     columnClasses="col-num,col-nowrap,,col-ancho,,,,,,col-nowrap"
                      rendered="#{not empty solicitudBean.resultados}">
             <h:column><f:facet name="header">Fila</f:facet>
                 <h:outputText value="#{solicitudBean.posicion(s)}" styleClass="posicion" rendered="#{s.abierta}"/>

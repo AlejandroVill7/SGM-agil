@@ -1,0 +1,69 @@
+@startuml 11-seq-marcar-realizado
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: marcar realizado en el calendario (justificación de desfase)
+
+mainframe **sd** Marcar realizado
+
+actor ":EncargadoMant" as U
+participant "<<page>>\ncalendario/calendario.xhtml" as P
+participant "<<anchor collection>>\n:Chips" as CH
+participant "<<input form>>\n:frmRealizado" as F
+participant "<<controller>>\n:CalendarioBean" as C
+participant "<<service>>\n:ProgramaAnualService" as SV
+participant "<<rules>>\nCalendarioReglas" as R
+participant "<<data access>>\n:UsuarioFacade\n:ProgramaAnualFacade" as DA
+participant "<<entity>>\np:ProgramaAnual" as PA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> CH : clic en el chip "P ↻" (rendered si puedeEditar(pr))
+activate CH
+CH -> C : seleccionar(pr)
+deactivate CH
+activate C
+C -> C : seleccionado = pr; mesReal = pr.mes;\njustificacion = null
+C --> P : misma vista: aparece panel "Marcar realizado"
+deactivate C
+P --> U : show
+
+U -> F : mes real = Octubre; justificación
+U -> F : clic "Marcar realizado"
+activate F
+F -> C : marcarRealizado()
+deactivate F
+activate C
+C -> SV : marcarRealizado(seleccionado.id, mesReal, justificacion, usuarioId)
+activate SV
+SV -> DA : UsuarioVigente.requerir(usuarioFacade, usuarioId)
+SV -> DA : programaFacade.find(programaId)
+DA -> EM : find(ProgramaAnual, id)
+EM -> DB : SELECT … FROM programa_anual
+DA --> SV : p
+SV -> SV : verificarPermiso(u, p.activo)
+SV -> R : validarDesfase(p.mes, mesReal, justificacion)
+alt registro inexistente, sin permiso, ya REALIZADO,\nmes real fuera de 1..12 o mesReal != mes sin justificación
+  R --> SV : throw ReglaNegocioException("Se realizó en Octubre pero estaba\nprogramado en Septiembre: captura la justificación del desfase.")
+  SV --> C : ReglaNegocioException (rollback)
+  C -> C : FacesUtil.error(e)
+  C --> P : misma vista (panel sigue abierto)
+else válido
+  SV -> PA : setEstado(REALIZADO); setMesReal(mesReal)
+  SV -> PA : setJustificacionDesfase(mesReal != mes ? justificacion.trim() : null)
+  SV -> BS : registrar(…, "MARCAR_REALIZADO", "programa_anual", p.id,\n"… realizado en Octubre (programado Septiembre; justificación: …)")
+  BS -> EM : persist(Bitacora)
+  SV --> C : p
+  deactivate SV
+  EM -> DB : commit JTA: UPDATE programa_anual (CHECK ck_programa_desfase);\nINSERT INTO bitacora_auditoria
+  C -> PA : isConDesfase()
+  C -> C : FacesUtil.info("… marcado como realizado con desfase justificado.")
+  C -> C : seleccionado = null; cargar()
+  C --> P : misma vista: chip "P ✓ →Oct"
+  deactivate C
+end
+@enduml

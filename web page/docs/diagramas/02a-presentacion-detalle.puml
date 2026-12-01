@@ -1,0 +1,69 @@
+@startuml 02a-presentacion-detalle
+!pragma layout smetana
+!include _estilo.iuml
+skinparam RectangleFontSize 10
+skinparam RectangleStereotypeFontSize 8
+skinparam rectangle {
+  BackgroundColor<<page>> #E6E6E6
+  BorderColor<<page>> #555555
+  FontStyle<<page>> bold
+  BackgroundColor<<presentation unit>> #FFFFFF
+  BackgroundColor #F4F4F4
+  BorderColor #777777
+}
+
+title Modelo de presentación (UWE, cf. Fig. 3-9) — detalle de solicitud
+
+rectangle "vistas/solicitudes/detalle.xhtml" <<page>> as PG_DET {
+  rectangle "Solicitud" <<presentation unit>> as PU_S {
+    rectangle "Solicitud SM-AAAA-NNNN\n+ badgeEstado + badgePrioridad" <<text>> as S1
+    rectangle "Posición en la fila: n de N\n[abierta]" <<text>> as S2
+    rectangle "Tipo · Activo (estado, calidad, garantía) ·\nDepartamento · Solicitante · Ejecutor ·\nTécnico · Autorizada por · Fechas ·\nDescripción · Trabajo realizado" <<text>> as S3
+    S1 -[hidden]down-> S2
+    S2 -[hidden]down-> S3
+  }
+  rectangle "CambiarEstado [puedeCambiarEstado]" <<presentation unit>> as PU_E {
+    rectangle "frmEstado" <<input form>> as F_E {
+      rectangle "Nuevo estado\n(siguientesEstados)" <<selection>> as E1
+      rectangle "Trabajo realizado" <<text input>> as E2
+      rectangle "Aplicar\n(cambiarEstado)" <<button>> as E3
+    }
+  }
+  rectangle "AsignarTecnico [puedeGestionar]" <<presentation unit>> as PU_T {
+    rectangle "frmTecnico" <<input form>> as F_T {
+      rectangle "Técnico (tecnicoId)" <<selection>> as T1
+      rectangle "Asignar\n(asignarTecnico)" <<button>> as T2
+    }
+  }
+  rectangle "CambiarPrioridad [puedeCambiarPrioridad]" <<presentation unit>> as PU_P {
+    rectangle "frmPrioridad" <<input form>> as F_P {
+      rectangle "Nueva prioridad" <<selection>> as P1
+      rectangle "Motivo" <<text input>> as P2
+      rectangle "Cambiar prioridad\n(cambiarPrioridad)" <<button>> as P3
+    }
+  }
+  rectangle "Ejecutor [puedeGestionar]" <<presentation unit>> as PU_X {
+    rectangle "frmEjecutor" <<input form>> as F_X {
+      rectangle "Ejecutor (nuevoEjecutor)" <<selection>> as X1
+      rectangle "Registrar excepción\nde garantía/póliza" <<checkbox>> as X2
+      rectangle "Motivo de la excepción" <<text input>> as X3
+      rectangle "Guardar ejecutor\n(cambiarEjecutor)" <<button>> as X4
+    }
+  }
+  rectangle "Historial" <<presentation unit>> as PU_H {
+    rectangle "Fecha · Usuario · Acción · Detalle\n(tblHistorial)" <<text>> as H1
+    rectangle "← Volver a la cola" <<anchor>> as H2
+  }
+  PU_S -[hidden]right-> PU_E
+  PU_S -[hidden]down-> PU_H
+  PU_E -[hidden]down-> PU_P
+  PU_E -[hidden]right-> PU_T
+  PU_T -[hidden]down-> PU_X
+}
+
+
+legend bottom
+  [condición] = atributo rendered del «presentation unit» (SesionBean / SolicitudBean / CalendarioBean).
+  «selection», «text input» y «checkbox» detallan los campos de cada «input form»; los botones invocan acciones del controlador.
+endlegend
+@enduml

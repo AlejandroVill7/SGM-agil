@@ -1,0 +1,81 @@
+@startuml 01b-modelo-acceso
+!pragma layout smetana
+!include _estilo.iuml
+hide empty members
+hide circle
+skinparam ClassFontSize 11
+skinparam ClassStereotypeFontSize 9
+skinparam ArrowFontSize 9
+
+title Modelo de acceso (UWE, cf. Fig. 3-8) — SIGMA-SGM
+
+
+class "Indice\n<size:8><color:#6B1E36>index.xhtml</color></size>" as IDX <<navigation class>> #FFFFFF
+class "MenuPrincipal\n<size:8><color:#6B1E36>index.xhtml: tarjetaModulo</color></size>\n<size:8><color:#6B1E36>componentes/menu.xhtml</color></size>" as MP <<menu>>
+
+class "BuscarActivo\n<size:8><color:#6B1E36>activos/lista.xhtml: frmBuscar</color></size>\n<size:8><color:#6B1E36>código · inventario · serie · nombre</color></size>\n<size:8><color:#6B1E36>tipo, departamento</color></size>" as Q_ACT <<query>>
+class "ListaActivos\n<size:8><color:#6B1E36>activos/lista.xhtml: tblActivos</color></size>" as I_ACT <<index>>
+class "Activo\n<size:8><color:#6B1E36>activos/form.xhtml?id=…</color></size>" as ACT <<navigation class>> #FFFFFF
+class "MenuActivo\n<size:8><color:#6B1E36>columna Acciones: Editar · Solicitar</color></size>" as M_ACT <<menu>>
+
+class "FiltrarSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>estado · prioridad · depto · soloAbiertas</color></size>" as Q_SOL <<query>>
+class "ColaSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: tblSolicitudes</color></size>\n<size:8><color:#6B1E36>orden = posición en fila</color></size>" as I_SOL <<index>>
+class "MisSolicitudes\n<size:8><color:#6B1E36>index.xhtml: tblMias</color></size>" as I_MIS <<index>>
+class "SolicitudMantenimiento\n<size:8><color:#6B1E36>solicitudes/detalle.xhtml?id=…</color></size>" as SOL <<navigation class>> #FFFFFF
+class "MenuSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: frmEstado · frmTecnico ·</color></size>\n<size:8><color:#6B1E36>frmPrioridad · frmEjecutor</color></size>" as M_SOL <<menu>>
+class "HistorialSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: tblHistorial</color></size>" as I_HIS <<index>>
+
+class "SolicitarDesdeActivo\n<size:8><color:#6B1E36>activos/lista → solicitudes/nueva?activoId=…</color></size>\n<size:8><color:#6B1E36>→ solicitudes/detalle?id=…</color></size>" as GT <<guided tour>>
+
+class "FiltrarCalendario\n<size:8><color:#6B1E36>calendario.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>año · departamento · tipo</color></size>" as Q_CAL <<query>>
+class "CalendarioAnual\n<size:8><color:#6B1E36>calendario.xhtml: tblCalendario</color></size>\n<size:8><color:#6B1E36>filas = activos, columnas = meses</color></size>" as I_CAL <<index>>
+class "ProgramaAnual\n<size:8><color:#6B1E36>panel frmRealizado</color></size>" as PRO <<navigation class>> #FFFFFF
+
+class "ListaDepartamentos\n<size:8><color:#6B1E36>departamentos/lista.xhtml: tblDeps</color></size>" as I_DEP <<index>>
+class "Departamento" as DEP <<navigation class>> #FFFFFF
+
+class "FiltrarBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: frmFiltro</color></size>\n<size:8><color:#6B1E36>entidad · texto</color></size>" as Q_BIT <<query>>
+class "RegistrosBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: tblBitacora</color></size>" as I_BIT <<index>>
+class "Bitacora" as BIT <<navigation class>> #FFFFFF
+
+IDX *-- MP
+MP --> Q_ACT : activos
+Q_ACT --> I_ACT
+I_ACT --> "*" ACT
+ACT *-- M_ACT
+M_ACT --> GT : solicitar
+
+MP --> Q_SOL : solicitudes
+Q_SOL --> I_SOL
+I_SOL --> "*" SOL
+MP --> I_MIS : misSolicitudes
+I_MIS --> "*" SOL
+GT --> SOL : solicitudCreada
+SOL *-- M_SOL
+SOL --> I_HIS : historial
+I_HIS --> "*" BIT
+
+MP --> Q_CAL : calendario
+Q_CAL --> I_CAL
+I_CAL --> "*" PRO : seleccionar(pr)
+
+MP --> I_DEP : departamentos
+I_DEP --> "*" DEP
+
+MP --> Q_BIT : bitacora\n{GERENCIA, CALIDAD}
+Q_BIT --> I_BIT
+I_BIT --> "*" BIT
+
+note right of IDX
+  «landmark»: menu.xhtml se incluye en la plantilla,
+  así que el menú está disponible desde todas las páginas
+  autenticadas. Las opciones "Nueva solicitud" y "Bitácora"
+  dependen del rol (rendered).
+end note
+
+legend bottom
+  «menu»: acceso a nodos heterogéneos · «index»: lista de objetos homogéneos para elegir uno ·
+  «query»: búsqueda o filtro que produce un índice · «guided tour»: recorrido secuencial de nodos.
+  En rojo, el archivo .xhtml (y el id del componente Faces) que implementa cada elemento.
+endlegend
+@enduml

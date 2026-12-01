@@ -1,0 +1,74 @@
+@startuml 01-navegacion
+!pragma layout smetana
+!include _estilo.iuml
+hide empty members
+hide circle
+skinparam ClassFontSize 11
+skinparam ClassStereotypeFontSize 9
+skinparam ArrowFontSize 9
+skinparam class {
+  BackgroundColor<<process class>> #EFE4E8
+  BorderColor<<process class>> #6B1E36
+}
+
+title Modelo de estructura de hipertexto (UWE, cf. Fig. 3-7) — SIGMA-SGM
+
+class "Indice" as IDX <<navigation class>> #FFFFFF
+class "Usuario" as USR <<navigation class>> #FFFFFF
+class "Activo" as ACT <<navigation class>> #FFFFFF
+class "SolicitudMantenimiento" as SOL <<navigation class>> #FFFFFF
+class "ProgramaAnual" as PRO <<navigation class>> #FFFFFF
+class "Departamento" as DEP <<navigation class>> #FFFFFF
+class "Bitacora" as BIT <<navigation class>> #FFFFFF
+
+class "Login" as P_LOGIN <<process class>>
+class "AltaEdicionActivo" as P_ACT <<process class>>
+class "RegistrarSolicitud" as P_SOL <<process class>>
+class "GestionarSolicitud" as P_GES <<process class>>
+class "ProgramarMover" as P_PRO <<process class>>
+class "MarcarRealizado" as P_REA <<process class>>
+class "AltaDepartamento" as P_DEP <<process class>>
+
+P_LOGIN --> "1" IDX : <<process link>>\ninicio
+IDX --> "1" USR : <<navigation link>>\nsesion
+USR --> "*" SOL : <<navigation link>>\nmisSolicitudes
+IDX --> "*" ACT : <<navigation link>>\nactivos
+IDX --> "*" SOL : <<navigation link>>\ncola
+IDX --> "*" PRO : <<navigation link>>\ncalendario {anio}
+IDX --> "*" DEP : <<navigation link>>\ndepartamentos
+IDX --> "*" BIT : <<navigation link>>\nbitacora\n{GERENCIA, CALIDAD}
+SOL --> "*" BIT : <<navigation link>>\nhistorial
+
+IDX --> P_SOL : <<process link>>\nnuevaSolicitud
+ACT --> P_SOL : <<process link>>\nsolicitar (activoId)
+P_SOL --> "1" SOL : <<navigation link>>\nsolicitudCreada
+ACT --> P_ACT : <<process link>>\nregistrar / editar
+P_ACT --> "*" ACT : <<navigation link>>\nactivos
+SOL --> P_GES : <<process link>>\ncambiarEstado, asignarTecnico,\ncambiarPrioridad, cambiarEjecutor
+PRO --> P_PRO : <<process link>>\nprogramar
+PRO --> P_REA : <<process link>>\nseleccionar(pr)
+DEP --> P_DEP : <<process link>>\ncrear / cambiarActivo
+
+note as N1
+  **Restricciones por rol** (AuthFilter + SesionBean + servicios EJB)
+  · Login: público; el resto exige sesión.
+  · Bitacora: GERENCIA, CALIDAD.
+  · AltaEdicionActivo: GERENCIA, ENCARGADO_MANT (cualquier activo);
+    JEFE_DEPTO (solo activos de su departamento).
+  · RegistrarSolicitud: todos menos CALIDAD; la excepción de garantía
+    solo GERENCIA o ENCARGADO_MANT.
+  · GestionarSolicitud: GERENCIA y ENCARGADO_MANT; el TECNICO asignado
+    cambia el estado; el solicitante cancela si está PENDIENTE;
+    cambiarPrioridad solo GERENCIA.
+  · ProgramarMover / MarcarRealizado: ENCARGADO_MANT (cualquier activo),
+    JEFE_DEPTO (su departamento); GERENCIA y CALIDAD solo consultan.
+  · AltaDepartamento: GERENCIA, ENCARGADO_MANT.
+end note
+
+legend bottom
+  «navigation class»: nodo navegable, vista sobre una clase del modelo de contenido (Fig. 04).
+  «process class»: inicio de un proceso de negocio (formulario + acción del controlador).
+  «navigation link» / «process link»: asociaciones dirigidas; multiplicidad por omisión 1.
+  Indice = index.xhtml (home); Usuario = usuario de la sesión (SesionBean).
+endlegend
+@enduml

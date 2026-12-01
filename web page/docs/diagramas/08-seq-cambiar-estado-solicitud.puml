@@ -1,0 +1,91 @@
+@startuml 08-seq-cambiar-estado-solicitud
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: cambiar estado de una solicitud (transiciones y bloqueo de calidad)
+
+mainframe **sd** Cambiar estado de solicitud
+
+actor ":EncargadoMant" as U
+participant "<<page>>\nsolicitudes/detalle.xhtml" as P
+participant "<<input form>>\n:frmEstado" as F
+participant "<<controller>>\n:SolicitudBean" as C
+participant "<<service>>\n:SolicitudService" as SV
+participant "<<rules>>\nSolicitudReglas" as R
+participant "<<data access>>\n:UsuarioFacade\n:SolicitudFacade" as DA
+participant "<<entity>>\ns:SolicitudMantenimiento" as S
+participant "<<entity>>\na:Activo" as A
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> P : navigate (folio en la cola → detalle?id=…)
+activate P
+P -> C : f:viewParam id; f:viewAction cargar()
+C -> SV : obtener(id)
+C -> BS : listarPorEntidad("solicitudes_mantenimiento", id)
+P -> C : isPuedeCambiarEstado(); getSiguientesEstados()
+C -> R : siguientes(estadoActual)
+P --> U : show (panel "Cambiar estado" con transiciones válidas)
+deactivate P
+
+U -> F : nuevo estado = EN_PROCESO [trabajo realizado]
+U -> F : clic "Aplicar"
+activate F
+F -> C : cambiarEstado()
+deactivate F
+activate C
+C -> SV : cambiarEstado(id, nuevoEstado, trabajoRealizado, usuarioId)
+activate SV
+SV -> DA : UsuarioVigente.requerir(usuarioFacade, usuarioId)
+SV -> DA : requerir(solicitudId) → solicitudFacade.find(id)
+DA -> EM : find(SolicitudMantenimiento, id)
+EM -> DB : SELECT … FROM solicitudes_mantenimiento
+DA --> SV : s
+alt no es gestor, ni técnico asignado, ni solicitante que cancela una PENDIENTE
+  SV --> C : throw ReglaNegocioException("No tienes permiso…")
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista)
+else permitido
+  SV -> R : validarTransicion(anterior, nuevo, trabajoRealizado)
+  alt transición no válida o CONCLUIDO sin trabajo_realizado
+    R --> SV : throw ReglaNegocioException
+    SV --> C : ReglaNegocioException (rollback)
+    C -> C : FacesUtil.error(e)
+    C --> P : null (misma vista)
+  else transición válida
+    SV -> S : setEstado(nuevo)
+    opt nuevo == EN_PROCESO
+      SV -> S : fechaInicio ?= now; autorizadaPor ?= u (si gestor)
+    end
+    opt nuevo == CONCLUIDO o CANCELADO
+      SV -> S : setFechaCierre(now)
+    end
+    SV -> BS : registrar(…, "CAMBIO_ESTADO", "solicitudes_mantenimiento",\ns.id, "SM-…: PENDIENTE → EN_PROCESO")
+    BS -> EM : persist(Bitacora)
+    SV -> S : getActivo()
+    SV -> R : estadoActivoTras(nuevo, a.impactaCalidad, a.estado)
+    alt impacta calidad y nuevo == EN_PROCESO
+      R --> SV : BLOQUEADO
+    else impacta calidad, nuevo == CONCLUIDO/CANCELADO y activo BLOQUEADO
+      R --> SV : OPERATIVO
+    else otro caso
+      R --> SV : estado actual (sin cambio)
+    end
+    opt despues != antes
+      SV -> A : setEstado(despues)
+      SV -> BS : registrar(…, "BLOQUEO_CALIDAD" | "DESBLOQUEO_CALIDAD",\n"activos", a.id, "QUI-ICP-01: OPERATIVO → BLOQUEADO …")
+      BS -> EM : persist(Bitacora)
+    end
+    SV --> C : s
+    deactivate SV
+    EM -> DB : commit JTA: UPDATE solicitudes_mantenimiento,\nUPDATE activos (dirty checking), INSERT bitacora_auditoria
+    C -> C : recargarDetalle("Solicitud … ahora está en «En proceso».\nEstado del activo: Bloqueado (calidad).")
+    C --> U : "/vistas/solicitudes/detalle?faces-redirect=true&id=…"
+    deactivate C
+  end
+end
+@enduml

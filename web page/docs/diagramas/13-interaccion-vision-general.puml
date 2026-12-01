@@ -1,0 +1,62 @@
+@startuml 13-interaccion-vision-general
+!pragma layout smetana
+!include _estilo.iuml
+skinparam ActivityFontSize 11
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #444444
+skinparam ArrowFontSize 9
+
+title Diagrama de visión general de la interacción (UWE, cf. Fig. 3-10)
+
+mainframe **sd** Gestionar el mantenimiento de un activo
+
+start
+:**ref**
+**sd** Iniciar sesión
+<size:9>(05-seq-login)</size>;
+if (¿credenciales válidas?) then (no)
+  :FacesMessage en login.xhtml;
+  stop
+else (sí)
+endif
+:**sd** Consultar índice
+<size:9>index.xhtml → IndiceBean.init():</size>
+<size:9>conteoPorEstado, posicionesEnFila, deUsuario</size>;
+if (¿el activo ya está registrado?) then (no)
+  :**ref**
+  **sd** Registrar activo
+  <size:9>(06-seq-alta-activo)</size>
+  <size:9>[GERENCIA, JEFE_DEPTO, ENCARGADO_MANT]</size>;
+else (sí)
+endif
+:**ref**
+**sd** Registrar solicitud
+<size:9>(07-seq-registrar-solicitud)</size>;
+repeat
+  :**ref**
+  **sd** Cambiar estado de solicitud
+  <size:9>(08-seq-cambiar-estado-solicitud)</size>
+  <size:9>[gestor o técnico asignado]</size>;
+  if (¿Gerencia reordena la fila?) then (sí)
+    :**ref**
+    **sd** Cambiar prioridad
+    <size:9>(09-seq-cambiar-prioridad)</size>;
+  else (no)
+  endif
+repeat while (¿estado CONCLUIDO o CANCELADO?) is (no) not (sí)
+:**ref**
+**sd** Programar en calendario
+<size:9>(10-seq-programar-calendario)</size>;
+:**ref**
+**sd** Marcar realizado
+<size:9>(11-seq-marcar-realizado)</size>;
+stop
+
+legend right
+  Cada nodo **ref sd** remite a un diagrama de secuencia
+  de esta entrega. Los rechazos de reglas de negocio
+  (ReglaNegocioException → FacesMessage) se resuelven
+  dentro de cada secuencia y devuelven al usuario a la
+  misma página.
+endlegend
+@enduml

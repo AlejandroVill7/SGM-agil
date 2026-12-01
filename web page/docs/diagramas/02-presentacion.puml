@@ -1,0 +1,102 @@
+@startuml 02-presentacion
+!pragma layout smetana
+!include _estilo.iuml
+skinparam RectangleFontSize 10
+skinparam ranksep 18
+skinparam nodesep 14
+skinparam RectangleStereotypeFontSize 8
+skinparam rectangle {
+  BackgroundColor<<page>> #E6E6E6
+  BorderColor<<page>> #555555
+  FontStyle<<page>> bold
+  BackgroundColor<<presentation unit>> #FFFFFF
+  BackgroundColor #F4F4F4
+  BorderColor #777777
+}
+
+title Modelo de presentación (UWE, cf. Fig. 3-9) — login, índice y lista de activos
+
+rectangle "login.xhtml" <<page>> as PG_LOGIN {
+  rectangle "Login" <<presentation unit>> as PU_LOGIN {
+    rectangle "Iniciar sesión" <<text>> as L1
+    rectangle "frmLogin" <<input form>> as L_F {
+      rectangle "Número de empleado o correo\n(loginBean.identificador)" <<text input>> as L2
+      rectangle "Contraseña\n(loginBean.password)" <<text input>> as L3
+      rectangle "Entrar\n(loginBean.entrar)" <<button>> as L4
+    }
+    rectangle "Usuarios de prueba" <<text>> as L5
+    L1 -[hidden]down-> L_F
+    L2 -[hidden]down-> L3
+    L3 -[hidden]down-> L4
+    L_F -[hidden]down-> L5
+  }
+}
+
+rectangle "index.xhtml" <<page>> as PG_IDX {
+  rectangle "Encabezado" <<presentation unit>> as PU_ENC {
+    rectangle "Logo" <<image>> as E1
+    rectangle "SIGMA-SGM → /index" <<anchor>> as E2
+    rectangle "Nombre · rol · departamento\n(sesionBean)" <<text>> as E3
+    rectangle "Cerrar sesión\n(sesionBean.cerrarSesion)" <<button>> as E4
+    E1 -[hidden]right-> E2
+    E1 -[hidden]down-> E3
+    E3 -[hidden]right-> E4
+  }
+  rectangle "Menu" <<presentation unit>> as PU_MENU {
+    rectangle "Índice · Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Bitácora · Contacto\n(componentes/menu.xhtml, según rol)" <<anchor collection>> as N1
+  }
+  rectangle "TarjetasModulo" <<presentation unit>> as PU_TAR {
+    rectangle "Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Bitácora\n(sgm:tarjetaModulo, según rol)" <<anchor collection>> as T1
+  }
+  rectangle "SolicitudesPorEstado" <<presentation unit>> as PU_CONT {
+    rectangle "Conteo por estado ×5\n(indiceBean.conteo(e))" <<text>> as C1
+  }
+  rectangle "MisSolicitudes" <<presentation unit>> as PU_MIS {
+    rectangle "Folios → detalle?id=…\n(tblMias)" <<anchor collection>> as M1
+    rectangle "Activo · Prioridad · Estado\n(badgePrioridad, badgeEstado)" <<text>> as M2
+    rectangle "Posición en fila «n de N»" <<text>> as M3
+    M1 -[hidden]down-> M2
+    M2 -[hidden]down-> M3
+  }
+  PU_ENC -[hidden]down-> PU_MENU
+  PU_MENU -[hidden]down-> PU_TAR
+  PU_TAR -[hidden]down-> PU_CONT
+  PU_CONT -[hidden]down-> PU_MIS
+}
+
+rectangle "vistas/activos/lista.xhtml" <<page>> as PG_ACT {
+  rectangle "BuscarActivo" <<presentation unit>> as PU_BUS {
+    rectangle "frmBuscar" <<input form>> as B_F {
+      rectangle "Buscar: código, inventario,\nserie o nombre (texto)" <<text input>> as B1
+      rectangle "Tipo (tipo)" <<selection>> as B2
+      rectangle "Departamento\n(departamentoFiltro)" <<selection>> as B3
+      rectangle "Buscar\n(activoBean.buscar)" <<button>> as B4
+      rectangle "Limpiar\n(activoBean.limpiar)" <<button>> as B5
+      B1 -[hidden]down-> B2
+      B2 -[hidden]down-> B3
+      B3 -[hidden]down-> B4
+      B4 -[hidden]right-> B5
+    }
+  }
+  rectangle "ListaActivos" <<presentation unit>> as PU_LIS {
+    rectangle "+ Registrar activo → form\n[puedeEditarActivos]" <<anchor>> as A0
+    rectangle "n activo(s) encontrados" <<text>> as A1
+    rectangle "Código · Nombre · Tipo · Departamento ·\nInventario/Serie · Cobertura · Estado\n(tblActivos, badgeEstado)" <<text>> as A2
+    rectangle "Editar (id) · Solicitar (activoId)" <<anchor collection>> as A3
+    A0 -[hidden]down-> A1
+    A1 -[hidden]down-> A2
+    A2 -[hidden]down-> A3
+  }
+  PU_BUS -[hidden]down-> PU_LIS
+}
+
+PG_LOGIN -[hidden]right-> PG_IDX
+PG_IDX -[hidden]right-> PG_ACT
+
+legend bottom
+  «page» → «presentation unit» → elementos de presentación («text», «image», «anchor», «anchor collection»,
+  «input form», «button»; «text input» y «selection» detallan los campos de un «input form»).
+  Las páginas autenticadas heredan de template.xhtml las unidades Encabezado y Menú (se muestran solo en index.xhtml).
+  Entre paréntesis: la propiedad EL o la acción del bean que respalda cada elemento.
+endlegend
+@enduml

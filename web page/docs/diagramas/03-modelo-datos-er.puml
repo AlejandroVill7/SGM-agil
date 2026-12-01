@@ -1,0 +1,148 @@
+@startuml 03-modelo-datos-er
+!pragma layout smetana
+!include _estilo.iuml
+hide circle
+hide methods
+skinparam ClassFontSize 11
+skinparam ClassAttributeFontSize 9
+skinparam linetype ortho
+
+title Modelo relacional (PostgreSQL, db/sigma_sgm.sql) — 7 tablas
+
+!define PK(x) <b><color:#6B1E36>PK</color> x</b>
+!define FK(x) <color:#1F4E79>FK</color> x
+!define UQ <color:#6B1E36>UQ</color>
+
+entity "departamentos" as departamentos {
+  PK(id) : BIGINT IDENTITY
+  --
+  clave : VARCHAR(10) NOT NULL UQ
+  nombre : VARCHAR(120) NOT NULL
+  activo : BOOLEAN NOT NULL = TRUE
+}
+
+entity "usuarios" as usuarios {
+  PK(id) : BIGINT IDENTITY
+  --
+  num_empleado : VARCHAR(20) NOT NULL UQ
+  nombre : VARCHAR(150) NOT NULL
+  correo : VARCHAR(150) NOT NULL UQ
+  password_hash : VARCHAR(128) NOT NULL
+  salt : VARCHAR(64) NOT NULL
+  rol : VARCHAR(20) NOT NULL  CHECK (5 roles)
+  FK(departamento_id) : BIGINT NOT NULL
+  activo : BOOLEAN NOT NULL = TRUE
+}
+
+entity "activos" as activos {
+  PK(id) : BIGINT IDENTITY
+  --
+  codigo_interno : VARCHAR(30) NOT NULL UQ
+  numero_inventario : VARCHAR(40) NULL
+  numero_serie : VARCHAR(60) NULL
+  nombre : VARCHAR(150) NOT NULL
+  tipo : VARCHAR(15) NOT NULL  CHECK
+  FK(departamento_id) : BIGINT NOT NULL
+  ubicacion : VARCHAR(150) NULL
+  marca : VARCHAR(80) NULL
+  modelo : VARCHAR(80) NULL
+  anio_adquisicion : INTEGER NULL  CHECK 1950..2100
+  impacta_calidad : BOOLEAN NOT NULL = FALSE
+  garantia_vigente : BOOLEAN NOT NULL = FALSE
+  fecha_fin_garantia : DATE NULL
+  poliza_activa : BOOLEAN NOT NULL = FALSE
+  estado : VARCHAR(20) NOT NULL = 'OPERATIVO'  CHECK
+  fecha_alta : TIMESTAMP NOT NULL = now
+}
+
+entity "programa_anual" as programa_anual {
+  PK(id) : BIGINT IDENTITY
+  --
+  FK(activo_id) : BIGINT NOT NULL
+  anio : INTEGER NOT NULL
+  mes : INTEGER NOT NULL  CHECK 1..12
+  tipo : VARCHAR(15) NOT NULL  CHECK
+  ejecutor : VARCHAR(10) NOT NULL  CHECK
+  estado : VARCHAR(15) NOT NULL = 'PROGRAMADO'
+  mes_real : INTEGER NULL  CHECK 1..12
+  justificacion_desfase : VARCHAR(500) NULL
+  FK(registrado_por) : BIGINT NOT NULL
+  fecha_registro : TIMESTAMP NOT NULL = now
+  ..
+  UQ (activo_id, anio, tipo)
+  CHECK ck_programa_desfase
+}
+
+entity "solicitudes_mantenimiento" as solicitudes {
+  PK(id) : BIGINT IDENTITY
+  --
+  folio : VARCHAR(12) NOT NULL UQ  CHECK SM-9999-9999
+  anio : INTEGER NOT NULL
+  consecutivo : INTEGER NOT NULL
+  tipo : VARCHAR(15) NOT NULL  CHECK
+  FK(activo_id) : BIGINT NOT NULL
+  FK(departamento_id) : BIGINT NOT NULL
+  FK(solicitante_id) : BIGINT NOT NULL
+  descripcion : VARCHAR(2000) NOT NULL
+  prioridad : VARCHAR(10) NOT NULL = 'MEDIA'
+  estado : VARCHAR(20) NOT NULL = 'PENDIENTE'
+  ejecutor : VARCHAR(10) NOT NULL = 'INTERNO'
+  FK(tecnico_id) : BIGINT NULL
+  FK(autorizada_por) : BIGINT NULL
+  excepcion_garantia : BOOLEAN NOT NULL = FALSE
+  motivo_excepcion : VARCHAR(500) NULL
+  fecha_solicitud : TIMESTAMP NOT NULL = now
+  fecha_inicio : TIMESTAMP NULL
+  fecha_cierre : TIMESTAMP NULL
+  trabajo_realizado : VARCHAR(2000) NULL
+  ..
+  UQ (anio, consecutivo)
+  CHECK ck_solicitudes_excepcion, ck_solicitudes_concluida
+}
+
+entity "evidencias_mantenimiento" as evidencias {
+  PK(id) : BIGINT IDENTITY
+  --
+  FK(solicitud_id) : BIGINT NOT NULL
+  tipo : VARCHAR(30) NOT NULL  CHECK
+  ruta_archivo : VARCHAR(400) NOT NULL
+  sha256 : CHAR(64) NOT NULL  CHECK hex
+  tamano_bytes : BIGINT NOT NULL  CHECK >= 0
+  FK(subido_por) : BIGINT NOT NULL
+  fecha : TIMESTAMP NOT NULL = now
+}
+
+entity "bitacora_auditoria" as bitacora {
+  PK(id) : BIGINT IDENTITY
+  --
+  fecha : TIMESTAMP NOT NULL = now
+  FK(usuario_id) : BIGINT NULL
+  accion : VARCHAR(40) NOT NULL
+  entidad : VARCHAR(40) NOT NULL
+  entidad_id : BIGINT NULL
+  detalle : VARCHAR(2000) NULL
+  ..
+  <i>inmutable: triggers rechazan</i>
+  <i>UPDATE, DELETE y TRUNCATE</i>
+}
+
+departamentos ||--o{ usuarios : departamento_id
+departamentos ||--o{ activos : departamento_id
+departamentos ||--o{ solicitudes : departamento_id
+activos ||--o{ programa_anual : activo_id
+activos ||--o{ solicitudes : activo_id
+usuarios ||--o{ programa_anual : registrado_por
+usuarios ||--o{ solicitudes : solicitante_id
+usuarios |o--o{ solicitudes : tecnico_id
+usuarios |o--o{ solicitudes : autorizada_por
+solicitudes ||--o{ evidencias : solicitud_id
+usuarios ||--o{ evidencias : subido_por
+usuarios |o--o{ bitacora : usuario_id
+
+legend bottom
+  Notación pata de gallo: || exactamente uno · |o cero o uno · o{ cero o muchos. En las FK que admiten NULL
+  (tecnico_id, autorizada_por, usuario_id) el lado padre es opcional. CHECK = restricción de dominio (enums como VARCHAR).
+  Índices: ix_usuarios_departamento/rol, ix_activos_departamento/inventario/serie/nombre, ix_programa_anio_mes,
+  ix_solicitudes_estado/activo/departamento/solicitante/tecnico, ix_evidencias_solicitud, ix_bitacora_fecha/entidad.
+endlegend
+@enduml

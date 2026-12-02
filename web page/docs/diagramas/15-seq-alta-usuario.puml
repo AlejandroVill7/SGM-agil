@@ -1,0 +1,116 @@
+@startuml 15-seq-alta-usuario
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: alta de usuario (solo Gerencia, contraseña con PBKDF2)
+
+mainframe **sd** Alta de usuario
+
+actor ":Gerencia" as U
+participant "<<filter>>\n:AuthFilter" as AF
+participant "<<page>>\nusuarios/lista.xhtml" as P
+participant "<<input form>>\n:frmNuevoUsuario" as F
+participant "<<controller>>\n:UsuarioBean\n(@ViewScoped)" as C
+participant "<<service>>\n:UsuarioService" as SV
+participant "<<rules>>\nUsuarioReglas" as R
+participant "<<utility>>\nSeguridad" as SG
+participant "<<data access>>\n:UsuarioFacade\n:DepartamentoFacade" as DA
+participant "<<service>>\n:BitacoraService" as BS
+participant "<<entity manager>>\n:EntityManager" as EM
+database "PostgreSQL" as DB
+
+U -> AF : GET /vistas/usuarios/lista.xhtml (menú o tarjeta "Usuarios")
+activate AF
+alt rol != GERENCIA
+  AF --> U : sendError(403) → vistas/error.xhtml
+else GERENCIA
+  AF -> P : chain.doFilter()
+  deactivate AF
+  activate P
+  P -> C : getUsuarios()
+  activate C
+  C -> SV : listar()
+  SV -> DA : listarOrdenados()
+  DA -> EM : SELECT u FROM Usuario u ORDER BY u.nombre
+  C --> P : usuarios
+  P -> C : getRoles(); getDepartamentos()\n(departamentoService.listarActivos())
+  deactivate C
+  P --> U : show (tblUsuarios + formulario "Agregar usuario")
+  deactivate P
+end
+
+U -> F : número de empleado, nombre, correo, rol,\ndepartamento, contraseña y confirmación
+U -> F : clic "Agregar usuario"
+activate F
+F -> F : validación Faces (required, maxlength)
+F -> C : crear()
+deactivate F
+activate C
+C -> SV : crear(numEmpleado, nombre, correo, contrasena,\nconfirmacion, rol, departamentoId, sesion.getUsuarioId())
+activate SV
+SV -> DA : requerirGerencia(actorId):\nUsuarioVigente.requerir(usuarioFacade, actorId) → find(id)
+SV -> SV : Texto.vacio(numEmpleado | nombre) o rol == null
+SV -> R : validarCorreo(correo)
+SV -> R : validarContrasena(contrasena, confirmacion)\n(MIN_CONTRASENA = 8)
+SV -> SV : num = numEmpleado.trim().toUpperCase();\nmail = correo.trim().toLowerCase()
+SV -> DA : existeNumEmpleado(num)
+activate DA
+DA -> EM : SELECT COUNT(u) … UPPER(u.numEmpleado) = :n
+EM -> DB : SELECT count(*) FROM usuarios
+DA --> SV : boolean
+SV -> DA : existeCorreo(mail, null)
+DA -> EM : SELECT COUNT(u) … LOWER(u.correo) = :c AND u.id <> :id
+DA --> SV : boolean
+SV -> DA : requerirDepartamentoActivo(departamentoId)\n→ departamentoFacade.find(id)
+DA --> SV : Departamento | null
+deactivate DA
+alt actor no es GERENCIA o inactivo
+  SV --> C : throw ReglaNegocioException("Solo Gerencia puede administrar usuarios.")
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista)
+else número de empleado, nombre o rol vacíos; correo sin forma usuario@dominio;\ncontraseña < 8 caracteres o distinta de la confirmación
+  R --> SV : throw ReglaNegocioException(mensaje)
+  SV --> C : ReglaNegocioException (rollback)
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista, datos conservados)
+else número de empleado o correo ya registrado
+  SV --> C : throw ReglaNegocioException("Ya existe un usuario con …")
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista)
+else departamento inexistente o inactivo
+  SV --> C : throw ReglaNegocioException("Selecciona un departamento activo.")
+  C -> C : FacesUtil.error(e)
+  C --> P : null (misma vista)
+else datos válidos
+  SV -> SV : u = new Usuario(); setNumEmpleado(num);\nsetNombre; setCorreo(mail); setRol; setDepartamento;\nsetActivo(true)
+  SV -> SG : asignarContrasena(u, contrasena):\nnuevaSal() (16 bytes, Base64)
+  SV -> SG : hash(contrasena, sal)\nPBKDF2WithHmacSHA256, 65 536 iteraciones, 256 bits
+  SG --> SV : passwordHash
+  SV -> SV : u.setSalt(sal); u.setPasswordHash(hash)
+  SV -> DA : createAndFlush(u)
+  activate DA
+  DA -> EM : persist(u); flush()
+  EM -> DB : INSERT INTO usuarios … RETURNING id
+  DA --> SV : u (con id)
+  deactivate DA
+  SV -> BS : registrar(actorId, "ALTA", "usuarios", u.id,\n"Alta de usuario … (rol, departamento)")
+  activate BS
+  BS -> EM : persist(new Bitacora(...))
+  EM -> DB : INSERT INTO bitacora_auditoria
+  deactivate BS
+  SV --> C : u
+  deactivate SV
+  note right of SV : commit JTA al salir del método EJB
+  C -> C : volverALista("Usuario … registrado.\nYa puede iniciar sesión."):\nFacesUtil.info; conservarMensajes()
+  C --> U : "/vistas/usuarios/lista?faces-redirect=true"
+  deactivate C
+end
+
+note over DB
+  Respaldo en la base: uq_usuarios_num_empleado,
+  uq_usuarios_correo y ck_usuarios_rol.
+end note
+@enduml

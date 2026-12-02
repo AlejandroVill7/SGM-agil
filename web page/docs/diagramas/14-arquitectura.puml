@@ -23,12 +23,12 @@ node "Payara Server Community 7  (compatible con GlassFish 7 · Jakarta EE 10 ·
     rectangle "Capa de presentación  (paquetes *.controlador + web/)" <<layer>> as LP {
       rectangle "AuthFilter\n@WebFilter(urlPatterns = /*)" <<filter>> as AF
       rectangle "FacesServlet\n(*.xhtml)" <<controller MVC>> as FS
-      rectangle "Facelets: template.xhtml, componentes/,\nresources/componentes/ (sgm:),\nindex, login, vistas/<módulo>/*.xhtml" <<view MVC>> as VW
-      rectangle "Beans CDI @Named\nseguridad: LoginBean, SesionBean\ncomun: IndiceBean, DepartamentoBean\nactivos: ActivoBean\nsolicitudes: SolicitudBean\ncalendario: CalendarioBean\nauditoria: BitacoraBean" <<controller>> as CT
+      rectangle "Facelets: template.xhtml, componentes/,\nresources/componentes/ (sgm:), resources/img\n(logo-sgm-600.png, favicon-sgm.png),\nindex, login, vistas/<módulo>/*.xhtml\n(incl. usuarios/ y cuenta/)" <<view MVC>> as VW
+      rectangle "Beans CDI @Named\nseguridad: LoginBean, SesionBean, ContrasenaBean\ncomun: IndiceBean, DepartamentoBean, UsuarioBean\nactivos: ActivoBean\nsolicitudes: SolicitudBean\ncalendario: CalendarioBean\nauditoria: BitacoraBean" <<controller>> as CT
     }
     rectangle "Capa de negocio  (paquetes *.negocio)" <<layer>> as LN {
-      rectangle "EJB @Stateless\nAuthService · DepartamentoService ·\nActivoService · SolicitudService ·\nProgramaAnualService · BitacoraService" <<service>> as SVC
-      rectangle "Reglas puras (sin contenedor, JUnit 5)\nFolioReglas · GarantiaReglas · SolicitudReglas ·\nFilaReglas · CalendarioReglas · UsuarioVigente\nReglaNegocioException (@ApplicationException rollback)" <<rules>> as RG
+      rectangle "EJB @Stateless\nAuthService · DepartamentoService · UsuarioService ·\nActivoService · SolicitudService ·\nProgramaAnualService · BitacoraService" <<service>> as SVC
+      rectangle "Reglas puras (sin contenedor, JUnit 5)\nFolioReglas · GarantiaReglas · SolicitudReglas ·\nFilaReglas · CalendarioReglas · UsuarioReglas ·\nUsuarioVigente · util.Seguridad (PBKDF2)\nReglaNegocioException (@ApplicationException rollback)" <<rules>> as RG
     }
     rectangle "Capa de datos  (paquetes *.datos + *.modelo)" <<layer>> as LD {
       rectangle "Beans de acceso a datos: EJB @Stateless\nAbstractFacade<T> → UsuarioFacade, DepartamentoFacade,\nBitacoraFacade, ActivoFacade, SolicitudFacade,\nProgramaAnualFacade" <<data access>> as FAC

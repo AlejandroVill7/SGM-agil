@@ -1,0 +1,89 @@
+@startuml 02e-presentacion-usuarios
+!pragma layout smetana
+!include _estilo.iuml
+skinparam RectangleFontSize 10
+skinparam RectangleStereotypeFontSize 8
+skinparam rectangle {
+  BackgroundColor<<page>> #E6E6E6
+  BorderColor<<page>> #555555
+  FontStyle<<page>> bold
+  BackgroundColor<<presentation unit>> #FFFFFF
+  BackgroundColor #F4F4F4
+  BorderColor #777777
+}
+
+title Modelo de presentación (UWE, cf. Fig. 3-9) — usuarios y cambio de contraseña
+
+rectangle "vistas/usuarios/lista.xhtml  [GERENCIA]" <<page>> as PG_UL {
+  rectangle "ListaUsuarios" <<presentation unit>> as PU_UL {
+    rectangle "Usuarios" <<text>> as U0
+    rectangle "No. empleado · Nombre · Correo · Rol ·\nDepartamento · Situación (badge)\n(frmUsuarios: tblUsuarios)" <<text>> as U1
+    rectangle "Editar → form?id=… ·\nActivar/Desactivar (cambiarActivo(u))\n[not esUnoMismo(u)]" <<anchor collection>> as U2
+    U0 -[hidden]down-> U1
+    U1 -[hidden]down-> U2
+  }
+  rectangle "AgregarUsuario" <<presentation unit>> as PU_UA {
+    rectangle "Indicaciones: entra con número\nde empleado o correo; contraseña\nde al menos 8 caracteres" <<text>> as A0
+    rectangle "frmNuevoUsuario" <<input form>> as F_UA {
+      rectangle "Número de empleado ·\nNombre completo · Correo" <<text input>> as A1
+      rectangle "Rol (roles) ·\nDepartamento (activos)" <<selection>> as A2
+      rectangle "Contraseña ·\nConfirmar contraseña\n(h:inputSecret)" <<text input>> as A3
+      rectangle "Agregar usuario\n(usuarioBean.crear)" <<button>> as A4
+      A1 -[hidden]down-> A2
+      A2 -[hidden]down-> A3
+      A3 -[hidden]down-> A4
+    }
+    A0 -[hidden]down-> F_UA
+  }
+  PU_UL -[hidden]down-> PU_UA
+}
+
+rectangle "vistas/usuarios/form.xhtml  [GERENCIA]" <<page>> as PG_UF {
+  rectangle "EditarUsuario" <<presentation unit>> as PU_UE {
+    rectangle "Editar usuario #{numEmpleado}\nSituación: Activo/Inactivo" <<text>> as E0
+    rectangle "frmUsuario" <<input form>> as F_UE {
+      rectangle "Nombre completo · Correo" <<text input>> as E1
+      rectangle "Rol · Departamento" <<selection>> as E2
+      rectangle "Guardar cambios\n(usuarioBean.guardar)" <<button>> as E3
+      rectangle "Cancelar → lista" <<anchor>> as E4
+      E1 -[hidden]down-> E2
+      E2 -[hidden]down-> E3
+      E3 -[hidden]right-> E4
+    }
+    E0 -[hidden]down-> F_UE
+  }
+  rectangle "RestablecerContrasena" <<presentation unit>> as PU_UR {
+    rectangle "frmContrasena" <<input form>> as F_UR {
+      rectangle "Contraseña nueva ·\nConfirmar contraseña" <<text input>> as R1
+      rectangle "Restablecer contraseña\n(usuarioBean.restablecerContrasena)" <<button>> as R2
+      R1 -[hidden]down-> R2
+    }
+  }
+  PU_UE -[hidden]down-> PU_UR
+}
+
+rectangle "vistas/cuenta/contrasena.xhtml  [cualquier rol]" <<page>> as PG_PWD {
+  rectangle "MiContrasena" <<presentation unit>> as PU_PWD {
+    rectangle "Cambiar mi contraseña\n(al menos 8 caracteres)" <<text>> as C0
+    rectangle "frmMiContrasena" <<input form>> as F_PWD {
+      rectangle "Contraseña actual\n(contrasenaBean.actual)" <<text input>> as C1
+      rectangle "Contraseña nueva ·\nConfirmar contraseña nueva" <<text input>> as C2
+      rectangle "Cambiar contraseña\n(contrasenaBean.cambiar)" <<button>> as C3
+      rectangle "Cancelar → /index" <<anchor>> as C4
+      C1 -[hidden]down-> C2
+      C2 -[hidden]down-> C3
+      C3 -[hidden]right-> C4
+    }
+    C0 -[hidden]down-> F_PWD
+  }
+}
+
+PG_UL -[hidden]right-> PG_UF
+PG_UF -[hidden]right-> PG_PWD
+
+legend bottom
+  Las tres páginas heredan de template.xhtml el Encabezado (con el enlace "Mi contraseña", que lleva a cuenta/contrasena.xhtml)
+  y el Menú (opción "Usuarios" solo si sesionBean.puedeAdministrarUsuarios). [rol] = acceso que permite AuthFilter.
+  Los campos usan sgm:campoFormulario; las contraseñas son h:inputSecret (maxlength 100). Activar/desactivar solo está en la lista.
+endlegend
+@enduml

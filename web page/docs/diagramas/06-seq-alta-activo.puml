@@ -33,6 +33,7 @@ C -> C : id == null → activo = new Activo();\ndepartamentoId = sesion.getDepar
 C --> P : null
 deactivate C
 P -> C : getDepartamentosFormulario()\n(solo su departamento si es JEFE_DEPTO)
+P -> C : getEstados() → OPERATIVO, EN_REPARACION,\nFUERA_SERVICIO (BLOQUEADO no se ofrece)
 P --> U : show
 deactivate P
 
@@ -55,12 +56,13 @@ DA -> EM : SELECT COUNT(a) … UPPER(codigoInterno) = :c
 EM -> DB : SELECT count(*) FROM activos
 DA --> SV : boolean
 deactivate DA
-alt sin departamento, sin permiso, código o nombre vacío, código duplicado,\naño fuera de 1950..año actual o garantía vigente sin fecha de fin
+SV -> SV : estado = datos.estado ?: OPERATIVO;\nvalidarEstadoManual(null, estado)
+alt sin departamento, sin permiso, código o nombre vacío, código duplicado,\naño fuera de 1950..año actual, garantía vigente sin fecha de fin\no estado BLOQUEADO elegido a mano
   SV --> C : throw ReglaNegocioException(mensaje)\n(@ApplicationException(rollback = true))
   C -> C : FacesUtil.error(e) → FacesMessage SEVERITY_ERROR
   C --> P : null (misma vista, datos conservados)
 else datos válidos
-  SV -> SV : a = new Activo(); copia campos;\nestado = OPERATIVO si viene nulo;\nfechaAlta = now
+  SV -> SV : a = new Activo(); copia campos;\na.setEstado(estado); fechaAlta = now
   SV -> DA : createAndFlush(a)
   activate DA
   DA -> EM : persist(a); flush()
@@ -79,4 +81,10 @@ else datos válidos
   C --> U : "/vistas/activos/lista?faces-redirect=true"
   deactivate C
 end
+note over SV
+  En la edición (id != null), validarEstadoManual(original.estado, estado)
+  rechaza quitar el BLOQUEADO por calidad: solo lo libera el sistema al
+  concluir o cancelar la solicitud (08). En form.xhtml, si isBloqueado(),
+  el estado se muestra como texto en lugar del combo.
+end note
 @enduml

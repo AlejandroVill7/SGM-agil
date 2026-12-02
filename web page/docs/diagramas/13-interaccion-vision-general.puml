@@ -11,6 +11,13 @@ title Diagrama de visión general de la interacción (UWE, cf. Fig. 3-10)
 mainframe **sd** Gestionar el mantenimiento de un activo
 
 start
+if (¿el usuario ya tiene cuenta?) then (no)
+  :**ref**
+  **sd** Alta de usuario
+  <size:9>(15-seq-alta-usuario)</size>
+  <size:9>[GERENCIA]</size>;
+else (sí)
+endif
 :**ref**
 **sd** Iniciar sesión
 <size:9>(05-seq-login)</size>;
@@ -18,6 +25,13 @@ if (¿credenciales válidas?) then (no)
   :FacesMessage en login.xhtml;
   stop
 else (sí)
+endif
+if (¿quiere cambiar su contraseña?) then (sí)
+  :**ref**
+  **sd** Cambiar mi contraseña
+  <size:9>(16-seq-cambiar-contrasena)</size>
+  <size:9>[cualquier rol]</size>;
+else (no)
 endif
 :**sd** Consultar índice
 <size:9>index.xhtml → IndiceBean.init():</size>
@@ -54,6 +68,7 @@ stop
 
 legend right
   Cada nodo **ref sd** remite a un diagrama de secuencia
+  (05 a 11, 15 y 16)
   de esta entrega. Los rechazos de reglas de negocio
   (ReglaNegocioException → FacesMessage) se resuelven
   dentro de cada secuencia y devuelven al usuario a la

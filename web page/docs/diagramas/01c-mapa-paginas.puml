@@ -1,6 +1,7 @@
 @startuml 01c-mapa-paginas
 !pragma layout smetana
 !include _estilo.iuml
+skinparam dpi 115
 skinparam StateFontSize 11
 skinparam StateAttributeFontSize 9
 hide empty description
@@ -17,6 +18,7 @@ note left of AF
   · permitido(ruta, rol) == false → sendError(403)
   **ROLES_POR_RUTA**
   · /vistas/auditoria/ → GERENCIA, CALIDAD
+  · /vistas/usuarios/ → GERENCIA
   · /vistas/activos/form.xhtml → GERENCIA, JEFE_DEPTO, ENCARGADO_MANT
   · /vistas/solicitudes/nueva.xhtml → GERENCIA, JEFE_DEPTO,
     ENCARGADO_MANT, TECNICO
@@ -51,6 +53,9 @@ state "Módulo Solicitudes" as MSOL {
   SNUEVA : <color:#6B1E36>rol: todos excepto CALIDAD</color>
   state "solicitudes/detalle.xhtml" as SDET
   SDET : viewParam id · viewAction solicitudBean.cargar
+  SDET : cambiarEstado · asignarTecnico
+  SDET : cambiarPrioridad · cambiarEjecutor
+  SDET : → recargarDetalle() (redirect &id=…)
 }
 
 state "calendario/calendario.xhtml" as CAL
@@ -59,8 +64,24 @@ CAL : marcarRealizado() · cancelarSeleccion()
 CAL : (acciones void → misma vista, ViewScoped)
 
 state "departamentos/lista.xhtml" as DEP
-DEP : crear() / cambiarActivo(d)
+DEP : seleccionar(d) → misma vista (modo edición)
+DEP : guardar() (crear o editar) / cambiarActivo(d)
 DEP : → "/vistas/departamentos/lista?faces-redirect=true"
+
+state "Módulo Usuarios" as MUSR {
+  state "usuarios/lista.xhtml" as ULIST
+  ULIST : crear() / cambiarActivo(u)
+  ULIST : → "/vistas/usuarios/lista?faces-redirect=true"
+  ULIST : <color:#6B1E36>rol: GERENCIA (si no, 403)</color>
+  state "usuarios/form.xhtml" as UFORM
+  UFORM : viewParam id · viewAction usuarioBean.cargar
+  UFORM : guardar() / restablecerContrasena()
+  UFORM : <color:#6B1E36>rol: GERENCIA (si no, 403)</color>
+}
+
+state "cuenta/contrasena.xhtml" as PWD
+PWD : contrasenaBean.cambiar() (@RequestScoped)
+PWD : cualquier usuario con sesión
 
 state "auditoria/bitacora.xhtml" as BIT
 BIT : buscar() → misma vista
@@ -82,6 +103,8 @@ IDX --> SNUEVA : tarjeta Nueva solicitud\n[puedeCrearSolicitud]
 IDX --> CAL : tarjeta Calendario anual
 IDX --> DEP : tarjeta Departamentos
 IDX --> BIT : tarjeta Bitácora\n[puedeVerBitacora]
+IDX --> ULIST : tarjeta Usuarios\n[puedeAdministrarUsuarios]
+IDX --> PWD : encabezado "Mi contraseña"\n/vistas/cuenta/contrasena
 IDX --> SDET : folio (f:param id)
 
 ALIST --> AFORM : "+ Registrar activo" / "Editar" (id)\n[puedeEditarActivos / isPuedeEditar(a)]
@@ -93,8 +116,19 @@ SLIST --> SNUEVA : "+ Nueva solicitud"
 SLIST --> SDET : folio (f:param id)
 SNUEVA --> SDET : solicitudBean.registrar\n"/vistas/solicitudes/detalle?faces-redirect=true&id=…"
 SNUEVA --> SLIST : "Cancelar"
-SDET --> SDET : cambiarEstado · asignarTecnico\ncambiarPrioridad · cambiarEjecutor\n→ recargarDetalle() (redirect &id=…)
+SDET --> SDET
 SDET --> SLIST : "Volver a la cola" · cargar(): id nulo o inexistente
+
+ULIST --> ULIST : crear() · cambiarActivo(u)\n(redirect + mensaje; null si hay error)
+ULIST --> UFORM : "Editar" (f:param id)
+UFORM --> ULIST : guardar · restablecerContrasena\n"/vistas/usuarios/lista?faces-redirect=true"
+UFORM --> ULIST : cargar(): id inexistente\n(redirect + mensaje) · "Cancelar"
+PWD --> IDX : contrasenaBean.cambiar\n"/index?faces-redirect=true" · "Cancelar"
+PWD --> PWD : cambiar() → null\n(actual incorrecta, < 8 caracteres,\nno coincide o igual a la actual)
+
+DEP -[hidden]down-> ULIST
+CAL -[hidden]down-> PWD
+BIT -[hidden]down-> CONT
 
 ERR --> IDX : "Ir al índice" [autenticado]
 ERR --> LOGIN : "Iniciar sesión" [sin sesión]
@@ -104,7 +138,9 @@ IDX --> LOGIN : sesionBean.cerrarSesion\n"/login?faces-redirect=true"
 legend bottom left
   Todas las vistas usan plantillas/template.xhtml: el **menú** (componentes/menu.xhtml) enlaza desde cualquier
   página autenticada a Índice, Activos, Solicitudes, Nueva solicitud [puedeCrearSolicitud], Calendario,
-  Departamentos, Bitácora [puedeVerBitacora] y Contacto; el **encabezado** ofrece "Cerrar sesión".
+  Departamentos, Usuarios [puedeAdministrarUsuarios], Bitácora [puedeVerBitacora] y Contacto, y marca con la clase
+  "activo" la opción de la página actual; el **encabezado** ofrece "Mi contraseña" y "Cerrar sesión".
+  login.xhtml usa la misma plantilla, pero sigma.css oculta div#top (encabezado y menú) en esa página.
   Las acciones que devuelven null o void se quedan en la misma vista mostrando FacesMessage.
   [condición] = atributo rendered de SesionBean / controlador.
 endlegend

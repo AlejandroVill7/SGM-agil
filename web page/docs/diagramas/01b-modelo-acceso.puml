@@ -6,6 +6,10 @@ hide circle
 skinparam ClassFontSize 11
 skinparam ClassStereotypeFontSize 9
 skinparam ArrowFontSize 9
+skinparam class {
+  BackgroundColor<<process class>> #EFE4E8
+  BorderColor<<process class>> #6B1E36
+}
 
 title Modelo de acceso (UWE, cf. Fig. 3-8) — SIGMA-SGM
 
@@ -33,6 +37,12 @@ class "ProgramaAnual\n<size:8><color:#6B1E36>panel frmRealizado</color></size>" 
 
 class "ListaDepartamentos\n<size:8><color:#6B1E36>departamentos/lista.xhtml: tblDeps</color></size>" as I_DEP <<index>>
 class "Departamento" as DEP <<navigation class>> #FFFFFF
+
+class "ListaUsuarios\n<size:8><color:#6B1E36>usuarios/lista.xhtml: tblUsuarios</color></size>\n<size:8><color:#6B1E36>orden = nombre (listarOrdenados), sin filtro</color></size>" as I_USR <<index>>
+class "Usuario\n<size:8><color:#6B1E36>usuarios/form.xhtml?id=…</color></size>" as USR <<navigation class>> #FFFFFF
+class "MenuUsuario\n<size:8><color:#6B1E36>columna Acciones: Editar ·</color></size>\n<size:8><color:#6B1E36>Activar/Desactivar [not esUnoMismo(u)]</color></size>" as M_USR <<menu>>
+class "MenuSesion\n<size:8><color:#6B1E36>componentes/encabezado.xhtml: frmSesion</color></size>\n<size:8><color:#6B1E36>Mi contraseña · Cerrar sesión</color></size>" as M_SES <<menu>>
+class "CambiarContrasena\n<size:8><color:#6B1E36>cuenta/contrasena.xhtml: frmMiContrasena</color></size>" as P_PWD <<process class>>
 
 class "FiltrarBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: frmFiltro</color></size>\n<size:8><color:#6B1E36>entidad · texto</color></size>" as Q_BIT <<query>>
 class "RegistrosBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: tblBitacora</color></size>" as I_BIT <<index>>
@@ -62,6 +72,14 @@ I_CAL --> "*" PRO : seleccionar(pr)
 MP --> I_DEP : departamentos
 I_DEP --> "*" DEP
 
+MP --> I_USR : usuarios\n{GERENCIA}
+I_USR --> "*" USR
+I_USR *-- M_USR
+M_USR --> USR : editar (id)
+
+IDX *-- M_SES
+M_SES --> P_PWD : miContrasena
+
 MP --> Q_BIT : bitacora\n{GERENCIA, CALIDAD}
 Q_BIT --> I_BIT
 I_BIT --> "*" BIT
@@ -69,13 +87,16 @@ I_BIT --> "*" BIT
 note right of IDX
   «landmark»: menu.xhtml se incluye en la plantilla,
   así que el menú está disponible desde todas las páginas
-  autenticadas. Las opciones "Nueva solicitud" y "Bitácora"
-  dependen del rol (rendered).
+  autenticadas, y marca con la clase "activo" la opción de la
+  página actual. "Nueva solicitud", "Usuarios" [GERENCIA] y
+  "Bitácora" dependen del rol (rendered). El encabezado
+  (MenuSesion) también está en todas las páginas autenticadas.
 end note
 
 legend bottom
   «menu»: acceso a nodos heterogéneos · «index»: lista de objetos homogéneos para elegir uno ·
-  «query»: búsqueda o filtro que produce un índice · «guided tour»: recorrido secuencial de nodos.
+  «query»: búsqueda o filtro que produce un índice · «guided tour»: recorrido secuencial de nodos ·
+  «process class»: proceso de negocio al que lleva el menú.
   En rojo, el archivo .xhtml (y el id del componente Faces) que implementa cada elemento.
 endlegend
 @enduml

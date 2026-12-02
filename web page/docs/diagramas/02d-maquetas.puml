@@ -1,10 +1,29 @@
 @startsalt 02d-maquetas
 !include _estilo.iuml
-title Maquetas (wireframes) de index.xhtml y calendario.xhtml
+title Maquetas (wireframes) de login.xhtml, index.xhtml y calendario.xhtml
 {
+{
+{^"login.xhtml — Iniciar sesión (sin encabezado ni menú)"
+  {+
+    .        | <b>[ logo SGM ]</b>      | .
+    .        | <i>logo-sgm-600.png</i> | .
+    .        | <b>S I G M A - S G M</b> | .
+  }
+  <b>Iniciar sesión</b>
+  Sistema Integral de Gestión de Mantenimiento
+  y Calibración del Centro Experimental Oaxaca.
+  Número de empleado o correo *
+  "E1003                         "
+  Contraseña *
+  "••••••••••                    "
+  [                 Entrar                 ]
+  --
+  Usuarios de prueba: E1001 (Gerencia), …
+  Contraseña: Sigma2026!
+} | . |
 {^"index.xhtml — Índice de módulos"
-  {+ <b>SIGMA-SGM</b> · Gestión de Mantenimiento y Calibración | . | Ing. Roberto Santiago López · Encargado de mantenimiento | [Cerrar sesión] }
-  { <u>Índice</u> | <u>Activos</u> | <u>Solicitudes</u> | <u>Nueva solicitud</u> | <u>Calendario anual</u> | <u>Departamentos</u> | <u>Contacto</u> }
+  {+ <b>[ logo SGM ]</b> | <b>SIGMA-SGM</b> · Gestión de Mantenimiento y Calibración · CE Oaxaca | . | Ing. Roberto Santiago López · Encargado de mantenimiento | [Mi contraseña] | [Cerrar sesión] }
+  { <b>[Índice]</b> | <u>Activos</u> | <u>Solicitudes</u> | <u>Nueva solicitud</u> | <u>Calendario anual</u> | <u>Departamentos</u> | <u>Contacto</u> }
   <b>Índice de módulos</b>
   {
     {+ ⚙ <b>Activos</b> | Equipos, inmuebles y sistemas } |
@@ -22,6 +41,8 @@ title Maquetas (wireframes) de index.xhtml y calendario.xhtml
      <u>SM-2026-0005</u> | MSA-COM-02 - Compresor | Media | Espera proveedor | 4 de 5
      <u>SM-2026-0003</u> | PRE-MUF-01 - Mufla | Media | Pendiente | 3 de 5
      <u>SM-2026-0001</u> | MSA-AIR-01 - Aire comprimido | Baja | Concluido | — }
+  <i>[Índice] = pestaña con clase "activo"; "Usuarios" y "Bitácora" no aparecen para este rol.</i>
+}
 }
 .
 {^"calendario.xhtml — Calendario anual 2026"

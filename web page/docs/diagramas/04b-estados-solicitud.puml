@@ -24,7 +24,7 @@ state "SolicitudMantenimiento" as SM {
   PENDIENTE --> CANCELADO : cambiarEstado(CANCELADO)\n[gestor, técnico asignado\no solicitante]
   EN_PROCESO --> ESPERA_PROVEEDOR : cambiarEstado(ESPERA_PROVEEDOR)
   ESPERA_PROVEEDOR --> EN_PROCESO : cambiarEstado(EN_PROCESO)\n/ activo sigue BLOQUEADO\nsi impacta calidad
-  EN_PROCESO --> CONCLUIDO : cambiarEstado(CONCLUIDO)\n[trabajo_realizado != null]\n/ si activo BLOQUEADO:\nactivo.estado = OPERATIVO
+  EN_PROCESO --> CONCLUIDO : cambiarEstado(CONCLUIDO)\n[trabajo_realizado != null]\n/ si activo BLOQUEADO y no hay\notra solicitud en curso:\nactivo.estado = OPERATIVO
   EN_PROCESO --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
   ESPERA_PROVEEDOR --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
   CONCLUIDO --> [*]
@@ -35,7 +35,14 @@ note right of SM
   **SolicitudReglas** (sgm.solicitudes.negocio)
   · TRANSICIONES / validarTransicion(de, a, trabajo):
     cualquier otra transición → ReglaNegocioException
-  · estadoActivoTras(nuevo, impactaCalidad, estadoActual)
+  · estadoActivoTras(nuevo, impactaCalidad, estadoActual,
+    otraSolicitudEnCurso): EN_PROCESO bloquea solo si impacta
+    calidad; CONCLUIDO/CANCELADO libera un activo BLOQUEADO
+    (aunque ya no impacte calidad) salvo que otra solicitud del
+    activo siga EN_PROCESO o ESPERA_PROVEEDOR
+    (SolicitudFacade.hayOtraEnCurso)
+  · BLOQUEADO no se elige ni se quita a mano en activos/form
+    (ActivoService.validarEstadoManual)
   · gestor = GERENCIA o ENCARGADO_MANT
   Cada transición registra CAMBIO_ESTADO en la bitácora
   y, si cambia el activo, BLOQUEO_CALIDAD / DESBLOQUEO_CALIDAD.

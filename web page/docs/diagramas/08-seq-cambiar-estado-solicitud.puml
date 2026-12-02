@@ -28,7 +28,11 @@ P -> C : f:viewParam id; f:viewAction cargar()
 C -> SV : obtener(id)
 C -> BS : listarPorEntidad("solicitudes_mantenimiento", id)
 P -> C : isPuedeCambiarEstado(); getSiguientesEstados()
-C -> R : siguientes(estadoActual)
+alt gestor o técnico asignado
+  C -> R : siguientes(estadoActual)
+else solo solicitante con la solicitud PENDIENTE
+  C -> C : List.of(CANCELADO)
+end
 P --> U : show (panel "Cambiar estado" con transiciones válidas)
 deactivate P
 
@@ -67,10 +71,13 @@ else permitido
     SV -> BS : registrar(…, "CAMBIO_ESTADO", "solicitudes_mantenimiento",\ns.id, "SM-…: PENDIENTE → EN_PROCESO")
     BS -> EM : persist(Bitacora)
     SV -> S : getActivo()
-    SV -> R : estadoActivoTras(nuevo, a.impactaCalidad, a.estado)
-    alt impacta calidad y nuevo == EN_PROCESO
+    SV -> DA : solicitudFacade.hayOtraEnCurso(a.id, s.id)
+    DA -> EM : SELECT COUNT(s) … estado IN\n(EN_PROCESO, ESPERA_PROVEEDOR) AND id <> :id
+    DA --> SV : otraEnCurso
+    SV -> R : estadoActivoTras(nuevo, a.impactaCalidad,\na.estado, otraEnCurso)
+    alt nuevo == EN_PROCESO e impacta calidad
       R --> SV : BLOQUEADO
-    else impacta calidad, nuevo == CONCLUIDO/CANCELADO y activo BLOQUEADO
+    else nuevo == CONCLUIDO/CANCELADO, activo BLOQUEADO\ny sin otra solicitud en curso (impacte o no calidad)
       R --> SV : OPERATIVO
     else otro caso
       R --> SV : estado actual (sin cambio)

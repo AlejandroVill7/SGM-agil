@@ -18,16 +18,22 @@ class "plantillas/template.xhtml" as TPL <<plantilla>> #EFE4E8 {
   div#content → mensajes + ui:insert "content"
   div#bottom → pie + h:link Contacto
   css: default.css, cssLayout.css, sigma.css
+  link rel="icon" → resources/img/favicon-sgm.png
 }
 
 package "componentes/ (ui:include)" {
   class "encabezado.xhtml" as ENC <<fragmento>> {
-    logo + h:link /index
-    frmSesion: btnSalir → sesionBean.cerrarSesion
+    h:link /index → a.marca: img.logo [logo-sgm-600.png]
+      y span.marca-texto "SIGMA-SGM"
+    frmSesion [autenticado]: usuario-datos,
+      h:link "Mi contraseña" → /vistas/cuenta/contrasena,
+      btnSalir → sesionBean.cerrarSesion
   }
   class "menu.xhtml" as MENU <<fragmento>> {
-    nav: h:link a cada módulo
-    rendered: puedeCrearSolicitud, puedeVerBitacora
+    nav.menu: h:link a cada módulo
+    styleClass "activo" si view.viewId es del módulo
+    rendered: puedeCrearSolicitud,
+      puedeAdministrarUsuarios, puedeVerBitacora
   }
   class "mensajes.xhtml" as MSG <<fragmento>> {
     h:messages id="mensajes"
@@ -37,6 +43,7 @@ package "componentes/ (ui:include)" {
 package "resources/componentes/ — prefijo sgm:" {
   class "tarjetaModulo" as CC_TAR <<componente>> {
     titulo*, descripcion, outcome*, icono
+    tarjetas Usuarios y Bitácora: rendered por rol
   }
   class "badgeEstado" as CC_EST <<componente>> {
     valor* (enum con clave/etiqueta)
@@ -53,6 +60,9 @@ package "resources/componentes/ — prefijo sgm:" {
 package "Vistas (ui:composition template=…)" {
   class "login.xhtml" as V_LOGIN <<vista>> {
     define: metadata, titulo, content
+    section.login > div.login-marca:
+      img.logo-login y span.login-sistema
+    sigma.css oculta div#top en esta vista
   }
   class "index.xhtml" as V_IDX <<vista>> {
     define: titulo, content
@@ -76,6 +86,15 @@ package "Vistas (ui:composition template=…)" {
     define: titulo, content
   }
   class "departamentos/lista.xhtml" as V_DEP <<vista>> {
+    define: titulo, content
+  }
+  class "usuarios/lista.xhtml" as V_UL <<vista>> {
+    define: titulo, content
+  }
+  class "usuarios/form.xhtml" as V_UF <<vista>> {
+    define: metadata, titulo, content
+  }
+  class "cuenta/contrasena.xhtml" as V_PWD <<vista>> {
     define: titulo, content
   }
   class "auditoria/bitacora.xhtml" as V_BIT <<vista>> {
@@ -103,6 +122,9 @@ V_SD ..|> TPL
 V_CAL ..|> TPL
 V_DEP ..|> TPL
 V_BIT ..|> TPL
+V_UL ..|> TPL
+V_UF ..|> TPL
+V_PWD ..|> TPL
 V_CON ..|> TPL
 V_ERR ..|> TPL
 
@@ -123,10 +145,14 @@ V_SD ..> CC_PRI
 V_CAL ..> CC_CAM
 V_DEP ..> CC_CAM
 V_BIT ..> CC_CAM
+V_UL ..> CC_CAM
+V_UF ..> CC_CAM
+V_PWD ..> CC_CAM
 
 legend bottom
   ..|> : la vista es una ui:composition con template="/plantillas/template.xhtml" y rellena sus ui:insert con ui:define.
   ..> : la vista usa el componente compuesto (sgm:…). * = atributo obligatorio del cc:interface.
-  contacto.xhtml y error.xhtml no usan componentes compuestos.
+  contacto.xhtml y error.xhtml no usan componentes compuestos. Las tablas de index (tblMias), solicitudes/lista, solicitudes/detalle
+  (tblHistorial) y auditoria/bitacora fijan el ancho de columnas con columnClasses (col-num, col-nowrap, col-ancho de sigma.css).
 endlegend
 @enduml

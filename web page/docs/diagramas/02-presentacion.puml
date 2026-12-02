@@ -17,14 +17,20 @@ skinparam rectangle {
 title Modelo de presentación (UWE, cf. Fig. 3-9) — login, índice y lista de activos
 
 rectangle "login.xhtml" <<page>> as PG_LOGIN {
-  rectangle "Login" <<presentation unit>> as PU_LOGIN {
-    rectangle "Iniciar sesión" <<text>> as L1
+  rectangle "Login (section.login)" <<presentation unit>> as PU_LOGIN {
+    rectangle "LoginMarca (div.login-marca)" <<presentation unit>> as L_M {
+      rectangle "Logo SGM\n(img.logo-login,\nlogo-sgm-600.png)" <<image>> as LM1
+      rectangle "SIGMA-SGM\n(span.login-sistema)" <<text>> as LM2
+      LM1 -[hidden]down-> LM2
+    }
+    rectangle "Iniciar sesión + descripción" <<text>> as L1
     rectangle "frmLogin" <<input form>> as L_F {
       rectangle "Número de empleado o correo\n(loginBean.identificador)" <<text input>> as L2
       rectangle "Contraseña\n(loginBean.password)" <<text input>> as L3
       rectangle "Entrar\n(loginBean.entrar)" <<button>> as L4
     }
     rectangle "Usuarios de prueba" <<text>> as L5
+    L_M -[hidden]down-> L1
     L1 -[hidden]down-> L_F
     L2 -[hidden]down-> L3
     L3 -[hidden]down-> L4
@@ -34,19 +40,21 @@ rectangle "login.xhtml" <<page>> as PG_LOGIN {
 
 rectangle "index.xhtml" <<page>> as PG_IDX {
   rectangle "Encabezado" <<presentation unit>> as PU_ENC {
-    rectangle "Logo" <<image>> as E1
-    rectangle "SIGMA-SGM → /index" <<anchor>> as E2
+    rectangle "Logo SGM\n(img.logo, logo-sgm-600.png)" <<image>> as E1
+    rectangle "SIGMA-SGM · Gestión de\nMantenimiento y Calibración\n· CE Oaxaca → /index" <<anchor>> as E2
     rectangle "Nombre · rol · departamento\n(sesionBean)" <<text>> as E3
+    rectangle "Mi contraseña →\n/vistas/cuenta/contrasena" <<anchor>> as E5
     rectangle "Cerrar sesión\n(sesionBean.cerrarSesion)" <<button>> as E4
     E1 -[hidden]right-> E2
     E1 -[hidden]down-> E3
-    E3 -[hidden]right-> E4
+    E3 -[hidden]right-> E5
+    E5 -[hidden]right-> E4
   }
   rectangle "Menu" <<presentation unit>> as PU_MENU {
-    rectangle "Índice · Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Bitácora · Contacto\n(componentes/menu.xhtml, según rol)" <<anchor collection>> as N1
+    rectangle "Índice · Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Usuarios ·\nBitácora · Contacto (componentes/menu.xhtml,\nsegún rol; clase «activo» en la página actual)" <<anchor collection>> as N1
   }
   rectangle "TarjetasModulo" <<presentation unit>> as PU_TAR {
-    rectangle "Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Bitácora\n(sgm:tarjetaModulo, según rol)" <<anchor collection>> as T1
+    rectangle "Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Usuarios ·\nBitácora (sgm:tarjetaModulo, según rol)" <<anchor collection>> as T1
   }
   rectangle "SolicitudesPorEstado" <<presentation unit>> as PU_CONT {
     rectangle "Conteo por estado ×5\n(indiceBean.conteo(e))" <<text>> as C1
@@ -97,6 +105,7 @@ legend bottom
   «page» → «presentation unit» → elementos de presentación («text», «image», «anchor», «anchor collection»,
   «input form», «button»; «text input» y «selection» detallan los campos de un «input form»).
   Las páginas autenticadas heredan de template.xhtml las unidades Encabezado y Menú (se muestran solo en index.xhtml).
+  login.xhtml también usa la plantilla, pero sigma.css oculta div#top (body:has(section.login) #top): ahí la marca es LoginMarca.
   Entre paréntesis: la propiedad EL o la acción del bean que respalda cada elemento.
 endlegend
 @enduml

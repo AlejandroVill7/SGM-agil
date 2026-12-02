@@ -27,7 +27,9 @@ class "RegistrarSolicitud" as P_SOL <<process class>>
 class "GestionarSolicitud" as P_GES <<process class>>
 class "ProgramarMover" as P_PRO <<process class>>
 class "MarcarRealizado" as P_REA <<process class>>
-class "AltaDepartamento" as P_DEP <<process class>>
+class "AltaEdicionDepartamento" as P_DEP <<process class>>
+class "AdministrarUsuario" as P_USR <<process class>>
+class "CambiarContrasena" as P_PWD <<process class>>
 
 P_LOGIN --> "1" IDX : <<process link>>\ninicio
 IDX --> "1" USR : <<navigation link>>\nsesion
@@ -47,7 +49,12 @@ P_ACT --> "*" ACT : <<navigation link>>\nactivos
 SOL --> P_GES : <<process link>>\ncambiarEstado, asignarTecnico,\ncambiarPrioridad, cambiarEjecutor
 PRO --> P_PRO : <<process link>>\nprogramar
 PRO --> P_REA : <<process link>>\nseleccionar(pr)
-DEP --> P_DEP : <<process link>>\ncrear / cambiarActivo
+DEP --> P_DEP : <<process link>>\ncrear / editar / cambiarActivo
+IDX --> "*" USR : <<navigation link>>\nusuarios\n{GERENCIA}
+USR --> P_USR : <<process link>>\ncrear, editar, cambiarActivo,\nrestablecerContrasena\n{GERENCIA}
+P_USR --> "*" USR : <<navigation link>>\nusuarios
+USR --> P_PWD : <<process link>>\nmiContrasena\n{cualquier rol, solo la propia}
+P_PWD --> "1" IDX : <<process link>>\ninicio
 
 note as N1
   **Restricciones por rol** (AuthFilter + SesionBean + servicios EJB)
@@ -62,13 +69,19 @@ note as N1
     cambiarPrioridad solo GERENCIA.
   · ProgramarMover / MarcarRealizado: ENCARGADO_MANT (cualquier activo),
     JEFE_DEPTO (su departamento); GERENCIA y CALIDAD solo consultan.
-  · AltaDepartamento: GERENCIA, ENCARGADO_MANT.
+  · AltaEdicionDepartamento: GERENCIA, ENCARGADO_MANT.
+  · usuarios / AdministrarUsuario: solo GERENCIA (AuthFilter
+    /vistas/usuarios/ + UsuarioService.requerirGerencia);
+    Gerencia no puede desactivarse ni quitarse el rol a sí misma.
+  · CambiarContrasena: cualquier usuario con sesión, sobre su
+    propia cuenta y escribiendo la contraseña actual.
 end note
 
 legend bottom
   «navigation class»: nodo navegable, vista sobre una clase del modelo de contenido (Fig. 04).
   «process class»: inicio de un proceso de negocio (formulario + acción del controlador).
   «navigation link» / «process link»: asociaciones dirigidas; multiplicidad por omisión 1.
-  Indice = index.xhtml (home); Usuario = usuario de la sesión (SesionBean).
+  Indice = index.xhtml (home). Usuario: por el enlace sesion es el usuario de la sesión (SesionBean, enlace "Mi contraseña");
+  por el enlace usuarios es la lista que administra Gerencia (vistas/usuarios/lista.xhtml y form.xhtml).
 endlegend
 @enduml

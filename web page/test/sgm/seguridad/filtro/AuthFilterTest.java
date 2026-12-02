@@ -35,9 +35,8 @@ class AuthFilterTest {
     }
 
     @Test
-    @DisplayName("Calidad no registra solicitudes ni edita activos; todos consultan el calendario")
+    @DisplayName("Técnico no edita activos; todos consultan el calendario")
     void otras() {
-        assertFalse(AuthFilter.permitido("/vistas/solicitudes/nueva.xhtml", Rol.CALIDAD));
         assertFalse(AuthFilter.permitido("/vistas/activos/form.xhtml", Rol.TECNICO));
         assertTrue(AuthFilter.permitido("/vistas/activos/form.xhtml", Rol.JEFE_DEPTO));
         assertTrue(AuthFilter.permitido("/vistas/calendario/calendario.xhtml", Rol.CALIDAD));

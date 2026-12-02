@@ -1,12 +1,12 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:h="jakarta.faces.html">
+    <!-- Menú de la barra lateral. Cada sección es una sola entrada; la clase "activo" marca dónde está el usuario. -->
     <ui:fragment rendered="#{sesionBean.autenticado}">
         <nav class="menu" aria-label="Menú principal">
             <h:link outcome="/index" value="Índice" styleClass="#{view.viewId eq '/index.xhtml' ? 'activo' : ''}"/>
             <h:link outcome="/vistas/activos/lista" value="Activos" styleClass="#{view.viewId.startsWith('/vistas/activos/') ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes" styleClass="#{view.viewId.startsWith('/vistas/solicitudes/') and view.viewId ne '/vistas/solicitudes/nueva.xhtml' ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/solicitudes/nueva" value="Nueva solicitud" styleClass="#{view.viewId eq '/vistas/solicitudes/nueva.xhtml' ? 'activo' : ''}" rendered="#{sesionBean.puedeCrearSolicitud}"/>
+            <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes" styleClass="#{view.viewId.startsWith('/vistas/solicitudes/') ? 'activo' : ''}"/>
             <h:link outcome="/vistas/calendario/calendario" value="Calendario anual" styleClass="#{view.viewId.startsWith('/vistas/calendario/') ? 'activo' : ''}"/>
             <h:link outcome="/vistas/departamentos/lista" value="Departamentos" styleClass="#{view.viewId.startsWith('/vistas/departamentos/') ? 'activo' : ''}"/>
             <h:link outcome="/vistas/usuarios/lista" value="Usuarios" styleClass="#{view.viewId.startsWith('/vistas/usuarios/') ? 'activo' : ''}" rendered="#{sesionBean.puedeAdministrarUsuarios}"/>

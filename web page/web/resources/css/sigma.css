@@ -86,16 +86,22 @@ h1 + .texto-suave, .titulo-con-acciones + .texto-suave { max-width: 110ch; margi
 /* Lista de mensajes que Faces agrega en etapa de desarrollo: sin márgenes cuando está vacía */
 #jakarta_faces_developmentstage_messages:empty { display: none; }
 
-/* ---------- Regiones de la plantilla (sobrescribe cssLayout.css) ---------- */
-#top {
-    background: var(--blanco);
-    color: var(--gris-900);
-    padding: 0;
-    margin: 0;
-    border-bottom: 3px solid var(--dorado);
-    box-shadow: 0 2px 6px rgba(38, 38, 43, .08);
-    position: relative;
-    z-index: 2;
+/* ---------- Regiones de la plantilla: [ barra lateral | área principal ] ---------- */
+/* La ventana no se desplaza: el body mide exactamente el alto visible y solo .principal tiene scroll. */
+:root { --ancho-lateral: 248px; }
+html, body { height: 100%; overflow: hidden; }
+body {
+    display: grid;
+    grid-template-columns: var(--ancho-lateral) 1fr;
+    height: 100dvh;
+    min-height: 0;
+}
+.principal {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 .center_content {
     flex: 1 0 auto;
@@ -107,71 +113,81 @@ h1 + .texto-suave, .titulo-con-acciones + .texto-suave { max-width: 110ch; margi
     padding: 2rem var(--gutter) 3rem;
 }
 #bottom.pie {
-    background: var(--blanco);
+    background: transparent;
     border-top: 1px solid var(--gris-200);
     color: var(--gris-500);
     text-align: center;
-    font-size: .85rem;
-    padding: 1.1rem var(--gutter);
+    font-size: .8rem;
+    padding: .9rem var(--gutter);
     margin: 0;
 }
 #bottom.pie a:link, #bottom.pie a:visited { color: var(--carmesi); }
 
-/* ---------- Encabezado (placa blanca con el logo) y menú (barra vino) ---------- */
-.encabezado {
+/* ---------- Barra lateral: marca, menú y usuario ---------- */
+.lateral {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem 1.5rem;
-    max-width: var(--ancho);
-    box-sizing: border-box;
-    margin: 0 auto;
-    padding: .75rem var(--gutter);
-}
-#top a.marca:link, #top a.marca:visited, #top a.marca:hover {
-    display: flex; align-items: center; gap: 1rem;
-    color: var(--gris-900); text-decoration: none; font-weight: normal;
-}
-.logo { display: block; height: 60px; width: auto; border: 0; border-radius: 0; }
-.marca-texto {
-    display: flex; flex-direction: column; line-height: 1.25;
-    padding-left: 1rem; border-left: 2px solid var(--gris-200);
-}
-.marca-texto strong { font-size: 1.15rem; font-weight: 700; letter-spacing: .04em; color: var(--vino); }
-.marca-texto small { color: var(--gris-500); font-size: .8rem; }
-.usuario { display: flex; align-items: center; gap: 1rem; margin: 0; }
-.usuario-datos { display: flex; flex-direction: column; text-align: right; line-height: 1.3; }
-.usuario-datos strong { color: var(--gris-900); font-size: .95rem; }
-.usuario-datos small { color: var(--gris-500); font-size: .8rem; }
-
-#top .menu {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 .25rem;
+    flex-direction: column;
+    min-height: 0;
     background: var(--vino);
-    /* Alinea los enlaces con el contenido aunque la barra ocupe todo el ancho */
-    padding: 0 max(calc(var(--gutter) - .85rem), calc((100% - var(--ancho)) / 2 + var(--gutter) - .85rem));
-}
-#top .menu a:link, #top .menu a:visited {
-    display: inline-block;
     color: var(--blanco);
+    border-right: 3px solid var(--dorado);
+    z-index: 2;
+}
+/* Marca: placa blanca con el logo oficial */
+.lateral a.marca:link, .lateral a.marca:visited {
+    display: flex; flex-direction: column; align-items: center; gap: .5rem;
+    background: var(--blanco); padding: 1.1rem 1rem .9rem;
+    color: var(--gris-900); font-weight: normal; text-decoration: none; text-align: center;
+}
+.logo { display: block; height: 62px; width: auto; border: 0; border-radius: 0; }
+.marca-texto { display: flex; flex-direction: column; line-height: 1.25; }
+.marca-texto strong { font-size: 1rem; font-weight: 700; letter-spacing: .08em; color: var(--vino); }
+.marca-texto small { color: var(--gris-500); font-size: .72rem; }
+
+/* Menú: lista vertical; la sección actual lleva barra dorada a la izquierda */
+.lateral .menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: 1rem .75rem;
+}
+.lateral .menu a:link, .lateral .menu a:visited {
+    display: block;
+    color: rgba(255, 255, 255, .88);
     font-weight: 600;
     font-size: .93rem;
-    padding: .7rem .85rem .6rem;
-    border-bottom: 3px solid transparent;
+    padding: .6rem .85rem;
+    border-left: 3px solid transparent;
+    border-radius: var(--radio-sm);
     text-decoration: none;
     white-space: nowrap;
 }
-#top .menu a:link:hover, #top .menu a:visited:hover {
+.lateral .menu a:link:hover, .lateral .menu a:visited:hover {
     color: var(--blanco);
-    text-decoration: none;
     background: rgba(255, 255, 255, .08);
-    border-bottom-color: rgba(190, 150, 89, .6);
+    text-decoration: none;
 }
-#top .menu a.activo:link, #top .menu a.activo:visited {
+.lateral .menu a.activo:link, .lateral .menu a.activo:visited {
+    color: var(--blanco);
     background: var(--vino-osc);
-    border-bottom-color: var(--dorado);
+    border-left-color: var(--dorado);
+}
+.lateral .menu a:focus-visible { outline-color: var(--blanco); outline-offset: -3px; }
+
+/* Usuario: al pie de la barra */
+.usuario {
+    display: flex; flex-direction: column; gap: .7rem; margin: 0;
+    padding: .9rem 1rem 1rem; border-top: 1px solid rgba(255, 255, 255, .15);
+}
+.usuario-datos { display: flex; flex-direction: column; line-height: 1.3; }
+.usuario-datos strong { color: var(--blanco); font-size: .9rem; }
+.usuario-datos small { color: rgba(255, 255, 255, .7); font-size: .76rem; }
+.usuario-acciones { display: flex; gap: .4rem; }
+.usuario-acciones .btn, .usuario-acciones a.btn:link, .usuario-acciones a.btn:visited {
+    flex: 1; min-height: 34px; padding: .3rem .5rem; font-size: .8rem;
 }
 
 /* ---------- Botones ---------- */
@@ -198,17 +214,13 @@ h1 + .texto-suave, .titulo-con-acciones + .texto-suave { max-width: 110ch; margi
 .btn:hover, a.btn:link:hover, a.btn:visited:hover { background: var(--gris-100); border-color: var(--gris-400); color: var(--gris-900); text-decoration: none; }
 .btn-primario, a.btn-primario:link, a.btn-primario:visited { background: var(--carmesi); border-color: var(--carmesi); color: var(--blanco); }
 .btn-primario:hover, a.btn-primario:link:hover, a.btn-primario:visited:hover { background: var(--vino); border-color: var(--vino); color: var(--blanco); }
-/* "Cerrar sesión": el encabezado ahora es claro, así que el botón va delineado en vino */
-.btn-claro { background: var(--blanco); color: var(--vino); border-color: var(--vino); }
-.btn-claro:hover { background: var(--carmesi-claro); color: var(--vino); border-color: var(--vino); }
-/* cssLayout.css pone "#top a:link { color: white }"; aquí ganamos la especificidad para los botones claros del encabezado */
-#top a.btn-claro:link, #top a.btn-claro:visited { color: var(--vino); font-weight: 600; text-decoration: none; }
-#top a.btn-claro:hover { color: var(--vino); text-decoration: none; }
+/* "Mi contraseña" y "Cerrar sesión": delineados en blanco sobre la barra lateral vino */
+.btn-claro, a.btn-claro:link, a.btn-claro:visited { background: transparent; color: var(--blanco); border-color: rgba(255, 255, 255, .45); }
+.btn-claro:hover, a.btn-claro:link:hover, a.btn-claro:visited:hover { background: rgba(255, 255, 255, .12); color: var(--blanco); border-color: var(--blanco); }
 .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--dorado);
     outline-offset: 2px;
 }
-#top .menu a:focus-visible { outline-color: var(--blanco); outline-offset: -3px; }
 
 /* ---------- Mensajes ---------- */
 ul.mensajes { list-style: none; padding: 0; margin: 0 0 1.5rem; }
@@ -373,7 +385,8 @@ dl.datos dd .badge { margin: 0 .2rem; }
 
 /* ---------- Login ---------- */
 /* El encabezado se omite en la pantalla de acceso: el logo es protagonista de la tarjeta */
-body:has(section.login) #top { display: none; }
+body:has(section.login) { grid-template-columns: 1fr; }
+body:has(section.login) .lateral { display: none; }
 .center_content:has(section.login) { display: flex; flex-direction: column; justify-content: center; padding-top: 3rem; }
 .center_content:has(section.login) ul.mensajes { width: 100%; max-width: 460px; margin: 0 auto 1rem; box-sizing: border-box; }
 .login {
@@ -452,20 +465,28 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
 }
 @media (max-width: 900px) {
     :root { --gutter: 16px; }
-    .encabezado { padding: .6rem var(--gutter); }
-    .usuario { width: 100%; justify-content: space-between; padding-top: .6rem; border-top: 1px solid var(--gris-200); }
-    .usuario-datos { text-align: left; }
-    #top .menu { flex-wrap: nowrap; overflow-x: auto; padding: 0 .25rem; scrollbar-width: none; }
+    /* La barra lateral pasa arriba: logo + usuario en una fila y el menú en otra con scroll horizontal */
+    body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .lateral { display: grid; grid-template-columns: auto 1fr; border-right: 0; border-bottom: 3px solid var(--dorado); }
+    .lateral a.marca:link, .lateral a.marca:visited { flex-direction: row; padding: .45rem .9rem; }
+    .logo { height: 38px; }
+    .marca-texto small { display: none; }
+    .usuario { flex-direction: row; align-items: center; justify-content: flex-end; padding: .4rem .9rem; border-top: 0; background: var(--blanco); }
+    .usuario-datos strong { color: var(--gris-900); }
+    .usuario-datos small { display: none; }
+    .usuario .btn-claro, .usuario a.btn-claro:link, .usuario a.btn-claro:visited { color: var(--vino); border-color: var(--vino); }
+    .usuario-acciones .btn, .usuario-acciones a.btn:link, .usuario-acciones a.btn:visited { flex: none; }
+    .lateral .menu { grid-column: 1 / -1; grid-row: 2; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: .25rem .5rem; scrollbar-width: none; }
+    .lateral .menu a:link, .lateral .menu a:visited { border-left: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: .5rem .75rem; }
+    .lateral .menu a.activo:link, .lateral .menu a.activo:visited { border-bottom-color: var(--dorado); }
 }
 @media (max-width: 700px) {
     body { font-size: 14px; }
     h1 { font-size: 1.35rem; }
     h2 { margin-top: 1.75rem; }
     .center_content { padding: 1.25rem var(--gutter) 2rem; }
-    .logo { height: 40px; }
-    .marca-texto { padding-left: .75rem; }
-    .marca-texto small { font-size: .74rem; }
-    #top .menu a:link, #top .menu a:visited { padding: .6rem .7rem .5rem; font-size: .88rem; }
+    .marca-texto { display: none; }
+    .usuario-datos { display: none; }
     .formulario, .formulario.rejilla { padding: 1rem 1.1rem; }
     .formulario.filtros > .acciones, .formulario.filtros > .casillas { padding-top: 0; min-height: 0; }
     .formulario.filtros > .campo, .formulario.filtros > .campo:has(.campo-ayuda) { flex-basis: 100%; max-width: none; }
@@ -483,4 +504,77 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
     table.calendario { min-width: 960px; }
     table.calendario th.col-activo { width: 160px; }
     a.tarjeta-modulo:link, a.tarjeta-modulo:visited { padding: 1rem 1.1rem; }
+}
+
+/* ---------- Panel deslizable (Solicitudes → Nueva solicitud) ---------- */
+/* Se abre desde la derecha sobre la cola; el fondo oscuro es un enlace que lo cierra. */
+body:has(.deslizable) #mensajes { display: none; }   /* los mensajes se muestran dentro del panel */
+a.deslizable-fondo:link, a.deslizable-fondo:visited {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(38, 38, 43, .45);
+    animation: aparecer .2s ease-out;
+}
+.deslizable {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 11;
+    width: min(520px, 100vw);
+    background: var(--blanco);
+    border-left: 4px solid var(--carmesi);
+    box-shadow: -8px 0 24px rgba(38, 38, 43, .18);
+    animation: deslizar .25s ease-out;
+}
+.deslizable.sin-animacion, body:has(.sin-animacion) a.deslizable-fondo:link { animation: none; }
+.deslizable-form { display: flex; flex-direction: column; height: 100%; margin: 0; }
+.deslizable-cabecera {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem; border-bottom: 1px solid var(--gris-200);
+}
+.deslizable-cabecera h2 { margin: 0; color: var(--vino); font-size: 1.25rem; }
+a.deslizable-cerrar:link, a.deslizable-cerrar:visited {
+    display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+    border-radius: 50%; color: var(--gris-700); font-size: 1.1rem; text-decoration: none;
+}
+a.deslizable-cerrar:hover { background: var(--gris-100); color: var(--gris-900); text-decoration: none; }
+.deslizable-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem; }
+.deslizable-pie {
+    display: flex; justify-content: flex-end; gap: .6rem;
+    padding: .9rem 1.5rem; border-top: 1px solid var(--gris-200); background: var(--gris-100);
+}
+
+/* Pasos del formulario guiado */
+fieldset.paso { border: 0; margin: 0 0 1.5rem; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
+fieldset.paso legend { display: flex; align-items: center; gap: .6rem; padding: 0; margin-bottom: .55rem; font-weight: 650; font-size: 1rem; color: var(--gris-900); }
+.paso-num {
+    display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+    border-radius: 50%; background: var(--carmesi); color: var(--blanco); font-size: .85rem; font-weight: 700;
+}
+.deslizable select, .deslizable textarea {
+    width: 100%; box-sizing: border-box; min-height: var(--control-alto);
+    border: 1px solid var(--gris-300); border-radius: var(--radio-sm); padding: .5rem .7rem;
+    font: inherit; font-size: .95rem; color: var(--gris-900); background: var(--blanco);
+}
+.deslizable textarea { line-height: 1.45; resize: vertical; }
+.deslizable select:focus, .deslizable textarea:focus { outline: 0; border-color: var(--carmesi); box-shadow: 0 0 0 3px rgba(162, 32, 68, .15); }
+.campo-error { color: var(--rojo); font-size: .85rem; font-weight: 600; }
+
+/* Opciones de radio como botones segmentados */
+table.opciones { align-self: flex-start; border-collapse: separate; border-spacing: .4rem 0; margin: 0 -.4rem; }
+table.opciones td { padding: 0; }
+table.opciones label {
+    display: inline-block; padding: .5rem 1.1rem; border: 1px solid var(--gris-300); border-radius: var(--radio-sm);
+    font-weight: 600; font-size: .92rem; cursor: pointer; background: var(--blanco); color: var(--gris-700);
+}
+table.opciones input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+table.opciones label:hover { border-color: var(--gris-400); background: var(--gris-100); }
+table.opciones input[type="radio"]:checked + label { background: var(--carmesi-claro); border-color: var(--carmesi); color: var(--vino); }
+table.opciones input[type="radio"]:focus-visible + label { outline: 3px solid var(--dorado); outline-offset: 2px; }
+
+.deslizable .excepcion {
+    display: flex; flex-direction: column; gap: .6rem; margin-top: .4rem;
+    padding: .8rem 1rem; border: 1px dashed var(--carmesi); border-radius: var(--radio); background: var(--carmesi-claro);
+}
+
+@keyframes deslizar { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .deslizable, a.deslizable-fondo:link, a.deslizable-fondo:visited { animation: none; }
 }

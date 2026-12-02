@@ -58,6 +58,7 @@ public class SolicitudBean implements Serializable {
     private Map<String, Integer> posiciones;
 
     // Nueva
+    private boolean nueva;          // true: el panel "Nueva solicitud" está abierto (?nueva=true)
     private Long activoId;
     private TipoSolicitud tipo = TipoSolicitud.CORRECTIVO;
     private Prioridad prioridad = Prioridad.MEDIA;
@@ -140,7 +141,7 @@ public class SolicitudBean implements Serializable {
             Integer pos = solicitudService.posicionesEnFila().get(s.getFolio());
             FacesUtil.info("Solicitud " + s.getFolio() + " registrada. Posición en la fila: " + pos + ".");
             FacesUtil.conservarMensajes();
-            return "/vistas/solicitudes/detalle?faces-redirect=true&id=" + s.getId();
+            return "/vistas/solicitudes/lista?faces-redirect=true";   // cierra el panel y muestra la cola
         } catch (RuntimeException e) {
             FacesUtil.error(e);
             return null;
@@ -275,6 +276,8 @@ public class SolicitudBean implements Serializable {
     public void setFiltroDepartamento(Long filtroDepartamento) { this.filtroDepartamento = filtroDepartamento; }
     public boolean isSoloAbiertas() { return soloAbiertas; }
     public void setSoloAbiertas(boolean soloAbiertas) { this.soloAbiertas = soloAbiertas; }
+    public boolean isNueva() { return nueva; }
+    public void setNueva(boolean nueva) { this.nueva = nueva; }
     public Long getActivoId() { return activoId; }
     public void setActivoId(Long activoId) { this.activoId = activoId; }
     public TipoSolicitud getTipo() { return tipo; }

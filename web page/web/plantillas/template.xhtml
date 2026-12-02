@@ -2,8 +2,12 @@
 <!DOCTYPE html>
 <!--
   Plantilla Facelets de SIGMA-SGM. Basada en template-css-1 de NetBeans (se conservan las regiones
-  "top" y "content" y los estilos default.css / cssLayout.css); se agregan encabezado, menú por rol,
-  mensajes y pie mediante fragmentos de /componentes.
+  "top" y "content" y los estilos default.css / cssLayout.css).
+
+  Distribución:  [ barra lateral | área principal ]
+    - Barra lateral (aside.lateral): logo, menú por rol y datos del usuario. Ocupa el alto de la ventana.
+    - Área principal (div.principal): mensajes, contenido de la vista y pie. Es la única zona con scroll,
+      así la ventana del navegador no se desplaza.
 -->
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
@@ -25,21 +29,24 @@
 
     <h:body>
 
-        <div id="top" class="top">
+        <aside id="lateral" class="lateral">
             <ui:insert name="top">
                 <ui:include src="/componentes/encabezado.xhtml"/>
                 <ui:include src="/componentes/menu.xhtml"/>
+                <ui:include src="/componentes/usuario.xhtml"/>
             </ui:insert>
-        </div>
+        </aside>
 
-        <div id="content" class="center_content">
-            <ui:include src="/componentes/mensajes.xhtml"/>
-            <ui:insert name="content">Contenido</ui:insert>
-        </div>
+        <div class="principal">
+            <main id="content" class="center_content">
+                <ui:include src="/componentes/mensajes.xhtml"/>
+                <ui:insert name="content">Contenido</ui:insert>
+            </main>
 
-        <div id="bottom" class="pie">
-            SIGMA-SGM · Servicio Geológico Mexicano · Centro Experimental Oaxaca ·
-            <h:link outcome="/vistas/contacto" value="Contacto"/>
+            <footer id="bottom" class="pie">
+                SIGMA-SGM · Servicio Geológico Mexicano · Centro Experimental Oaxaca ·
+                <h:link outcome="/vistas/contacto" value="Contacto"/>
+            </footer>
         </div>
 
     </h:body>

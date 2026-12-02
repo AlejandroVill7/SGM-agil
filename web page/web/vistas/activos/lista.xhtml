@@ -58,8 +58,9 @@
                 <h:link outcome="/vistas/activos/form" value="Editar" rendered="#{activoBean.isPuedeEditar(a)}">
                     <f:param name="id" value="#{a.id}"/>
                 </h:link>
-                <h:link outcome="/vistas/solicitudes/nueva" value="Solicitar" styleClass="enlace-sec"
+                <h:link outcome="/vistas/solicitudes/lista" value="Solicitar" styleClass="enlace-sec"
                         rendered="#{sesionBean.puedeCrearSolicitud}">
+                    <f:param name="nueva" value="true"/>
                     <f:param name="activoId" value="#{a.id}"/>
                 </h:link>
             </h:column>

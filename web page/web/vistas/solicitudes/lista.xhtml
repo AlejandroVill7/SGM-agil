@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sección Solicitudes: la cola y el alta de una nueva solicitud en una sola página.
+    - La cola (filtros y tabla) siempre está a la vista.
+    - "+ Nueva solicitud" abre un panel deslizable a la derecha (parámetro ?nueva=true).
+      Cerrar o Cancelar vuelven a la cola sin el parámetro. Al registrar, el panel se cierra
+      y la nueva solicitud aparece en la cola con su folio.
+    - ?activoId=N (desde Activos → "Solicitar") abre el panel con el activo ya elegido.
+-->
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
       xmlns:h="jakarta.faces.html"
@@ -6,12 +14,22 @@
       xmlns:p="jakarta.faces.passthrough"
       xmlns:sgm="jakarta.faces.composite/componentes"
       template="/plantillas/template.xhtml">
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="nueva" value="#{solicitudBean.nueva}"/>
+            <f:viewParam name="activoId" value="#{solicitudBean.activoId}"/>
+        </f:metadata>
+    </ui:define>
     <ui:define name="titulo">Solicitudes</ui:define>
     <ui:define name="content">
+
+        <!-- ===================== Cola de solicitudes ===================== -->
         <div class="titulo-con-acciones">
-            <h1>Cola de solicitudes de mantenimiento</h1>
-            <h:link outcome="/vistas/solicitudes/nueva" value="+ Nueva solicitud" styleClass="btn btn-primario"
-                    rendered="#{sesionBean.puedeCrearSolicitud}"/>
+            <h1>Solicitudes de mantenimiento</h1>
+            <h:link outcome="/vistas/solicitudes/lista" value="+ Nueva solicitud" styleClass="btn btn-primario"
+                    rendered="#{sesionBean.puedeCrearSolicitud}">
+                <f:param name="nueva" value="true"/>
+            </h:link>
         </div>
         <p class="texto-suave">La fila se ordena por prioridad (Alta, Media, Baja) y después por folio.
             Solicitudes abiertas en la fila: <strong>#{solicitudBean.totalEnFila}</strong>.</p>
@@ -69,5 +87,98 @@
         </div>
         <h:outputText value="No hay solicitudes con esos filtros." styleClass="vacio"
                       rendered="#{empty solicitudBean.resultados}"/>
+
+        <!-- ===================== Panel deslizable: nueva solicitud ===================== -->
+        <ui:fragment rendered="#{solicitudBean.nueva and sesionBean.puedeCrearSolicitud}">
+            <!-- Fondo oscuro: un clic fuera del panel lo cierra -->
+            <h:link outcome="/vistas/solicitudes/lista" styleClass="deslizable-fondo" title="Cerrar" p:aria-label="Cerrar"/>
+
+            <aside class="deslizable #{empty facesContext.messageList ? '' : 'sin-animacion'}"
+                   role="dialog" aria-modal="true" aria-labelledby="tituloNueva">
+                <h:form id="frmNueva" styleClass="deslizable-form">
+
+                    <header class="deslizable-cabecera">
+                        <h2 id="tituloNueva">Nueva solicitud</h2>
+                        <h:link outcome="/vistas/solicitudes/lista" value="✕" styleClass="deslizable-cerrar"
+                                title="Cerrar" p:aria-label="Cerrar"/>
+                    </header>
+
+                    <div class="deslizable-cuerpo">
+                        <p class="texto-suave">Responde las preguntas. Al registrar se asigna el folio
+                            (SM-AAAA-NNNN) y la solicitud entra a la fila.</p>
+                        <h:messages globalOnly="true" styleClass="mensajes" infoClass="msg msg-info"
+                                    warnClass="msg msg-advertencia" errorClass="msg msg-error"/>
+
+                        <!-- Paso 1 -->
+                        <fieldset class="paso">
+                            <legend><span class="paso-num">1</span> ¿Qué equipo necesita atención?</legend>
+                            <h:selectOneMenu id="activo" value="#{solicitudBean.activoId}" required="true"
+                                             requiredMessage="Elige el equipo." p:aria-label="Activo">
+                                <f:selectItem itemLabel="Elige un activo…" noSelectionOption="true"/>
+                                <f:selectItems value="#{solicitudBean.activosSeleccionables}"/>
+                            </h:selectOneMenu>
+                            <h:message for="activo" styleClass="campo-error"/>
+                            <small class="campo-ayuda">Si no aparece, primero dalo de alta en Activos.</small>
+                        </fieldset>
+
+                        <!-- Paso 2 -->
+                        <fieldset class="paso">
+                            <legend><span class="paso-num">2</span> ¿Qué necesita?</legend>
+                            <h:selectOneRadio id="tipo" value="#{solicitudBean.tipo}" required="true"
+                                              layout="lineDirection" styleClass="opciones">
+                                <f:selectItems value="#{solicitudBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                            </h:selectOneRadio>
+                            <small class="campo-ayuda"><strong>Correctivo:</strong> algo falló o se descompuso.
+                                <strong>Preventivo:</strong> revisión o servicio para evitar fallas.</small>
+                            <h:inputTextarea id="descripcion" value="#{solicitudBean.descripcion}" required="true" rows="4"
+                                             requiredMessage="Describe la falla o el servicio."
+                                             p:placeholder="Ej.: el cromatógrafo no enciende desde el lunes; hace un ruido al arrancar."
+                                             p:aria-label="Descripción de la falla o servicio"/>
+                            <h:message for="descripcion" styleClass="campo-error"/>
+                        </fieldset>
+
+                        <!-- Paso 3 -->
+                        <fieldset class="paso">
+                            <legend><span class="paso-num">3</span> ¿Qué tan urgente es?</legend>
+                            <h:selectOneRadio id="prioridad" value="#{solicitudBean.prioridad}" required="true"
+                                              layout="lineDirection" styleClass="opciones">
+                                <f:selectItems value="#{solicitudBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
+                            </h:selectOneRadio>
+                            <small class="campo-ayuda"><strong>Alta:</strong> detiene el trabajo del laboratorio.
+                                <strong>Media:</strong> afecta, pero se puede seguir. <strong>Baja:</strong> puede esperar.
+                                Después de registrada, solo Gerencia puede cambiarla.</small>
+                        </fieldset>
+
+                        <!-- Paso 4 -->
+                        <fieldset class="paso">
+                            <legend><span class="paso-num">4</span> ¿Quién lo atiende?</legend>
+                            <h:selectOneRadio id="ejecutor" value="#{solicitudBean.ejecutor}" required="true"
+                                              layout="lineDirection" styleClass="opciones">
+                                <f:selectItems value="#{solicitudBean.ejecutores}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                            </h:selectOneRadio>
+                            <small class="campo-ayuda"><strong>Interno:</strong> personal del Centro.
+                                <strong>Externo:</strong> proveedor. Si el equipo tiene garantía o póliza vigente
+                                (lo indica la lista del paso 1), debe ser Externo.</small>
+
+                            <ui:fragment rendered="#{sesionBean.puedeGestionarSolicitudes}">
+                                <div class="excepcion">
+                                    <label class="casilla"><h:selectBooleanCheckbox id="excepcion" value="#{solicitudBean.excepcion}"/>
+                                        Autorizo atenderlo con personal interno aunque tenga garantía o póliza</label>
+                                    <h:inputTextarea id="motivo" value="#{solicitudBean.motivoExcepcion}" rows="2"
+                                                     p:placeholder="Motivo de la excepción (solo si la autorizas)"
+                                                     p:aria-label="Motivo de la excepción"/>
+                                </div>
+                            </ui:fragment>
+                        </fieldset>
+                    </div>
+
+                    <footer class="deslizable-pie">
+                        <h:link outcome="/vistas/solicitudes/lista" value="Cancelar" styleClass="btn"/>
+                        <h:commandButton id="btnRegistrar" value="Registrar solicitud" action="#{solicitudBean.registrar}"
+                                         styleClass="btn btn-primario"/>
+                    </footer>
+                </h:form>
+            </aside>
+        </ui:fragment>
     </ui:define>
 </ui:composition>

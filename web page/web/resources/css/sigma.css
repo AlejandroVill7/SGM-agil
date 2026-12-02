@@ -201,6 +201,9 @@ h1 + .texto-suave, .titulo-con-acciones + .texto-suave { max-width: 110ch; margi
 /* "Cerrar sesión": el encabezado ahora es claro, así que el botón va delineado en vino */
 .btn-claro { background: var(--blanco); color: var(--vino); border-color: var(--vino); }
 .btn-claro:hover { background: var(--carmesi-claro); color: var(--vino); border-color: var(--vino); }
+/* cssLayout.css pone "#top a:link { color: white }"; aquí ganamos la especificidad para los botones claros del encabezado */
+#top a.btn-claro:link, #top a.btn-claro:visited { color: var(--vino); font-weight: 600; text-decoration: none; }
+#top a.btn-claro:hover { color: var(--vino); text-decoration: none; }
 .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
     outline: 3px solid var(--dorado);
     outline-offset: 2px;

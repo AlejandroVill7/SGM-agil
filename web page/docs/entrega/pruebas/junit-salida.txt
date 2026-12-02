@@ -14,6 +14,11 @@ compile-test:
 test:
      [java] ╷
      [java] ├─ JUnit Jupiter ✔
+     [java] │  ├─ Alta de usuarios ✔
+     [java] │  │  ├─ Contraseña de 8 o más caracteres que coincide con la confirmación ✔
+     [java] │  │  ├─ Acepta correos con forma usuario@dominio ✔
+     [java] │  │  ├─ Rechaza contraseña corta o distinta de la confirmación ✔
+     [java] │  │  └─ Rechaza correos vacíos o mal formados ✔
      [java] │  ├─ Garantía / póliza ✔
      [java] │  │  ├─ Con garantía, EXTERNO siempre se acepta ✔
      [java] │  │  ├─ Con garantía o póliza, INTERNO sin excepción se rechaza ✔
@@ -37,12 +42,18 @@ test:
      [java] │  │  │  ├─ EN_PROCESO → CANCELADO es válida ✔
      [java] │  │  │  ├─ ESPERA_PROVEEDOR → EN_PROCESO es válida ✔
      [java] │  │  │  └─ ESPERA_PROVEEDOR → CANCELADO es válida ✔
+     [java] │  │  ├─ Se libera aunque le hayan quitado la marca de calidad mientras estaba bloqueado ✔
      [java] │  │  ├─ Activo que impacta calidad: EN_PROCESO bloquea, CONCLUIDO/CANCELADO libera ✔
      [java] │  │  ├─ Solo Gerencia cambia prioridad, con motivo y a un valor distinto ✔
+     [java] │  │  ├─ No se libera el activo si otra solicitud suya sigue en curso ✔
      [java] │  │  ├─ Activo que no impacta calidad no cambia de estado ✔
      [java] │  │  └─ Concluir exige trabajo realizado ✔
+     [java] │  ├─ Estado del activo en el formulario ✔
+     [java] │  │  ├─ El bloqueo por calidad no se pone ni se quita a mano ✔
+     [java] │  │  └─ Se puede cambiar entre Operativo, En reparación y Fuera de servicio ✔
      [java] │  ├─ Restricción de páginas por rol ✔
      [java] │  │  ├─ Calidad no registra solicitudes ni edita activos; todos consultan el calendario ✔
+     [java] │  │  ├─ Usuarios solo para Gerencia ✔
      [java] │  │  ├─ Bitácora solo para Gerencia y Calidad ✔
      [java] │  │  └─ Login, error y recursos son públicos ✔
      [java] │  ├─ Fila visible de mantenimiento ✔
@@ -69,20 +80,20 @@ test:
      [java] ├─ JUnit Vintage ✔
      [java] └─ JUnit Platform Suite ✔
      [java] 
-     [java] Test run finished after 999 ms
-     [java] [        12 containers found      ]
+     [java] Test run finished after 1025 ms
+     [java] [        14 containers found      ]
      [java] [         0 containers skipped    ]
-     [java] [        12 containers started    ]
+     [java] [        14 containers started    ]
      [java] [         0 containers aborted    ]
-     [java] [        12 containers successful ]
+     [java] [        14 containers successful ]
      [java] [         0 containers failed     ]
-     [java] [        43 tests found           ]
+     [java] [        52 tests found           ]
      [java] [         0 tests skipped         ]
-     [java] [        43 tests started         ]
+     [java] [        52 tests started         ]
      [java] [         0 tests aborted         ]
-     [java] [        43 tests successful      ]
+     [java] [        52 tests successful      ]
      [java] [         0 tests failed          ]
      [java] 
 
 BUILD SUCCESSFUL
-Total time: 1 second
+Total time: 2 seconds

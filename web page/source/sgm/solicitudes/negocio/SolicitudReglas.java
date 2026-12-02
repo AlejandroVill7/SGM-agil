@@ -56,18 +56,17 @@ public final class SolicitudReglas {
 
     /**
      * Estado del activo después de que su solicitud cambie a {@code nuevoEstadoSolicitud}.
-     * Si impacta calidad: EN_PROCESO lo bloquea y CONCLUIDO/CANCELADO lo libera.
+     * Si impacta calidad, EN_PROCESO lo bloquea. CONCLUIDO/CANCELADO libera un activo bloqueado
+     * (aunque mientras tanto le hayan quitado la marca de calidad), salvo que otra solicitud del
+     * mismo activo siga en curso (en proceso o en espera de proveedor).
      */
     public static EstadoActivo estadoActivoTras(EstadoSolicitud nuevoEstadoSolicitud, boolean impactaCalidad,
-            EstadoActivo estadoActual) {
-        if (!impactaCalidad) {
-            return estadoActual;
-        }
+            EstadoActivo estadoActual, boolean otraSolicitudEnCurso) {
         if (nuevoEstadoSolicitud == EstadoSolicitud.EN_PROCESO) {
-            return EstadoActivo.BLOQUEADO;
+            return impactaCalidad ? EstadoActivo.BLOQUEADO : estadoActual;
         }
         if ((nuevoEstadoSolicitud == EstadoSolicitud.CONCLUIDO || nuevoEstadoSolicitud == EstadoSolicitud.CANCELADO)
-                && estadoActual == EstadoActivo.BLOQUEADO) {
+                && estadoActual == EstadoActivo.BLOQUEADO && !otraSolicitudEnCurso) {
             return EstadoActivo.OPERATIVO;
         }
         return estadoActual;

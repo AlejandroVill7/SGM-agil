@@ -118,7 +118,15 @@ public class ActivoBean implements Serializable {
 
     public List<Departamento> getDepartamentos() { return departamentoService.listar(); }
     public TipoActivo[] getTipos() { return TipoActivo.values(); }
-    public EstadoActivo[] getEstados() { return EstadoActivo.values(); }
+    /** Estados que se pueden elegir a mano: todos menos el bloqueo por calidad, que lo maneja el sistema. */
+    public List<EstadoActivo> getEstados() {
+        return List.of(EstadoActivo.OPERATIVO, EstadoActivo.EN_REPARACION, EstadoActivo.FUERA_SERVICIO);
+    }
+
+    /** true si el activo del formulario está bloqueado por calidad (el combo de estado se deshabilita). */
+    public boolean isBloqueado() {
+        return activo != null && activo.getEstado() == EstadoActivo.BLOQUEADO;
+    }
 
     public String getTexto() { return texto; }
     public void setTexto(String texto) { this.texto = texto; }

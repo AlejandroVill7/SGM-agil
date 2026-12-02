@@ -54,22 +54,38 @@ class SolicitudReglasTest {
     @DisplayName("Activo que impacta calidad: EN_PROCESO bloquea, CONCLUIDO/CANCELADO libera")
     void bloqueoCalidad() {
         assertEquals(EstadoActivo.BLOQUEADO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.EN_PROCESO, true, EstadoActivo.OPERATIVO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.EN_PROCESO, true, EstadoActivo.OPERATIVO, false));
         assertEquals(EstadoActivo.OPERATIVO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, true, EstadoActivo.BLOQUEADO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, true, EstadoActivo.BLOQUEADO, false));
         assertEquals(EstadoActivo.OPERATIVO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CANCELADO, true, EstadoActivo.BLOQUEADO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CANCELADO, true, EstadoActivo.BLOQUEADO, false));
         assertEquals(EstadoActivo.BLOQUEADO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.ESPERA_PROVEEDOR, true, EstadoActivo.BLOQUEADO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.ESPERA_PROVEEDOR, true, EstadoActivo.BLOQUEADO, false));
+    }
+
+    @Test
+    @DisplayName("No se libera el activo si otra solicitud suya sigue en curso")
+    void otraSolicitudEnCurso() {
+        assertEquals(EstadoActivo.BLOQUEADO,
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, true, EstadoActivo.BLOQUEADO, true));
+        assertEquals(EstadoActivo.BLOQUEADO,
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CANCELADO, true, EstadoActivo.BLOQUEADO, true));
     }
 
     @Test
     @DisplayName("Activo que no impacta calidad no cambia de estado")
     void sinImpactoCalidad() {
         assertEquals(EstadoActivo.OPERATIVO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.EN_PROCESO, false, EstadoActivo.OPERATIVO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.EN_PROCESO, false, EstadoActivo.OPERATIVO, false));
         assertEquals(EstadoActivo.FUERA_SERVICIO,
-                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, true, EstadoActivo.FUERA_SERVICIO));
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, true, EstadoActivo.FUERA_SERVICIO, false));
+    }
+
+    @Test
+    @DisplayName("Se libera aunque le hayan quitado la marca de calidad mientras estaba bloqueado")
+    void liberaSinMarcaDeCalidad() {
+        assertEquals(EstadoActivo.OPERATIVO,
+                SolicitudReglas.estadoActivoTras(EstadoSolicitud.CONCLUIDO, false, EstadoActivo.BLOQUEADO, false));
     }
 
     @Test

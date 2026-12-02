@@ -9,6 +9,7 @@
             <h:link outcome="/vistas/solicitudes/nueva" value="Nueva solicitud" styleClass="#{view.viewId eq '/vistas/solicitudes/nueva.xhtml' ? 'activo' : ''}" rendered="#{sesionBean.puedeCrearSolicitud}"/>
             <h:link outcome="/vistas/calendario/calendario" value="Calendario anual" styleClass="#{view.viewId.startsWith('/vistas/calendario/') ? 'activo' : ''}"/>
             <h:link outcome="/vistas/departamentos/lista" value="Departamentos" styleClass="#{view.viewId.startsWith('/vistas/departamentos/') ? 'activo' : ''}"/>
+            <h:link outcome="/vistas/usuarios/lista" value="Usuarios" styleClass="#{view.viewId.startsWith('/vistas/usuarios/') ? 'activo' : ''}" rendered="#{sesionBean.puedeAdministrarUsuarios}"/>
             <h:link outcome="/vistas/auditoria/bitacora" value="Bitácora" styleClass="#{view.viewId.startsWith('/vistas/auditoria/') ? 'activo' : ''}" rendered="#{sesionBean.puedeVerBitacora}"/>
             <h:link outcome="/vistas/contacto" value="Contacto" styleClass="#{view.viewId eq '/vistas/contacto.xhtml' ? 'activo' : ''}"/>
         </nav>

@@ -220,19 +220,32 @@ public class SolicitudBean implements Serializable {
         }
     }
 
+    /** Estados a los que el usuario puede llevar la solicitud (el solicitante solo puede cancelarla). */
     public List<EstadoSolicitud> getSiguientesEstados() {
-        return solicitud == null ? List.of() : new ArrayList<>(SolicitudReglas.siguientes(solicitud.getEstado()));
+        if (solicitud == null) {
+            return List.of();
+        }
+        if (!sesion.isPuedeGestionarSolicitudes() && !isTecnicoAsignado()) {
+            return List.of(EstadoSolicitud.CANCELADO);
+        }
+        return new ArrayList<>(SolicitudReglas.siguientes(solicitud.getEstado()));
     }
 
     public boolean isPuedeCambiarEstado() {
         if (solicitud == null || !solicitud.isAbierta()) {
             return false;
         }
-        return sesion.isPuedeGestionarSolicitudes()
-                || (sesion.isTecnico() && solicitud.getTecnico() != null
-                    && solicitud.getTecnico().getId().equals(sesion.getUsuarioId()))
-                || (solicitud.getEstado() == EstadoSolicitud.PENDIENTE
-                    && solicitud.getSolicitante().getId().equals(sesion.getUsuarioId()));
+        return sesion.isPuedeGestionarSolicitudes() || isTecnicoAsignado() || isSolicitantePuedeCancelar();
+    }
+
+    private boolean isTecnicoAsignado() {
+        return sesion.isTecnico() && solicitud.getTecnico() != null
+                && solicitud.getTecnico().getId().equals(sesion.getUsuarioId());
+    }
+
+    private boolean isSolicitantePuedeCancelar() {
+        return solicitud.getEstado() == EstadoSolicitud.PENDIENTE
+                && solicitud.getSolicitante().getId().equals(sesion.getUsuarioId());
     }
 
     public boolean isPuedeGestionar() {

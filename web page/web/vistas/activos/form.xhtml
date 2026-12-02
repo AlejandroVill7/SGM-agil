@@ -58,8 +58,10 @@
                              p:type="number" p:min="1950" p:max="2100"
                              converterMessage="El año de adquisición debe ser un número."/>
             </sgm:campoFormulario>
-            <sgm:campoFormulario etiqueta="Estado">
-                <h:selectOneMenu id="estado" value="#{activoBean.activo.estado}">
+            <sgm:campoFormulario etiqueta="Estado"
+                                 ayuda="#{activoBean.bloqueado ? 'Bloqueado por calidad: se libera al concluir o cancelar su solicitud.' : ''}">
+                <h:outputText value="#{activoBean.activo.estado.etiqueta}" rendered="#{activoBean.bloqueado}"/>
+                <h:selectOneMenu id="estado" value="#{activoBean.activo.estado}" rendered="#{not activoBean.bloqueado}">
                     <f:selectItems value="#{activoBean.estados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>

@@ -14,6 +14,7 @@
                 <strong>#{sesionBean.nombre}</strong>
                 <small>#{sesionBean.rolEtiqueta} · #{sesionBean.departamentoNombre}</small>
             </span>
+            <h:link outcome="/vistas/cuenta/contrasena" value="Mi contraseña" styleClass="btn btn-claro"/>
             <h:commandButton id="btnSalir" value="Cerrar sesión" action="#{sesionBean.cerrarSesion}"
                              styleClass="btn btn-claro" immediate="true"/>
         </h:form>

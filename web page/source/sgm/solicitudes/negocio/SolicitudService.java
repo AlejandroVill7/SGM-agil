@@ -155,7 +155,8 @@ public class SolicitudService {
 
         Activo activo = s.getActivo();
         EstadoActivo antes = activo.getEstado();
-        EstadoActivo despues = SolicitudReglas.estadoActivoTras(nuevo, activo.isImpactaCalidad(), antes);
+        boolean otraEnCurso = solicitudFacade.hayOtraEnCurso(activo.getId(), s.getId());
+        EstadoActivo despues = SolicitudReglas.estadoActivoTras(nuevo, activo.isImpactaCalidad(), antes, otraEnCurso);
         if (despues != antes) {
             activo.setEstado(despues);
             bitacora.registrar(usuarioId, despues == EstadoActivo.BLOQUEADO ? "BLOQUEO_CALIDAD" : "DESBLOQUEO_CALIDAD",

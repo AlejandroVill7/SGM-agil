@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:h="jakarta.faces.html"
+      xmlns:sgm="jakarta.faces.composite/componentes"
+      template="/plantillas/template.xhtml">
+    <ui:define name="titulo">Mi contraseña</ui:define>
+    <ui:define name="content">
+        <h1>Cambiar mi contraseña</h1>
+        <p class="texto-suave">Escribe tu contraseña actual y la nueva (al menos 8 caracteres).</p>
+        <h:form id="frmMiContrasena" styleClass="formulario rejilla">
+            <sgm:campoFormulario etiqueta="Contraseña actual" obligatorio="true" ancho="completo">
+                <h:inputSecret id="actual" value="#{contrasenaBean.actual}" required="true" maxlength="100"
+                               requiredMessage="Escribe tu contraseña actual."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Contraseña nueva" obligatorio="true">
+                <h:inputSecret id="nueva" value="#{contrasenaBean.nueva}" required="true" maxlength="100"
+                               requiredMessage="Escribe la contraseña nueva."/>
+            </sgm:campoFormulario>
+            <sgm:campoFormulario etiqueta="Confirmar contraseña nueva" obligatorio="true">
+                <h:inputSecret id="confirmacion" value="#{contrasenaBean.confirmacion}" required="true" maxlength="100"
+                               requiredMessage="Confirma la contraseña nueva."/>
+            </sgm:campoFormulario>
+            <div class="acciones completo">
+                <h:commandButton id="btnCambiar" value="Cambiar contraseña" action="#{contrasenaBean.cambiar}" styleClass="btn btn-primario"/>
+                <h:link outcome="/index" value="Cancelar" styleClass="btn"/>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

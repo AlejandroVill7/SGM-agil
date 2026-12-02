@@ -40,6 +40,15 @@ public class SolicitudFacade extends AbstractFacade<SolicitudMantenimiento> {
                 Integer.class).setParameter("a", anio).getSingleResult();
     }
 
+    /** true si el activo tiene otra solicitud (distinta de excluirId) en proceso o en espera de proveedor. */
+    public boolean hayOtraEnCurso(Long activoId, Long excluirId) {
+        return em.createQuery("SELECT COUNT(s) FROM SolicitudMantenimiento s WHERE s.activo.id = :a "
+                + "AND s.id <> :id AND s.estado IN :e", Long.class)
+                .setParameter("a", activoId).setParameter("id", excluirId)
+                .setParameter("e", List.of(EstadoSolicitud.EN_PROCESO, EstadoSolicitud.ESPERA_PROVEEDOR))
+                .getSingleResult() > 0;
+    }
+
     public List<SolicitudMantenimiento> abiertas() {
         return em.createQuery("SELECT s FROM SolicitudMantenimiento s WHERE s.estado IN :e",
                 SolicitudMantenimiento.class).setParameter("e", ABIERTAS).getResultList();

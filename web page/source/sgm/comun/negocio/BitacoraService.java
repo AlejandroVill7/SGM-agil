@@ -14,6 +14,7 @@ public class BitacoraService {
 
     public static final String ENT_SESION = "sesion";
     public static final String ENT_DEPARTAMENTO = "departamentos";
+    public static final String ENT_USUARIO = "usuarios";
     public static final String ENT_ACTIVO = "activos";
     public static final String ENT_PROGRAMA = "programa_anual";
     public static final String ENT_SOLICITUD = "solicitudes_mantenimiento";

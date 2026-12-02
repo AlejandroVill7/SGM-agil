@@ -17,24 +17,30 @@
                     <h:outputText value="#{d.activo ? 'Activo' : 'Inactivo'}" styleClass="badge #{d.activo ? 'estado-OPERATIVO' : 'estado-CANCELADO'}"/>
                 </h:column>
                 <h:column rendered="#{sesionBean.puedeAdministrarCatalogo}"><f:facet name="header">Acciones</f:facet>
-                    <h:commandLink value="#{d.activo ? 'Desactivar' : 'Activar'}" action="#{departamentoBean.cambiarActivo(d)}"/>
+                    <h:commandLink value="Editar" action="#{departamentoBean.seleccionar(d)}"/>
+                    <h:commandLink value="#{d.activo ? 'Desactivar' : 'Activar'}" action="#{departamentoBean.cambiarActivo(d)}"
+                                   styleClass="enlace-sec"/>
                 </h:column>
             </h:dataTable>
         </h:form>
 
         <ui:fragment rendered="#{sesionBean.puedeAdministrarCatalogo}">
-            <h2>Agregar departamento</h2>
+            <h2>#{departamentoBean.editando ? 'Editar departamento' : 'Agregar departamento'}</h2>
             <h:form id="frmNuevoDep" styleClass="formulario filtros">
-                <sgm:campoFormulario etiqueta="Clave" obligatorio="true">
+                <sgm:campoFormulario etiqueta="Clave" obligatorio="true"
+                                     ayuda="#{departamentoBean.editando ? 'La clave no se puede cambiar.' : ''}">
                     <h:inputText id="clave" value="#{departamentoBean.clave}" required="true" maxlength="10"
-                                 requiredMessage="La clave es obligatoria."/>
+                                 disabled="#{departamentoBean.editando}" requiredMessage="La clave es obligatoria."/>
                 </sgm:campoFormulario>
                 <sgm:campoFormulario etiqueta="Nombre" obligatorio="true">
                     <h:inputText id="nombre" value="#{departamentoBean.nombre}" required="true" maxlength="120"
                                  requiredMessage="El nombre es obligatorio."/>
                 </sgm:campoFormulario>
                 <div class="acciones">
-                    <h:commandButton id="btnAgregar" value="Agregar" action="#{departamentoBean.crear}" styleClass="btn btn-primario"/>
+                    <h:commandButton id="btnAgregar" value="#{departamentoBean.editando ? 'Guardar cambios' : 'Agregar'}"
+                                     action="#{departamentoBean.guardar}" styleClass="btn btn-primario"/>
+                    <h:link outcome="/vistas/departamentos/lista" value="Cancelar" styleClass="btn"
+                            rendered="#{departamentoBean.editando}"/>
                 </div>
             </h:form>
         </ui:fragment>

@@ -23,6 +23,9 @@
                                descripcion="Programa compartido de preventivos y calibraciones con carga por mes."/>
             <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista"
                                descripcion="Catálogo de departamentos técnicos y de apoyo."/>
+            <sgm:tarjetaModulo titulo="Usuarios" icono="☺" outcome="/vistas/usuarios/lista"
+                               rendered="#{sesionBean.puedeAdministrarUsuarios}"
+                               descripcion="Alta de usuarios con su rol y departamento."/>
             <sgm:tarjetaModulo titulo="Bitácora" icono="✎" outcome="/vistas/auditoria/bitacora"
                                rendered="#{sesionBean.puedeVerBitacora}"
                                descripcion="Auditoría inmutable de altas y cambios relevantes."/>

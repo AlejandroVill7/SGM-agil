@@ -27,6 +27,14 @@ class AuthFilterTest {
     }
 
     @Test
+    @DisplayName("Usuarios solo para Gerencia")
+    void usuarios() {
+        assertTrue(AuthFilter.permitido("/vistas/usuarios/lista.xhtml", Rol.GERENCIA));
+        assertFalse(AuthFilter.permitido("/vistas/usuarios/lista.xhtml", Rol.ENCARGADO_MANT));
+        assertFalse(AuthFilter.permitido("/vistas/usuarios/lista.xhtml", Rol.TECNICO));
+    }
+
+    @Test
     @DisplayName("Calidad no registra solicitudes ni edita activos; todos consultan el calendario")
     void otras() {
         assertFalse(AuthFilter.permitido("/vistas/solicitudes/nueva.xhtml", Rol.CALIDAD));

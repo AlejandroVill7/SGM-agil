@@ -39,7 +39,7 @@ web/                         Web Pages
   componentes/               fragmentos ui:include: encabezado, menu, mensajes
   resources/componentes/     componentes compuestos: tarjetaModulo, badgeEstado, badgePrioridad, campoFormulario
   resources/css/             default.css y cssLayout.css (originales de la plantilla) + sigma.css
-  resources/img/logo.svg
+  resources/img/              logo-sgm.png (logo oficial SGM), logo-sgm-600.png, favicon-sgm.png
   vistas/activos|solicitudes|calendario|departamentos|auditoria, vistas/contacto.xhtml, vistas/error.xhtml
 db/sigma_sgm.sql             DDL, trigger de bitácora inmutable y datos semilla
 docs/                        documentación de la entrega

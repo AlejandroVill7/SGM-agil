@@ -43,6 +43,7 @@ node "Servidor de base de datos" as DBS {
 }
 
 BR --> AF : "1 petición HTTP\nGET / POST"
+CLI -[hidden]down-> SRV
 AF --> FS : "doFilter\n(sesión y rol)"
 FS --> CT : "2 acción / EL"
 CT --> SVC : "3 @EJB"
@@ -53,7 +54,7 @@ JPA --> JNDI : "jta-data-source"
 JNDI --> DB : JDBC
 FS --> VW : "4 selección de vista\n(outcome)"
 VW ..> CT : "EL #{bean…}"
-VW --> BR : "5 respuesta HTML"
+VW --> BR : "          5 respuesta HTML"
 
 legend bottom
   Capas según §4.5.2 (N-layer): presentación (servidor web/Faces), negocio (servidor de aplicaciones: EJB y reglas)

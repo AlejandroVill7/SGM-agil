@@ -193,7 +193,8 @@
                     </section>
 
 
-                    <section class="ficha">
+                    <!-- Historial: el Técnico no lo ve -->
+                    <h:panelGroup layout="block" styleClass="ficha" rendered="#{solicitudDetalleBean.puedeVerHistorial}">
                         <h2>Historial</h2>
                         <h:dataTable id="tblHistorial" value="#{solicitudDetalleBean.historial}" var="b" styleClass="tabla"
                                      columnClasses="col-nowrap,,col-nowrap," rendered="#{not empty solicitudDetalleBean.historial}">
@@ -204,7 +205,7 @@
                             <h:column><f:facet name="header">Detalle</f:facet>#{b.detalle}</h:column>
                         </h:dataTable>
                         <h:outputText value="Sin movimientos registrados." styleClass="vacio" rendered="#{empty solicitudDetalleBean.historial}"/>
-                    </section>
+                    </h:panelGroup>
                 </div>
 
                 <!-- ===== Columna lateral: acciones del ciclo de vida ===== -->

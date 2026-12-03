@@ -41,4 +41,13 @@ class AuthFilterTest {
         assertTrue(AuthFilter.permitido("/vistas/activos/form.xhtml", Rol.JEFE_DEPTO));
         assertTrue(AuthFilter.permitido("/vistas/calendario/calendario.xhtml", Rol.CALIDAD));
     }
+
+    @Test
+    void departamentosParaTodosMenosElTecnico() {
+        assertFalse(AuthFilter.permitido("/vistas/departamentos/lista.xhtml", Rol.TECNICO));
+        assertTrue(AuthFilter.permitido("/vistas/departamentos/lista.xhtml", Rol.GERENCIA));
+        assertTrue(AuthFilter.permitido("/vistas/departamentos/lista.xhtml", Rol.JEFE_DEPTO));
+        assertTrue(AuthFilter.permitido("/vistas/departamentos/lista.xhtml", Rol.ENCARGADO_MANT));
+        assertTrue(AuthFilter.permitido("/vistas/departamentos/lista.xhtml", Rol.CALIDAD));
+    }
 }

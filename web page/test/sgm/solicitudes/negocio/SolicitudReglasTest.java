@@ -122,4 +122,22 @@ class SolicitudReglasTest {
         assertFalse(SolicitudReglas.puedeEliminar(Rol.TECNICO));
         assertFalse(SolicitudReglas.puedeEliminar(Rol.CALIDAD));
     }
+
+    @Test
+    @DisplayName("El Técnico solo ve las solicitudes que tiene asignadas; los demás roles ven todas")
+    void tecnicoSoloVeLasAsignadas() {
+        assertTrue(SolicitudReglas.puedeVer(Rol.TECNICO, 5L, 5L));
+        assertFalse(SolicitudReglas.puedeVer(Rol.TECNICO, 5L, 7L), "asignada a otro técnico");
+        assertFalse(SolicitudReglas.puedeVer(Rol.TECNICO, 5L, null), "sin técnico asignado");
+        assertTrue(SolicitudReglas.puedeVer(Rol.ENCARGADO_MANT, 3L, null));
+        assertTrue(SolicitudReglas.puedeVer(Rol.CALIDAD, 4L, 7L));
+    }
+
+    @Test
+    @DisplayName("El Técnico no ve el historial de la solicitud")
+    void tecnicoNoVeHistorial() {
+        assertFalse(SolicitudReglas.puedeVerHistorial(Rol.TECNICO));
+        assertTrue(SolicitudReglas.puedeVerHistorial(Rol.GERENCIA));
+        assertTrue(SolicitudReglas.puedeVerHistorial(Rol.CALIDAD));
+    }
 }

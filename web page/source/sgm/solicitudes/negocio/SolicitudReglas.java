@@ -72,6 +72,22 @@ public final class SolicitudReglas {
         return estadoActual;
     }
 
+    /**
+     * El Técnico solo ve (en la lista, el detalle, el PDF y las fotos) las solicitudes que tiene asignadas;
+     * los demás roles ven todas.
+     */
+    public static boolean puedeVer(Rol rol, Long usuarioId, Long tecnicoAsignadoId) {
+        if (rol != Rol.TECNICO) {
+            return true;
+        }
+        return tecnicoAsignadoId != null && tecnicoAsignadoId.equals(usuarioId);
+    }
+
+    /** El historial (bitácora) de una solicitud no se le muestra al Técnico. */
+    public static boolean puedeVerHistorial(Rol rol) {
+        return rol != Rol.TECNICO;
+    }
+
     /** Gerencia y el Encargado de mantenimiento gestionan solicitudes (asignan, cambian ejecutor, eliminan). */
     public static boolean esGestor(Rol rol) {
         return rol == Rol.GERENCIA || rol == Rol.ENCARGADO_MANT;

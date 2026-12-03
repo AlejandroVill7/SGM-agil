@@ -29,6 +29,7 @@ import sgm.comun.negocio.DepartamentoService;
 import sgm.comun.util.FacesUtil;
 import sgm.seguridad.controlador.SesionBean;
 import sgm.solicitudes.modelo.SolicitudMantenimiento;
+import sgm.solicitudes.negocio.SolicitudReglas;
 
 /** Cuadrícula anual del programa de mantenimiento/calibración, carga por mes y formularios. */
 @Named
@@ -90,6 +91,9 @@ public class CalendarioBean implements Serializable {
         try {
             Map<Long, FilaCalendario> porActivo = new LinkedHashMap<>();
             for (ProgramaAnual p : programaService.listar(anio, departamentoId, tipoFiltro)) {
+                if (!visible(p)) {
+                    continue;                     // el Técnico solo ve los trabajos que tiene asignados
+                }
                 porActivo.computeIfAbsent(p.getActivo().getId(), k -> new FilaCalendario(p.getActivo())).agregar(p);
             }
             filas = new ArrayList<>(porActivo.values());
@@ -163,6 +167,19 @@ public class CalendarioBean implements Serializable {
             FacesUtil.error(e);
             return null;
         }
+    }
+
+    /**
+     * El Técnico solo ve las marcas cuya solicitud tiene asignada (misma regla que en Solicitudes);
+     * los demás roles ven todas.
+     */
+    private boolean visible(ProgramaAnual p) {
+        if (!sesion.isTecnico()) {
+            return true;
+        }
+        SolicitudMantenimiento s = p.getSolicitud();
+        Long tecnicoId = s == null || s.getTecnico() == null ? null : s.getTecnico().getId();
+        return SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoId);
     }
 
     /** La marca es un enlace si ya tiene solicitud (cualquiera la consulta) o si el usuario puede crearla. */

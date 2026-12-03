@@ -70,7 +70,7 @@ public final class SolicitudPdf {
 
     /**
      * @param s          solicitud con su activo, departamento y usuarios cargados
-     * @param historial  movimientos de la bitácora de esta solicitud (puede ser vacía)
+     * @param historial  movimientos de la bitácora de esta solicitud (puede ser vacía; null = sin la sección, para el Técnico)
      * @param evidencias evidencias de la solicitud (puede ser vacía)
      * @param logo       bytes del PNG del logo, o null para omitirlo
      * @param emision    fecha y hora de emisión del documento
@@ -78,7 +78,7 @@ public final class SolicitudPdf {
     public SolicitudPdf(SolicitudMantenimiento s, List<Bitacora> historial, List<EvidenciaMantenimiento> evidencias,
             byte[] logo, LocalDateTime emision) {
         this.s = s;
-        this.historial = historial == null ? List.of() : historial;
+        this.historial = historial;   // null = sin la sección de historial (así lo ve el Técnico)
         this.evidencias = evidencias == null ? List.of() : evidencias;
         this.logo = logo;
         this.emision = emision == null ? LocalDateTime.now() : emision;
@@ -117,8 +117,10 @@ public final class SolicitudPdf {
             doc.add(datosSolicitud());
             doc.add(seccion("Datos del activo"));
             doc.add(datosActivo());
-            doc.add(seccion("Historial de cambios"));
-            doc.add(tablaHistorial());
+            if (historial != null) {
+                doc.add(seccion("Historial de cambios"));
+                doc.add(tablaHistorial());
+            }
             doc.add(seccion("Evidencias"));
             doc.add(tablaEvidencias());
             doc.add(firmas());

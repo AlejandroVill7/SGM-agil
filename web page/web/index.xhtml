@@ -18,7 +18,7 @@
                                descripcion="Cola de mantenimiento con posición en fila, estados y prioridad; desde aquí se registra una nueva solicitud."/>
             <sgm:tarjetaModulo titulo="Calendario anual" icono="▦" outcome="/vistas/calendario/calendario"
                                descripcion="Programa compartido de preventivos y calibraciones con carga por mes."/>
-            <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista"
+            <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista" rendered="#{not sesionBean.tecnico}"
                                descripcion="Catálogo de departamentos técnicos y de apoyo."/>
             <sgm:tarjetaModulo titulo="Usuarios" icono="☺" outcome="/vistas/usuarios/lista"
                                rendered="#{sesionBean.puedeAdministrarUsuarios}"
@@ -39,7 +39,7 @@
         </div>
 
         <h2>Mis solicitudes</h2>
-        <p class="texto-suave">Solicitudes que registraste o que tienes asignadas. Hay #{indiceBean.totalEnFila}
+        <p class="texto-suave">#{sesionBean.tecnico ? 'Solicitudes que tienes asignadas.' : 'Solicitudes que registraste o que tienes asignadas.'} Hay #{indiceBean.totalEnFila}
             solicitudes abiertas en la fila de mantenimiento.</p>
         <h:dataTable id="tblMias" value="#{indiceBean.misSolicitudes}" var="s" styleClass="tabla"
                      columnClasses="col-nowrap,col-ancho,,,col-nowrap"

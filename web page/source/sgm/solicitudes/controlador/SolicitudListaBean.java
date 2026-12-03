@@ -8,6 +8,7 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import sgm.comun.modelo.Departamento;
@@ -65,9 +66,10 @@ public class SolicitudListaBean implements Serializable {
 
     public void buscar() {
         try {
-            conteo = solicitudService.conteoPorEstado();
+            conteo = contarPorEstado();
             List<SolicitudMantenimiento> r = new ArrayList<>(solicitudService.buscar(filtroFolio, estadoElegido(),
                     filtroPrioridad, filtroDepartamento, ABIERTAS.equals(filtroEstado)));
+            r.removeIf(s -> !visible(s));          // el Técnico solo ve las que tiene asignadas
             r.sort(comparador());
             resultados = r;
         } catch (RuntimeException e) {
@@ -168,9 +170,29 @@ public class SolicitudListaBean implements Serializable {
 
     private Map<EstadoSolicitud, Long> getConteo() {
         if (conteo == null) {
-            conteo = solicitudService.conteoPorEstado();
+            conteo = contarPorEstado();
         }
         return conteo;
+    }
+
+    /** Cuántas hay de cada estado. Para el Técnico solo cuentan las que tiene asignadas. */
+    private Map<EstadoSolicitud, Long> contarPorEstado() {
+        if (!sesion.isTecnico()) {
+            return solicitudService.conteoPorEstado();
+        }
+        Map<EstadoSolicitud, Long> c = new EnumMap<>(EstadoSolicitud.class);
+        for (SolicitudMantenimiento s : solicitudService.buscar(null, null, null, null, false)) {
+            if (visible(s)) {
+                c.merge(s.getEstado(), 1L, Long::sum);
+            }
+        }
+        return c;
+    }
+
+    /** true si el usuario puede ver esta solicitud (regla en SolicitudReglas.puedeVer). */
+    private boolean visible(SolicitudMantenimiento s) {
+        Long tecnicoId = s.getTecnico() == null ? null : s.getTecnico().getId();
+        return SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoId);
     }
 
     public List<SolicitudMantenimiento> getResultados() {

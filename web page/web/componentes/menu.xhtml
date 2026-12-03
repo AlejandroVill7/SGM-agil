@@ -25,7 +25,7 @@
                 <summary>Inventario</summary>
                 <h:link outcome="/vistas/activos/lista" value="Activos"
                         styleClass="#{vista.startsWith('/vistas/activos/') ? 'activo' : ''}"/>
-                <h:link outcome="/vistas/departamentos/lista" value="Departamentos"
+                <h:link outcome="/vistas/departamentos/lista" value="Departamentos" rendered="#{not sesionBean.tecnico}"
                         styleClass="#{vista.startsWith('/vistas/departamentos/') ? 'activo' : ''}"/>
             </details>
 

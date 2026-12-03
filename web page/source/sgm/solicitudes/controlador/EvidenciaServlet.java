@@ -37,6 +37,10 @@ public class EvidenciaServlet extends HttpServlet {
             res.sendError(HttpServletResponse.SC_NOT_FOUND, "La evidencia no existe.");
             return;
         }
+        if (!SolicitudPdfServlet.puedeVer(req.getSession(false), e.getSolicitud())) {
+            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Solo puedes ver las fotos de las solicitudes que tienes asignadas.");
+            return;
+        }
         Path archivo = AlmacenEvidencias.resolver(e.getRutaArchivo());
         String nombre = archivo.getFileName().toString();
         String formato = nombre.substring(nombre.lastIndexOf('.') + 1);

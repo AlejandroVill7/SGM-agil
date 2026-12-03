@@ -77,7 +77,16 @@ public class SolicitudDetalleBean implements Serializable {
             FacesUtil.conservarMensajes();
             return "/vistas/solicitudes/lista?faces-redirect=true";
         }
-        historial = bitacoraService.listarPorEntidad(BitacoraService.ENT_SOLICITUD, id);
+        Long tecnicoAsignado = solicitud.getTecnico() == null ? null : solicitud.getTecnico().getId();
+        if (!SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoAsignado)) {
+            solicitud = null;
+            FacesUtil.error("Solo puedes ver las solicitudes que tienes asignadas.");
+            FacesUtil.conservarMensajes();
+            return "/vistas/solicitudes/lista?faces-redirect=true";
+        }
+        historial = isPuedeVerHistorial()
+                ? bitacoraService.listarPorEntidad(BitacoraService.ENT_SOLICITUD, id)
+                : List.of();
         posiciones = solicitudService.posicionesEnFila();
         nuevaPrioridad = solicitud.getPrioridad();
         nuevoEjecutor = solicitud.getEjecutor();
@@ -326,6 +335,9 @@ public class SolicitudDetalleBean implements Serializable {
     public void setId(Long id) { this.id = id; }
     public SolicitudMantenimiento getSolicitud() { return solicitud; }
     public List<Bitacora> getHistorial() { return historial; }
+
+    /** El Técnico no ve el historial (bitácora) de la solicitud. */
+    public boolean isPuedeVerHistorial() { return SolicitudReglas.puedeVerHistorial(sesion.getRol()); }
     public ProgramaAnual getPrograma() { return programa; }
     public LocalDate getFechaProgramada() { return fechaProgramada; }
     public void setFechaProgramada(LocalDate fechaProgramada) { this.fechaProgramada = fechaProgramada; }

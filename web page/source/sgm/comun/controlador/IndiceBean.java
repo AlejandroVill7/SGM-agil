@@ -12,6 +12,7 @@ import sgm.comun.util.FacesUtil;
 import sgm.seguridad.controlador.SesionBean;
 import sgm.solicitudes.modelo.EstadoSolicitud;
 import sgm.solicitudes.modelo.SolicitudMantenimiento;
+import sgm.solicitudes.negocio.SolicitudReglas;
 import sgm.solicitudes.negocio.SolicitudService;
 
 /** Índice de módulos: resumen de solicitudes por estado y "mis solicitudes" con su posición en fila. */
@@ -37,7 +38,10 @@ public class IndiceBean {
             posiciones = solicitudService.posicionesEnFila();
             totalEnFila = posiciones.size();
             if (sesion.isAutenticado()) {
-                misSolicitudes = solicitudService.deUsuario(sesion.getUsuarioId());
+                misSolicitudes = new ArrayList<>(solicitudService.deUsuario(sesion.getUsuarioId()));
+                // El Técnico solo ve las que tiene asignadas (no las que registró para otro)
+                misSolicitudes.removeIf(s -> !SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(),
+                        s.getTecnico() == null ? null : s.getTecnico().getId()));
             }
         } catch (RuntimeException e) {
             FacesUtil.error(e);

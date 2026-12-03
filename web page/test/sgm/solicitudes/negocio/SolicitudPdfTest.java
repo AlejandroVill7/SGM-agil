@@ -202,15 +202,26 @@ class SolicitudPdfTest {
         s.getActivo().setModelo(null);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        new SolicitudPdf(s, null, null, null, EMISION).escribir(out);
+        new SolicitudPdf(s, List.of(), null, null, EMISION).escribir(out);
         byte[] pdf = out.toByteArray();
 
         assertEquals("%PDF", new String(pdf, 0, 4, StandardCharsets.US_ASCII));
         String t = texto(pdf);
         assertTrue(t.contains("Sin asignar"));
+        assertTrue(t.contains("HISTORIAL DE CAMBIOS"));
         assertTrue(t.contains("Sin movimientos registrados."));
         assertTrue(t.contains("No hay evidencias registradas."));
         assertFalse(t.contains("Marca / modelo"), "marca/modelo solo si existen");
+    }
+
+    @Test
+    @DisplayName("Para el Técnico (historial null) el PDF sale sin la sección de historial")
+    void sinSeccionHistorialParaTecnico() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        new SolicitudPdf(solicitud(), null, null, null, EMISION).escribir(out);
+        String t = texto(out.toByteArray());
+        assertFalse(t.contains("HISTORIAL DE CAMBIOS"));   // los títulos de sección van en mayúsculas
+        assertTrue(t.contains("DATOS DE LA SOLICITUD"));
     }
 
     @Test

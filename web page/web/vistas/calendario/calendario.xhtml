@@ -36,7 +36,8 @@
         <p class="texto-suave">Mantenimiento preventivo y calibración de los equipos, compartido por todos los departamentos.
             <ui:fragment rendered="#{sesionBean.rol == 'ENCARGADO_MANT'}">Haz clic en una marca para ver su solicitud y cambiar su fecha.</ui:fragment>
             <ui:fragment rendered="#{sesionBean.rol == 'JEFE_DEPTO'}">Haz clic en una marca para ver su solicitud; en las de tu departamento también puedes cambiar la fecha.</ui:fragment>
-            <ui:fragment rendered="#{not sesionBean.puedeEditarCalendario}">Tu rol solo consulta: los Jefes de departamento programan sus activos y el Encargado de mantenimiento cualquiera. Haz clic en una marca que ya tenga solicitud para verla.</ui:fragment>
+            <ui:fragment rendered="#{sesionBean.tecnico}">Aquí solo aparecen los trabajos que tienes asignados. Haz clic en una marca para ver su solicitud.</ui:fragment>
+            <ui:fragment rendered="#{not sesionBean.puedeEditarCalendario and not sesionBean.tecnico}">Tu rol solo consulta: los Jefes de departamento programan sus activos y el Encargado de mantenimiento cualquiera. Haz clic en una marca que ya tenga solicitud para verla.</ui:fragment>
         </p>
 
         <!-- Filtros -->
@@ -64,7 +65,7 @@
         </h:form>
 
         <!-- Aviso de meses saturados -->
-        <ui:fragment rendered="#{calendarioBean.haySaturacion}">
+        <ui:fragment rendered="#{calendarioBean.haySaturacion and not sesionBean.tecnico}">
             <p class="aviso cal-aviso"><strong>⚠ Meses saturados: #{calendarioBean.mesesSaturadosTexto}.</strong>
                 Con #{calendarioBean.umbral} o más preventivos internos el personal no alcanza; si puedes, programa en
                 otro mes (mira la fila «Carga por mes» al final de la tabla).</p>
@@ -149,6 +150,8 @@
                             </tr>
                         </ui:repeat>
                     </tbody>
+                    <!-- La carga es de todos los equipos: el Técnico no la ve -->
+                    <ui:fragment rendered="#{not sesionBean.tecnico}">
                     <tfoot>
                         <tr class="fila-carga">
                             <th scope="row" class="col-activo">Carga por mes<br/><small>preventivos internos, todos los departamentos</small></th>
@@ -174,6 +177,7 @@
                             </ui:repeat>
                         </tr>
                     </tfoot>
+                    </ui:fragment>
                 </table>
             </div>
             <h:outputText value="No hay actividades programadas con estos filtros." styleClass="vacio"

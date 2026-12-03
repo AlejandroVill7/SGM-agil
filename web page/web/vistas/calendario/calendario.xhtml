@@ -32,7 +32,7 @@
         </p>
 
         <!-- Filtros -->
-        <h:form id="frmFiltros" styleClass="formulario filtros">
+        <h:form id="frmFiltros" styleClass="formulario filtros cal-filtros">
             <sgm:campoFormulario etiqueta="Año">
                 <h:selectOneMenu id="anio" value="#{calendarioBean.anio}">
                     <f:selectItems value="#{calendarioBean.anios}"/>
@@ -57,13 +57,14 @@
 
         <!-- Aviso de meses saturados -->
         <ui:fragment rendered="#{calendarioBean.haySaturacion}">
-            <p class="aviso"><strong>⚠ Meses saturados en #{calendarioBean.anio}: #{calendarioBean.mesesSaturadosTexto}.</strong>
-                Un mes se satura cuando tiene #{calendarioBean.umbral} o más mantenimientos preventivos hechos por
-                personal interno: el equipo de mantenimiento no alcanza a atenderlos todos. Si puedes, programa en
-                otro mes (la fila «Carga por mes» muestra cuántos tiene cada uno).</p>
+            <p class="aviso cal-aviso"><strong>⚠ Meses saturados: #{calendarioBean.mesesSaturadosTexto}.</strong>
+                Con #{calendarioBean.umbral} o más preventivos internos el personal no alcanza; si puedes, programa en
+                otro mes (mira la fila «Carga por mes» al final de la tabla).</p>
         </ui:fragment>
 
-        <!-- Leyenda: qué significa cada símbolo y color -->
+        <!-- Leyenda plegable (sin JavaScript): qué significa cada símbolo y color -->
+        <details class="cal-leyenda-caja">
+        <summary>¿Cómo leer el calendario?</summary>
         <div class="leyenda cal-leyenda">
             <span class="leyenda-grupo"><strong>Qué:</strong>
                 <span><span class="chip">P</span> Preventivo</span>
@@ -88,6 +89,7 @@
                 <span class="texto-suave">Pasa el ratón o usa Tab sobre una marca para ver su detalle.</span>
             </span>
         </div>
+        </details>
 
         <!-- Cuadrícula: encabezado de meses y columna de activo fijos al desplazar -->
         <h:form id="frmCalendario">
@@ -145,7 +147,9 @@
                             <ui:repeat value="#{calendarioBean.carga}" var="c">
                                 <td class="#{c.saturado ? 'saturado' : ''} #{calendarioBean.esMesActual(c.mes) ? 'mes-actual' : ''}">
                                     <span class="cal-marca" tabindex="0" aria-describedby="carga-#{c.mes}">
-                                        #{c.carga}#{c.saturado ? ' ⚠' : ''}
+                                        <span class="cal-carga-num">#{c.carga}#{c.saturado ? ' ⚠' : ''}</span>
+                                        <!-- Barra: qué tan lleno va el mes respecto al umbral de saturación -->
+                                        <span class="cal-carga-barra"><span style="width: #{c.carga ge calendarioBean.umbral ? 100 : c.carga * 100 / calendarioBean.umbral}%"></span></span>
                                         <span class="cal-tip" role="tooltip" id="carga-#{c.mes}">
                                             <span class="cal-tip-titulo">#{calendarioBean.nombreMes(c.mes)} #{calendarioBean.anio}:
                                                 #{c.carga} #{c.carga == 1 ? 'preventivo interno' : 'preventivos internos'}</span>

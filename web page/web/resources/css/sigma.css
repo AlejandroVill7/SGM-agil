@@ -477,7 +477,7 @@ body:has(section.login) .lateral { display: none; }
    y la fila «Carga por mes» quedan fijos (sticky) mientras se desplaza. */
 .tabla-scroll.cal-scroll { overflow: auto; max-height: calc(100dvh - 7rem); margin-bottom: 1.5rem; overscroll-behavior: contain; }
 table.calendario {
-    border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1100px; table-layout: fixed;
+    border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; table-layout: fixed;
     background: var(--blanco); font-size: .85rem; font-variant-numeric: tabular-nums;
 }
 table.calendario th, table.calendario td {
@@ -491,15 +491,18 @@ table.calendario thead th {
     letter-spacing: .05em; text-transform: uppercase; padding: .65rem .3rem; border-bottom: 2px solid var(--gris-200);
 }
 table.calendario th.col-activo {
-    position: sticky; left: 0; z-index: 1; width: 220px; text-align: left; font-weight: normal;
-    background: var(--blanco); color: var(--gris-900); padding: .5rem .75rem; line-height: 1.35; border-right: 2px solid var(--gris-200);
+    position: sticky; left: 0; z-index: 1; width: 175px; text-align: left; font-weight: normal;
+    background: var(--blanco); color: var(--gris-900); padding: .4rem .6rem; line-height: 1.35; border-right: 2px solid var(--gris-200);
 }
 table.calendario thead th.col-activo { z-index: 3; background: var(--gris-100); color: var(--gris-700); font-weight: 700; }
-table.calendario th.col-activo .texto-suave { display: block; font-size: .78rem; margin-top: .1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.calendario th.col-activo .texto-suave { display: block; font-size: .74rem; margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 table.calendario td.ocupada { background: #fcfcfd; }
+/* Filas alternadas y una línea más marcada cada trimestre (después de Mar, Jun y Sep) */
+table.calendario tbody tr:nth-child(even) > * { background: #fafafb; }
+table.calendario tr > :nth-child(4), table.calendario tr > :nth-child(7), table.calendario tr > :nth-child(10) { border-right: 2px solid var(--gris-300); }
 /* Mes actual: encabezado dorado y columna en dorado claro */
 table.calendario thead th.mes-actual { background: var(--dorado); color: var(--blanco); }
-table.calendario td.mes-actual { background: #fbf6ec; box-shadow: inset 1px 0 0 var(--dorado), inset -1px 0 0 var(--dorado); }
+table.calendario td.mes-actual, table.calendario tbody tr:nth-child(even) > td.mes-actual { background: #fbf6ec; box-shadow: inset 1px 0 0 var(--dorado), inset -1px 0 0 var(--dorado); }
 table.calendario tbody tr:hover > * { background: var(--dorado-claro); }
 /* Carga por mes: pegada abajo */
 .fila-carga td, .fila-carga th {
@@ -509,15 +512,25 @@ table.calendario tbody tr:hover > * { background: var(--dorado-claro); }
 table.calendario .fila-carga th.col-activo { z-index: 3; }
 .fila-carga th.col-activo small { display: block; font-weight: normal; color: var(--gris-500); line-height: 1.25; }
 .fila-carga td.saturado { background: #fbe0e2 !important; color: var(--rojo); outline: 2px solid var(--rojo); outline-offset: -2px; }
-.fila-carga .cal-marca { display: block; padding: .2rem 0; cursor: help; }
+.fila-carga .cal-marca { display: block; padding: .15rem .35rem; cursor: help; }
+.cal-carga-num { display: block; }
+.cal-carga-barra { display: block; height: 5px; margin-top: .25rem; border-radius: 3px; background: var(--gris-200); overflow: hidden; }
+.cal-carga-barra > span { display: block; height: 100%; border-radius: 3px; background: var(--verde); }
+.fila-carga td.saturado .cal-carga-barra > span { background: var(--rojo); }
 
 /* Marcas: P = preventivo, C = calibración (borde punteado), e = externo, ✓ realizado, ↻ movido */
 .chip, a.chip:link, a.chip:visited {
-    display: inline-block; margin: 1px; padding: .1rem .3rem; border-radius: 4px; font-weight: 700; font-size: .74rem; line-height: 1.4;
+    display: inline-block; margin: 1px; padding: .12rem .4rem; border-radius: 10px; font-weight: 700; font-size: .74rem; line-height: 1.4;
+    box-shadow: 0 1px 2px rgba(38, 38, 43, .18); transition: transform .12s;
     color: var(--blanco); background: var(--gris-500); border: 2px solid transparent; text-decoration: none; white-space: nowrap;
 }
-a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decoration: none; color: var(--blanco); }
-.chip.tipo-CALIBRACION { border-style: dotted; border-color: var(--blanco); box-shadow: 0 0 0 1px var(--gris-700); }
+/* En la cuadrícula una marca larga ("Ce ✓ →Jul") puede partirse en dos renglones para que quepan los 12 meses */
+table.calendario .chip { white-space: normal; max-width: 100%; box-sizing: border-box; padding: .1rem .3rem; font-size: .7rem; }
+a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); transform: translateY(-1px); text-decoration: none; color: var(--blanco); }
+/* Calibración: esquinas rectas y borde punteado (también cuando la marca es enlace) */
+.chip.tipo-CALIBRACION, a.chip.tipo-CALIBRACION:link, a.chip.tipo-CALIBRACION:visited {
+    border-radius: 3px; border-style: dotted; border-color: var(--blanco); box-shadow: 0 0 0 1px var(--gris-700);
+}
 .chip.pe-PROGRAMADO { opacity: .95; }
 .chip.pe-REPROGRAMADO { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 4px, transparent 4px 8px); }
 .chip.pe-REALIZADO { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
@@ -581,6 +594,27 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
     display: inline-block; padding: 0 .3rem; font-weight: 700; color: var(--rojo);
     background: #fbe0e2; outline: 2px solid var(--rojo); outline-offset: -2px; border-radius: 2px;
 }
+/* Filtros en una sola barra compacta, así la cuadrícula aparece sin desplazar */
+.formulario.filtros.cal-filtros { align-items: flex-end; gap: .75rem 1rem; padding: .75rem 1rem; margin-bottom: .75rem; }
+.formulario.filtros.cal-filtros > .campo { flex: 1 1 160px; max-width: 240px; }
+.formulario.filtros.cal-filtros > .acciones { padding-top: 0; min-height: 0; }
+.cal-filtros .campo label { flex-direction: row; align-items: center; gap: .5rem; }
+@media (max-width: 700px) {
+    .cal-filtros .campo label { flex-direction: column; align-items: stretch; gap: .35rem; }
+    .formulario.filtros.cal-filtros > .acciones .btn { width: 100%; }
+}
+.aviso.cal-aviso { margin-bottom: .75rem; padding: .55rem .9rem; font-size: .88rem; }
+/* Leyenda plegable: <details> nativo, empieza cerrada */
+.cal-leyenda-caja { margin: 0 0 .75rem; }
+.cal-leyenda-caja > summary {
+    display: inline-block; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--vino);
+    padding: .2rem 0; list-style: none;
+}
+.cal-leyenda-caja > summary::-webkit-details-marker { display: none; }
+.cal-leyenda-caja > summary::before { content: "▸ "; }
+.cal-leyenda-caja[open] > summary::before { content: "▾ "; }
+.cal-leyenda-caja > .leyenda { margin-top: .4rem; }
+
 /* Teléfono: columna de activo más angosta para que se vean más meses */
 @media (max-width: 520px) {
     .cal-scroll table.calendario { min-width: 820px; }
@@ -592,7 +626,7 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
 /* ---------- Responsivo ---------- */
 @media (min-width: 1600px) {
     :root { --ancho: 1400px; }
-    table.calendario th.col-activo { width: 280px; }
+    table.calendario th.col-activo { width: 260px; }
 }
 @media (max-width: 900px) {
     :root { --gutter: 16px; }
@@ -638,7 +672,7 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
     .login { padding: 1.5rem 1.25rem; }
     .center_content:has(section.login) { padding-top: 1.5rem; }
     .error-amable { padding: 1.5rem 1.25rem; margin-top: 1rem; }
-    table.calendario { min-width: 960px; }
+    table.calendario { min-width: 760px; }
     table.calendario th.col-activo { width: 160px; }
     a.tarjeta-modulo:link, a.tarjeta-modulo:visited { padding: 1rem 1.1rem; }
 }

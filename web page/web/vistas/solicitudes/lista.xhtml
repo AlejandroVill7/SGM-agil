@@ -2,7 +2,7 @@
 <!--
   CRUD de Solicitudes — LISTA. Bean: solicitudListaBean.
     - Buscador por folio, filtros y la tabla ordenada por fecha.
-    - Acciones por renglón: Ver (detalle), Editar (panel, solo Pendiente) y Eliminar (modal de confirmación,
+    - Acciones por renglón: Ver (detalle), PDF (pestaña nueva), Editar (panel, solo Pendiente) y Eliminar (modal de confirmación,
       ?eliminar=ID; solo Gerencia y Encargado).
     - "+ Nueva solicitud" abre el panel deslizable (?nueva=true); ?activoId=N deja el equipo elegido
       (así llega desde Activos → "Solicitar"). ?editar=ID abre el panel para editar.
@@ -118,6 +118,10 @@
                         <h:link outcome="/vistas/solicitudes/detalle" value="Ver" styleClass="btn btn-chico">
                             <f:param name="id" value="#{s.id}"/>
                         </h:link>
+                        <h:outputLink value="#{request.contextPath}/solicitud-pdf" target="_blank"
+                                      styleClass="btn btn-chico btn-pdf" title="Ver en PDF (pestaña nueva)" p:rel="noopener">
+                            <f:param name="id" value="#{s.id}"/>PDF
+                        </h:outputLink>
                         <h:link outcome="/vistas/solicitudes/lista" value="Editar" styleClass="btn btn-chico"
                                 rendered="#{solicitudListaBean.puedeEditar(s)}">
                             <f:param name="editar" value="#{s.id}"/>

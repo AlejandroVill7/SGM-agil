@@ -39,6 +39,11 @@
                 <h1>Solicitud <span class="folio">#{s.folioCorto}</span>
                     <sgm:badgeEstado valor="#{s.estado}"/> <sgm:badgePrioridad valor="#{s.prioridad}"/></h1>
                 <div class="botonera">
+                    <!-- PDF de la solicitud (SolicitudPdfServlet): se abre en una pestaña nueva -->
+                    <h:outputLink value="#{request.contextPath}/solicitud-pdf" target="_blank" styleClass="btn btn-pdf"
+                                  title="Ver la solicitud en PDF (pestaña nueva)" p:rel="noopener">
+                        <f:param name="id" value="#{s.id}"/>Ver PDF
+                    </h:outputLink>
                     <h:link outcome="/vistas/solicitudes/detalle" value="Editar" styleClass="btn"
                             rendered="#{solicitudDetalleBean.puedeEditar}">
                         <f:param name="id" value="#{s.id}"/>

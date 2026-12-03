@@ -39,7 +39,7 @@
 </context-menu></view>
 </general-data>
 <java-data xmlns="http://www.netbeans.org/ns/freeform-project-java/5">
-<compilation-unit><package-root>source</package-root><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar</classpath><built-to>build/web/WEB-INF/classes</built-to><built-to>dist/sgm.war</built-to><source-level>21</source-level></compilation-unit>
-<compilation-unit><package-root>test</package-root><unit-tests/><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar:build/web/WEB-INF/classes:lib/junit-platform-console-standalone-1.10.2.jar</classpath><built-to>build/test</built-to><source-level>21</source-level></compilation-unit>
+<compilation-unit><package-root>source</package-root><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar:lib/openpdf-2.4.1.jar</classpath><built-to>build/web/WEB-INF/classes</built-to><built-to>dist/sgm.war</built-to><source-level>21</source-level></compilation-unit>
+<compilation-unit><package-root>test</package-root><unit-tests/><classpath mode="compile">lib/jakarta.jakartaee-api-10.0.0.jar:lib/openpdf-2.4.1.jar:build/web/WEB-INF/classes:lib/junit-platform-console-standalone-1.10.2.jar</classpath><built-to>build/test</built-to><source-level>21</source-level></compilation-unit>
 </java-data>
 </configuration></project>

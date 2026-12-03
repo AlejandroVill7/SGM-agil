@@ -17,9 +17,12 @@
   <property name="jakartaee.api.version" value="10.0.0"/>
   <property name="postgresql.version" value="42.7.4"/>
   <property name="junit.console.version" value="1.10.2"/>
+  <property name="openpdf.version" value="2.4.1"/>
   <property name="jakartaee.api.jar" location="lib/jakarta.jakartaee-api-${jakartaee.api.version}.jar"/>
   <property name="postgresql.jar" location="lib/postgresql-${postgresql.version}.jar"/>
   <property name="junit.console.jar" location="lib/junit-platform-console-standalone-${junit.console.version}.jar"/>
+  <!-- OpenPDF (LGPL/MPL): genera el PDF de cada solicitud. Sí se empaqueta en WEB-INF/lib. -->
+  <property name="openpdf.jar" location="lib/openpdf-${openpdf.version}.jar"/>
 
   <!-- Base de datos (sobrescribibles en build.properties) -->
   <property name="db.host" value="localhost"/>
@@ -34,7 +37,7 @@
   <property name="asadmin" location="${payara.home}/bin/asadmin"/>
   <property name="domain.lib" location="${payara.home}/glassfish/domains/${domain.name}/lib"/>
 
-  <path id="compile.classpath"><pathelement location="${jakartaee.api.jar}"/></path>
+  <path id="compile.classpath"><pathelement location="${jakartaee.api.jar}"/><pathelement location="${openpdf.jar}"/></path>
 
   <target name="init">
     <mkdir dir="lib"/><mkdir dir="build/web/WEB-INF/classes"/><mkdir dir="build/test"/><mkdir dir="dist"/>
@@ -44,6 +47,7 @@
     <get src="https://repo.maven.apache.org/maven2/jakarta/platform/jakarta.jakartaee-api/${jakartaee.api.version}/jakarta.jakartaee-api-${jakartaee.api.version}.jar" dest="${jakartaee.api.jar}" skipexisting="true"/>
     <get src="https://repo.maven.apache.org/maven2/org/postgresql/postgresql/${postgresql.version}/postgresql-${postgresql.version}.jar" dest="${postgresql.jar}" skipexisting="true"/>
     <get src="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-console-standalone/${junit.console.version}/junit-platform-console-standalone-${junit.console.version}.jar" dest="${junit.console.jar}" skipexisting="true"/>
+    <get src="https://repo.maven.apache.org/maven2/com/github/librepdf/openpdf/${openpdf.version}/openpdf-${openpdf.version}.jar" dest="${openpdf.jar}" skipexisting="true"/>
   </target>
 
   <target name="compile" depends="deps" description="Compila source/ (y copia META-INF/persistence.xml)">
@@ -58,6 +62,7 @@
     <war destfile="dist/${app.name}.war" webxml="web/WEB-INF/web.xml">
       <fileset dir="web" excludes="WEB-INF/web.xml"/>
       <classes dir="build/web/WEB-INF/classes"/>
+      <lib file="${openpdf.jar}"/>
     </war>
   </target>
 
@@ -76,7 +81,7 @@
     <java jar="${junit.console.jar}" fork="true" jvm="${server.java.home}/bin/java" failonerror="true">
       <arg value="execute"/>
       <arg value="--class-path"/>
-      <arg path="build/test:build/web/WEB-INF/classes:${jakartaee.api.jar}"/>
+      <arg path="build/test:build/web/WEB-INF/classes:${jakartaee.api.jar}:${openpdf.jar}"/>
       <arg value="--scan-class-path"/>
       <arg path="build/test"/>
       <arg value="--details=tree"/>

@@ -900,3 +900,7 @@ a.visor-cerrar:hover { background: rgba(255, 255, 255, .3); text-decoration: non
     margin-top: .75rem; color: rgba(255, 255, 255, .9); font-size: .88rem;
 }
 a.visor-original:link, a.visor-original:visited { color: var(--blanco); font-weight: 600; }
+
+/* ---------- PDF de solicitud ---------- */
+/* Botón «Ver PDF» (detalle) y «PDF» (lista): el .btn de siempre con un acento dorado a la izquierda. */
+.btn-pdf, a.btn-pdf:link, a.btn-pdf:visited { border-left: 3px solid var(--dorado); }

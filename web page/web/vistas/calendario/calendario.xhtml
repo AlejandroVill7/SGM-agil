@@ -3,9 +3,11 @@
   Calendario anual de mantenimiento preventivo y calibración. Bean: calendarioBean.
     - Filtros de año, departamento y tipo.
     - Cuadrícula activo × mes: cada marca muestra su detalle al pasar el ratón o al enfocarla con Tab
-      (tooltip solo con CSS, clase cal-tip en sigma.css). Clic en una marca editable abre el panel de detalle.
+      (tooltip solo con CSS, clase cal-tip en sigma.css). Clic en una marca: lleva a la vista de su solicitud
+      (si no tiene, se crea la primera vez que la abre quien puede editarla).
     - Fila "Carga por mes": preventivos internos de todo el año y todos los departamentos.
-    - Panel deslizable: "+ Programar" (nuevo o mover) y el detalle (marcar realizado o mover de mes).
+    - Panel deslizable: "+ Programar" (nuevo o mover) y el detalle (marcar realizado o mover de mes), que se abre
+      con ?programa=ID desde la vista de la solicitud.
 -->
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
@@ -14,6 +16,12 @@
       xmlns:p="jakarta.faces.passthrough"
       xmlns:sgm="jakarta.faces.composite/componentes"
       template="/plantillas/template.xhtml">
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="programa" value="#{calendarioBean.programaParam}"/>
+            <f:viewAction action="#{calendarioBean.abrirPrograma}"/>
+        </f:metadata>
+    </ui:define>
     <ui:define name="titulo">Calendario anual #{calendarioBean.anio}</ui:define>
     <ui:define name="content">
 
@@ -26,9 +34,9 @@
             </h:form>
         </div>
         <p class="texto-suave">Mantenimiento preventivo y calibración de los equipos, compartido por todos los departamentos.
-            <ui:fragment rendered="#{sesionBean.rol == 'ENCARGADO_MANT'}">Haz clic en una marca para marcarla como realizada o cambiarla de mes.</ui:fragment>
-            <ui:fragment rendered="#{sesionBean.rol == 'JEFE_DEPTO'}">Haz clic en una marca de tu departamento para marcarla como realizada o cambiarla de mes; las de otros departamentos solo se consultan.</ui:fragment>
-            <ui:fragment rendered="#{not sesionBean.puedeEditarCalendario}">Tu rol solo consulta: los Jefes de departamento programan sus activos y el Encargado de mantenimiento cualquiera.</ui:fragment>
+            <ui:fragment rendered="#{sesionBean.rol == 'ENCARGADO_MANT'}">Haz clic en una marca para ver su solicitud y cambiar su fecha.</ui:fragment>
+            <ui:fragment rendered="#{sesionBean.rol == 'JEFE_DEPTO'}">Haz clic en una marca para ver su solicitud; en las de tu departamento también puedes cambiar la fecha.</ui:fragment>
+            <ui:fragment rendered="#{not sesionBean.puedeEditarCalendario}">Tu rol solo consulta: los Jefes de departamento programan sus activos y el Encargado de mantenimiento cualquiera. Haz clic en una marca que ya tenga solicitud para verla.</ui:fragment>
         </p>
 
         <!-- Filtros -->
@@ -116,13 +124,13 @@
                                     <td class="#{empty celda.programas ? 'vacia' : 'ocupada'} #{calendarioBean.esMesActual(celda.mes) ? 'mes-actual' : ''}">
                                         <ui:repeat value="#{celda.programas}" var="pr">
                                             <span class="cal-marca">
-                                                <!-- Editable: enlace que abre el panel de detalle -->
-                                                <h:commandLink id="chip" action="#{calendarioBean.seleccionar(pr)}"
-                                                               rendered="#{calendarioBean.puedeEditar(pr)}"
+                                                <!-- Enlace a la vista de su solicitud (se crea la primera vez si el usuario puede editar) -->
+                                                <h:commandLink id="chip" action="#{calendarioBean.verSolicitud(pr)}"
+                                                               rendered="#{calendarioBean.puedeAbrir(pr)}"
                                                                styleClass="chip #{fila.claseDepartamento} tipo-#{pr.tipo.clave} pe-#{pr.estado.clave} #{calendarioBean.atrasado(pr) ? 'atrasado' : ''}"
                                                                p:aria-describedby="tip-#{pr.id}">#{calendarioBean.marca(pr)}</h:commandLink>
-                                                <!-- Solo consulta: se puede enfocar con Tab para leer el detalle -->
-                                                <ui:fragment rendered="#{not calendarioBean.puedeEditar(pr)}">
+                                                <!-- Sin solicitud y sin permiso para crearla: se puede enfocar con Tab para leer el detalle -->
+                                                <ui:fragment rendered="#{not calendarioBean.puedeAbrir(pr)}">
                                                     <span tabindex="0" aria-describedby="tip-#{pr.id}"
                                                           class="chip #{fila.claseDepartamento} tipo-#{pr.tipo.clave} pe-#{pr.estado.clave} #{calendarioBean.atrasado(pr) ? 'atrasado' : ''}">#{calendarioBean.marca(pr)}</span>
                                                 </ui:fragment>
@@ -130,8 +138,8 @@
                                                     <ui:include src="/vistas/calendario/detallePrograma.xhtml">
                                                         <ui:param name="pr" value="#{pr}"/>
                                                     </ui:include>
-                                                    <ui:fragment rendered="#{calendarioBean.puedeEditar(pr)}">
-                                                        <span class="cal-tip-pie">#{pr.estado.clave == 'REALIZADO' ? 'Clic para ver el detalle.' : 'Clic para marcarlo como realizado o cambiarlo de mes.'}</span>
+                                                    <ui:fragment rendered="#{calendarioBean.puedeAbrir(pr)}">
+                                                        <span class="cal-tip-pie">#{empty pr.solicitud ? 'Clic para abrir su solicitud (se crea la primera vez).' : 'Clic para ver su solicitud.'}</span>
                                                     </ui:fragment>
                                                 </span>
                                             </span>
@@ -300,6 +308,8 @@
                                 </ui:fragment>
                             </div>
                             <footer class="deslizable-pie">
+                                <h:commandLink id="verSolicitud" value="Ver solicitud" styleClass="btn"
+                                               action="#{calendarioBean.verSolicitud(calendarioBean.seleccionado)}"/>
                                 <h:commandLink id="cerrarDetalle" value="Cerrar" action="#{calendarioBean.cerrarPanel}" immediate="true" styleClass="btn"/>
                             </footer>
                         </ui:fragment>

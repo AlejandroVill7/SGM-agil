@@ -1,6 +1,7 @@
 package sgm.solicitudes.modelo;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 import jakarta.persistence.Column;
@@ -92,6 +93,9 @@ public class SolicitudMantenimiento implements Serializable {
     @Column(name = "trabajo_realizado", length = 2000)
     private String trabajoRealizado;
 
+    /** Día en que está programado el trabajo (opcional). Si la solicitud viene del calendario, cae en el mes de su marca. */
+    @Column(name = "fecha_programada")
+    private LocalDate fechaProgramada;
 
     @ManyToOne
     @JoinColumn(name = "calidad_validada_por")
@@ -160,6 +164,8 @@ public class SolicitudMantenimiento implements Serializable {
     public void setFechaCierre(LocalDateTime fechaCierre) { this.fechaCierre = fechaCierre; }
     public String getTrabajoRealizado() { return trabajoRealizado; }
     public void setTrabajoRealizado(String trabajoRealizado) { this.trabajoRealizado = trabajoRealizado; }
+    public LocalDate getFechaProgramada() { return fechaProgramada; }
+    public void setFechaProgramada(LocalDate fechaProgramada) { this.fechaProgramada = fechaProgramada; }
 
     /** Folio corto para pantallas y mensajes: primeros 8 caracteres del UUID en mayúsculas (p. ej. 3F2A9C1E). */
     public String getFolioCorto() {

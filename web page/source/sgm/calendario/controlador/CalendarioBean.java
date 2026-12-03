@@ -22,11 +22,13 @@ import sgm.calendario.modelo.TipoPrograma;
 import sgm.calendario.negocio.CalendarioReglas;
 import sgm.calendario.negocio.ProgramaAnualService;
 import sgm.calendario.negocio.ResultadoProgramacion;
+import sgm.calendario.negocio.SolicitudDePrograma;
 import sgm.comun.modelo.Departamento;
 import sgm.comun.modelo.Ejecutor;
 import sgm.comun.negocio.DepartamentoService;
 import sgm.comun.util.FacesUtil;
 import sgm.seguridad.controlador.SesionBean;
+import sgm.solicitudes.modelo.SolicitudMantenimiento;
 
 /** Cuadrícula anual del programa de mantenimiento/calibración, carga por mes y formularios. */
 @Named
@@ -67,7 +69,8 @@ public class CalendarioBean implements Serializable {
     static final String PANEL_DETALLE = "detalle";
     private String panel;
 
-    // Detalle de un registro: marcar realizado o moverlo de mes
+    // Detalle de un registro: marcar realizado o moverlo de mes (se abre con ?programa=ID)
+    private Long programaParam;
     private ProgramaAnual seleccionado;
     private Integer mesReal;
     private String justificacion;
@@ -141,7 +144,50 @@ public class CalendarioBean implements Serializable {
         }
     }
 
-    /** Clic en una marca de la cuadrícula: abre el panel con su detalle y precarga "mover". */
+    /**
+     * Clic en una marca de la cuadrícula: lleva a la vista de su solicitud. La primera vez que la abre
+     * alguien que puede editar la marca, la solicitud se crea y queda ligada.
+     */
+    public String verSolicitud(ProgramaAnual p) {
+        try {
+            SolicitudDePrograma r = programaService.solicitudDe(p.getId(), sesion.getUsuarioId());
+            SolicitudMantenimiento s = r.getSolicitud();
+            if (r.isCreada()) {
+                FacesUtil.info("Se creó la solicitud " + s.getFolioCorto() + " para "
+                        + p.getTipo().getEtiqueta().toLowerCase() + " de " + p.getActivo().getEtiqueta() + " ("
+                        + CalendarioReglas.nombreMes(p.getMes()) + " " + p.getAnio() + ").");
+                FacesUtil.conservarMensajes();
+            }
+            return "/vistas/solicitudes/detalle?faces-redirect=true&id=" + s.getId();
+        } catch (RuntimeException e) {
+            FacesUtil.error(e);
+            return null;
+        }
+    }
+
+    /** La marca es un enlace si ya tiene solicitud (cualquiera la consulta) o si el usuario puede crearla. */
+    public boolean puedeAbrir(ProgramaAnual p) {
+        return p.getSolicitud() != null || puedeEditar(p);
+    }
+
+    /** viewAction de ?programa=ID (enlace desde la solicitud): abre el panel para marcar realizado o mover. */
+    public void abrirPrograma() {
+        if (programaParam == null) {
+            return;
+        }
+        ProgramaAnual p = programaService.obtener(programaParam);
+        if (p == null) {
+            FacesUtil.error("El registro del calendario no existe.");
+            return;
+        }
+        anio = p.getAnio();
+        cargar();
+        if (puedeEditar(p)) {
+            seleccionar(p);
+        }
+    }
+
+    /** Abre el panel con el detalle de la marca y precarga "mover". */
     public void seleccionar(ProgramaAnual p) {
         seleccionado = p;
         int max = mesMaximoRealizado(p.getAnio());
@@ -300,6 +346,8 @@ public class CalendarioBean implements Serializable {
     public Integer getMes() { return mes; }
     public void setMes(Integer mes) { this.mes = mes; }
     public ProgramaAnual getSeleccionado() { return seleccionado; }
+    public Long getProgramaParam() { return programaParam; }
+    public void setProgramaParam(Long programaParam) { this.programaParam = programaParam; }
     public boolean isPanelProgramar() { return PANEL_PROGRAMAR.equals(panel); }
     public boolean isPanelDetalle() { return PANEL_DETALLE.equals(panel) && seleccionado != null; }
     public Integer getMesReal() { return mesReal; }

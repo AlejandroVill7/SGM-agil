@@ -2,6 +2,7 @@ package sgm.calendario.negocio;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -116,5 +117,24 @@ class CalendarioReglasTest {
         assertEquals("Enero", CalendarioReglas.nombreMes(1));
         assertEquals("Diciembre", CalendarioReglas.nombreMes(12));
         assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarMes(0));
+    }
+
+    @Test
+    @DisplayName("La fecha programada debe caer en el año de la marca")
+    void fechaEnAnio() {
+        assertDoesNotThrow(() -> CalendarioReglas.validarFechaEnAnio(LocalDate.of(2026, 3, 12), 2026));
+        ReglaNegocioException e = assertThrows(ReglaNegocioException.class,
+                () -> CalendarioReglas.validarFechaEnAnio(LocalDate.of(2027, 1, 5), 2026));
+        assertTrue(e.getMessage().contains("2026"));
+        assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarFechaEnAnio(null, 2026));
+    }
+
+    @Test
+    @DisplayName("Al mover de mes la fecha conserva el día (o el último día del mes)")
+    void moverAlMes() {
+        assertEquals(LocalDate.of(2026, 7, 12), CalendarioReglas.moverAlMes(LocalDate.of(2026, 3, 12), 2026, 7));
+        assertEquals(LocalDate.of(2026, 4, 30), CalendarioReglas.moverAlMes(LocalDate.of(2026, 3, 31), 2026, 4));
+        assertEquals(LocalDate.of(2026, 2, 28), CalendarioReglas.moverAlMes(LocalDate.of(2026, 1, 30), 2026, 2));
+        assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.moverAlMes(LocalDate.of(2026, 1, 1), 2026, 13));
     }
 }

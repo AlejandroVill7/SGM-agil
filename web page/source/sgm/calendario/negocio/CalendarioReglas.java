@@ -1,5 +1,6 @@
 package sgm.calendario.negocio;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -134,6 +135,30 @@ public final class CalendarioReglas {
             throw new ReglaNegocioException(nombreMes(mesReal) + " " + anio
                     + " todavía no llega: solo se marca como realizado lo que ya se hizo.");
         }
+    }
+
+    /**
+     * La fecha programada de una solicitud ligada al calendario debe caer en el año de su marca:
+     * para pasarla a otro año se programa en el calendario de ese año.
+     */
+    public static void validarFechaEnAnio(LocalDate fecha, int anio) {
+        if (fecha == null) {
+            throw new ReglaNegocioException("Elige la fecha programada.");
+        }
+        if (fecha.getYear() != anio) {
+            throw new ReglaNegocioException("La fecha debe quedar en " + anio + ", el año de su marca en el calendario. "
+                    + "Para otro año, prográmalo en el calendario de ese año.");
+        }
+    }
+
+    /**
+     * Cuando una marca se mueve de mes, su fecha programada conserva el día dentro del mes nuevo
+     * (si el mes es más corto, queda en su último día: 31 de marzo → 30 de abril).
+     */
+    public static LocalDate moverAlMes(LocalDate fecha, int anio, int mes) {
+        validarMes(mes);
+        YearMonth destino = YearMonth.of(anio, mes);
+        return destino.atDay(Math.min(fecha.getDayOfMonth(), destino.lengthOfMonth()));
     }
 
     /** JEFE_DEPTO solo para activos de su departamento; ENCARGADO_MANT para cualquiera; el resto solo consulta. */

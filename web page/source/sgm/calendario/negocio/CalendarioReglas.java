@@ -1,6 +1,10 @@
 package sgm.calendario.negocio;
 
+import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
 import java.util.function.Function;
 import sgm.calendario.modelo.TipoPrograma;
 import sgm.comun.ReglaNegocioException;
@@ -61,12 +65,45 @@ public final class CalendarioReglas {
      * suma carga. Devuelve null si no hay nada que advertir.
      */
     public static String advertenciaSaturacion(long cargaExistente, int mes, TipoPrograma tipo, Ejecutor ejecutor) {
+        return advertenciaSaturacion(cargaExistente, mes, tipo, ejecutor, null);
+    }
+
+    /**
+     * Igual que la anterior, pero si se conoce la carga del año (índice 0 = enero) sugiere los meses
+     * con menos preventivos internos para negociar el cambio.
+     */
+    public static String advertenciaSaturacion(long cargaExistente, int mes, TipoPrograma tipo, Ejecutor ejecutor,
+            long[] cargaAnual) {
         if (!cuentaParaCarga(tipo, ejecutor) || !saturado(cargaExistente)) {
             return null;
         }
-        return "Atención: " + nombreMes(mes) + " ya tiene " + cargaExistente
-                + " mantenimientos preventivos internos (umbral " + UMBRAL_SATURACION
-                + "). Se registró, pero conviene negociar otro mes con el Encargado de mantenimiento.";
+        String sugerencia = cargaAnual == null ? "" : mesesConMenosCarga(cargaAnual, mes, 3);
+        return "Se guardó, pero " + nombreMes(mes) + " está saturado: ya tenía " + cargaExistente
+                + " mantenimientos preventivos con personal interno y ahora son " + (cargaExistente + 1)
+                + " (se satura con " + UMBRAL_SATURACION + "). Si se puede, muévelo a un mes con menos carga"
+                + (sugerencia.isEmpty() ? "." : ", por ejemplo " + sugerencia + ".");
+    }
+
+    /**
+     * Los meses con menos carga (sin contar el mes excluido ni los saturados), en orden de carga y
+     * luego de calendario. Ejemplo: "Enero (0), Febrero (0) o Abril (1)". Cadena vacía si no hay.
+     */
+    public static String mesesConMenosCarga(long[] carga, int mesExcluido, int cuantos) {
+        List<Integer> meses = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            if (m != mesExcluido && !saturado(carga[m - 1])) {
+                meses.add(m);
+            }
+        }
+        meses.sort(Comparator.comparingLong((Integer m) -> carga[m - 1]).thenComparing(m -> m));
+        List<String> textos = new ArrayList<>();
+        for (Integer m : meses.subList(0, Math.min(cuantos, meses.size()))) {
+            textos.add(nombreMes(m) + " (" + carga[m - 1] + ")");
+        }
+        if (textos.size() <= 1) {
+            return String.join("", textos);
+        }
+        return String.join(", ", textos.subList(0, textos.size() - 1)) + " o " + textos.get(textos.size() - 1);
     }
 
     /**
@@ -85,8 +122,17 @@ public final class CalendarioReglas {
     public static void validarDesfase(int mesProgramado, int mesReal, String justificacion) {
         validarMes(mesReal);
         if (mesReal != mesProgramado && Texto.vacio(justificacion)) {
-            throw new ReglaNegocioException("Se realizó en " + nombreMes(mesReal) + " pero estaba programado en "
-                    + nombreMes(mesProgramado) + ": captura la justificación del desfase.");
+            throw new ReglaNegocioException("Se hizo en " + nombreMes(mesReal) + " pero estaba programado en "
+                    + nombreMes(mesProgramado) + ": escribe por qué cambió de mes (justificación del desfase).");
+        }
+    }
+
+    /** No se puede marcar como realizado en un mes que todavía no llega. */
+    public static void validarMesRealNoFuturo(int anio, int mesReal, YearMonth hoy) {
+        validarMes(mesReal);
+        if (YearMonth.of(anio, mesReal).isAfter(hoy)) {
+            throw new ReglaNegocioException(nombreMes(mesReal) + " " + anio
+                    + " todavía no llega: solo se marca como realizado lo que ya se hizo.");
         }
     }
 

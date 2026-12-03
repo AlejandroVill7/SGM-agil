@@ -2,6 +2,7 @@ package sgm.calendario.negocio;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.time.YearMonth;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,35 @@ class CalendarioReglasTest {
         assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarDesfase(6, 7, null));
         assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarDesfase(6, 7, "   "));
         assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarDesfase(6, 13, "x"));
+    }
+
+    @Test
+    @DisplayName("La advertencia de saturación dice cuántos quedan y sugiere meses con menos carga")
+    void advertenciaConSugerencia() {
+        long[] carga = {0, 2, 1, 0, 4, 0, 0, 0, 5, 3, 3, 3};
+        String adv = CalendarioReglas.advertenciaSaturacion(4, 5, TipoPrograma.PREVENTIVO, Ejecutor.INTERNO, carga);
+        assertTrue(adv.contains("Mayo"));
+        assertTrue(adv.contains("ahora son 5"));
+        assertTrue(adv.contains("Enero (0), Abril (0) o Junio (0)"));
+    }
+
+    @Test
+    @DisplayName("Meses con menos carga: excluye el mes elegido y los saturados")
+    void mesesConMenosCarga() {
+        long[] carga = {4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 2, 1};
+        assertEquals("Diciembre (1) o Noviembre (2)", CalendarioReglas.mesesConMenosCarga(carga, 1, 3));
+        assertEquals("Noviembre (2)", CalendarioReglas.mesesConMenosCarga(carga, 12, 3));
+        assertEquals("", CalendarioReglas.mesesConMenosCarga(carga, 12, 0));
+    }
+
+    @Test
+    @DisplayName("No se marca como realizado en un mes que todavía no llega")
+    void mesRealNoFuturo() {
+        YearMonth hoy = YearMonth.of(2026, 12);
+        assertDoesNotThrow(() -> CalendarioReglas.validarMesRealNoFuturo(2026, 12, hoy));
+        assertDoesNotThrow(() -> CalendarioReglas.validarMesRealNoFuturo(2026, 1, hoy));
+        assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarMesRealNoFuturo(2027, 1, hoy));
+        assertThrows(ReglaNegocioException.class, () -> CalendarioReglas.validarMesRealNoFuturo(2026, 13, hoy));
     }
 
     @Test

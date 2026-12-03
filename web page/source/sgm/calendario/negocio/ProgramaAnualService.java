@@ -1,6 +1,7 @@
 package sgm.calendario.negocio;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
@@ -88,7 +89,8 @@ public class ProgramaAnualService {
 
         long cargaExistente = programaFacade.cargaPreventivaInterna(anio, mes,
                 existente == null ? null : existente.getId());
-        String advertencia = CalendarioReglas.advertenciaSaturacion(cargaExistente, mes, tipo, ejecutor);
+        String advertencia = CalendarioReglas.advertenciaSaturacion(cargaExistente, mes, tipo, ejecutor,
+                cargaPorMes(anio));
 
         ProgramaAnual p;
         boolean movido = existente != null;
@@ -134,6 +136,7 @@ public class ProgramaAnualService {
         if (p.getEstado() == EstadoPrograma.REALIZADO) {
             throw new ReglaNegocioException("Ya estaba marcado como realizado.");
         }
+        CalendarioReglas.validarMesRealNoFuturo(p.getAnio(), mesReal, YearMonth.now());
         CalendarioReglas.validarDesfase(p.getMes(), mesReal, justificacion);
         p.setEstado(EstadoPrograma.REALIZADO);
         p.setMesReal(mesReal);

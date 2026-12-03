@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.Serializable;
 import java.time.Year;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.TreeSet;
 import sgm.activos.modelo.Activo;
 import sgm.activos.negocio.ActivoService;
+import sgm.calendario.modelo.EstadoPrograma;
 import sgm.calendario.modelo.ProgramaAnual;
 import sgm.calendario.modelo.TipoPrograma;
 import sgm.calendario.negocio.CalendarioReglas;
@@ -60,13 +62,24 @@ public class CalendarioBean implements Serializable {
     private Ejecutor ejecutor = Ejecutor.INTERNO;
     private Integer mes;
 
-    // Marcar realizado
+    // Panel deslizable: null (cerrado), PANEL_PROGRAMAR o PANEL_DETALLE
+    static final String PANEL_PROGRAMAR = "programar";
+    static final String PANEL_DETALLE = "detalle";
+    private String panel;
+
+    // Detalle de un registro: marcar realizado o moverlo de mes
     private ProgramaAnual seleccionado;
     private Integer mesReal;
     private String justificacion;
 
     @PostConstruct
     void init() {
+        cargar();
+    }
+
+    /** Botón "Ver" de los filtros: cierra el panel (el registro abierto puede ser de otro año). */
+    public void ver() {
+        cerrarPanel();
         cargar();
     }
 
@@ -77,10 +90,15 @@ public class CalendarioBean implements Serializable {
                 porActivo.computeIfAbsent(p.getActivo().getId(), k -> new FilaCalendario(p.getActivo())).agregar(p);
             }
             filas = new ArrayList<>(porActivo.values());
-            long[] c = programaService.cargaPorMes(anio);
+            // La carga siempre es de todo el año y todos los departamentos (no depende de los filtros)
             carga = new ArrayList<>();
-            for (int i = 0; i < 12; i++) {
-                carga.add(new CargaMes(i + 1, c[i]));
+            for (int m = 1; m <= 12; m++) {
+                carga.add(new CargaMes(m));
+            }
+            for (ProgramaAnual p : programaService.listar(anio, null, null)) {
+                if (CalendarioReglas.cuentaParaCarga(p.getTipo(), p.getEjecutor())) {
+                    carga.get(p.getMes() - 1).getActivos().add(p.getActivo().getCodigoInterno());
+                }
             }
             if (seleccionado != null) {
                 seleccionado = programaService.obtener(seleccionado.getId());
@@ -90,36 +108,81 @@ public class CalendarioBean implements Serializable {
         }
     }
 
+    /** Botón "+ Programar": abre el panel con el formulario vacío. */
+    public void abrirProgramar() {
+        seleccionado = null;
+        activoId = null;
+        tipo = TipoPrograma.PREVENTIVO;
+        ejecutor = Ejecutor.INTERNO;
+        mes = null;
+        panel = PANEL_PROGRAMAR;
+    }
+
+    public void cerrarPanel() {
+        panel = null;
+        seleccionado = null;
+    }
+
     public void programar() {
         try {
             ResultadoProgramacion r = programaService.programar(activoId, anio, tipo, ejecutor,
                     mes == null ? 0 : mes, sesion.getUsuarioId());
             ProgramaAnual p = r.getPrograma();
-            FacesUtil.info((r.isMovido() ? "Se movió " : "Se programó ") + p.getTipo().getEtiqueta().toLowerCase()
+            FacesUtil.info((r.isMovido() ? "Listo: se movió " : "Listo: se programó ") + p.getTipo().getEtiqueta().toLowerCase()
                     + " de " + p.getActivo().getEtiqueta() + " a " + CalendarioReglas.nombreMes(p.getMes()) + " "
                     + p.getAnio() + ".");
             if (r.isConAdvertencia()) {
                 FacesUtil.advertencia(r.getAdvertencia());
             }
+            cerrarPanel();
             cargar();
         } catch (RuntimeException e) {
             FacesUtil.error(e);
         }
     }
 
-    /** Selecciona un registro de la cuadrícula: abre "marcar realizado" y precarga el formulario de mover. */
+    /** Clic en una marca de la cuadrícula: abre el panel con su detalle y precarga "mover". */
     public void seleccionar(ProgramaAnual p) {
         seleccionado = p;
-        mesReal = p.getMes();
+        int max = mesMaximoRealizado(p.getAnio());
+        mesReal = max == 0 ? null : Math.min(p.getMes(), max);
         justificacion = null;
         activoId = p.getActivo().getId();
         tipo = p.getTipo();
         ejecutor = p.getEjecutor();
         mes = p.getMes();
+        panel = PANEL_DETALLE;
     }
 
-    public void cancelarSeleccion() {
-        seleccionado = null;
+    /** Último mes que se puede elegir como "mes real" en ese año: 0 si el año aún no empieza. */
+    private int mesMaximoRealizado(int anioPrograma) {
+        YearMonth hoy = YearMonth.now();
+        if (anioPrograma > hoy.getYear()) {
+            return 0;
+        }
+        return anioPrograma < hoy.getYear() ? 12 : hoy.getMonthValue();
+    }
+
+    /** Texto corto de la marca en la cuadrícula: P/C, "e" si es externo, ✓ realizado, ↻ movido, →Mes real. */
+    public String marca(ProgramaAnual p) {
+        StringBuilder sb = new StringBuilder(p.getTipo() == TipoPrograma.PREVENTIVO ? "P" : "C");
+        if (p.getEjecutor() == Ejecutor.EXTERNO) {
+            sb.append('e');
+        }
+        if (p.getEstado() == EstadoPrograma.REALIZADO) {
+            sb.append(" ✓");
+        } else if (p.getEstado() == EstadoPrograma.REPROGRAMADO) {
+            sb.append(" ↻");
+        }
+        if (p.isConDesfase()) {
+            sb.append(" →").append(CalendarioReglas.MESES_CORTOS[p.getMesReal() - 1]);
+        }
+        return sb.toString();
+    }
+
+    /** Su mes ya pasó y no se ha marcado como realizado. */
+    public boolean atrasado(ProgramaAnual p) {
+        return p.getEstado() != EstadoPrograma.REALIZADO && YearMonth.of(p.getAnio(), p.getMes()).isBefore(YearMonth.now());
     }
 
     public void marcarRealizado() {
@@ -129,9 +192,10 @@ public class CalendarioBean implements Serializable {
         try {
             ProgramaAnual p = programaService.marcarRealizado(seleccionado.getId(), mesReal == null ? 0 : mesReal,
                     justificacion, sesion.getUsuarioId());
-            FacesUtil.info(p.getTipo().getEtiqueta() + " de " + p.getActivo().getEtiqueta() + " marcado como realizado"
-                    + (p.isConDesfase() ? " con desfase justificado." : "."));
-            seleccionado = null;
+            FacesUtil.info("Listo: " + p.getTipo().getEtiqueta().toLowerCase() + " de " + p.getActivo().getEtiqueta()
+                    + " realizado en " + CalendarioReglas.nombreMes(p.getMesReal())
+                    + (p.isConDesfase() ? " (con desfase justificado)." : "."));
+            cerrarPanel();
             cargar();
         } catch (RuntimeException e) {
             FacesUtil.error(e);
@@ -171,6 +235,42 @@ public class CalendarioBean implements Serializable {
         return items;
     }
 
+    /** Meses para "¿En qué mes?": cada opción dice cuántos preventivos internos tiene ya. */
+    public List<SelectItem> getMesesConCarga() {
+        List<SelectItem> items = new ArrayList<>();
+        for (CargaMes c : carga) {
+            String etiqueta = CalendarioReglas.MESES[c.getMes() - 1] + " · " + c.getCarga()
+                    + (c.getCarga() == 1 ? " preventivo interno" : " preventivos internos")
+                    + (c.isSaturado() ? " ⚠ saturado" : "");
+            items.add(new SelectItem(c.getMes(), etiqueta));
+        }
+        return items;
+    }
+
+    /** Meses que se pueden elegir como "mes real" del registro abierto (hasta el mes actual). */
+    public List<SelectItem> getMesesRealizables() {
+        int max = seleccionado == null ? 12 : mesMaximoRealizado(seleccionado.getAnio());
+        return getMeses().subList(0, max);
+    }
+
+    /** Ejemplo: "Septiembre (5) y Mayo (4)". */
+    public String getMesesSaturadosTexto() {
+        List<String> textos = new ArrayList<>();
+        for (CargaMes c : carga) {
+            if (c.isSaturado()) {
+                textos.add(CalendarioReglas.MESES[c.getMes() - 1] + " (" + c.getCarga() + ")");
+            }
+        }
+        return textos.size() <= 1 ? String.join("", textos)
+                : String.join(", ", textos.subList(0, textos.size() - 1)) + " y " + textos.get(textos.size() - 1);
+    }
+
+    /** Columna del mes en curso (solo si se está viendo el año actual). */
+    public boolean esMesActual(int m) {
+        YearMonth hoy = YearMonth.now();
+        return anio == hoy.getYear() && m == hoy.getMonthValue();
+    }
+
     public List<String> getMesesCortos() { return List.of(CalendarioReglas.MESES_CORTOS); }
     public String nombreMes(Integer m) { return m == null ? "" : CalendarioReglas.nombreMes(m); }
     public String mesCorto(Integer m) { return m == null ? "" : CalendarioReglas.MESES_CORTOS[m - 1]; }
@@ -200,6 +300,8 @@ public class CalendarioBean implements Serializable {
     public Integer getMes() { return mes; }
     public void setMes(Integer mes) { this.mes = mes; }
     public ProgramaAnual getSeleccionado() { return seleccionado; }
+    public boolean isPanelProgramar() { return PANEL_PROGRAMAR.equals(panel); }
+    public boolean isPanelDetalle() { return PANEL_DETALLE.equals(panel) && seleccionado != null; }
     public Integer getMesReal() { return mesReal; }
     public void setMesReal(Integer mesReal) { this.mesReal = mesReal; }
     public String getJustificacion() { return justificacion; }
@@ -247,20 +349,21 @@ public class CalendarioBean implements Serializable {
         public List<ProgramaAnual> getProgramas() { return programas; }
     }
 
-    /** Carga de preventivos internos de un mes. */
+    /** Carga de preventivos internos de un mes y los activos (códigos) que la forman. */
     public static class CargaMes implements Serializable {
 
         private static final long serialVersionUID = 1L;
         private final int mes;
-        private final long carga;
+        private final List<String> activos = new ArrayList<>();
 
-        CargaMes(int mes, long carga) {
+        CargaMes(int mes) {
             this.mes = mes;
-            this.carga = carga;
         }
 
         public int getMes() { return mes; }
-        public long getCarga() { return carga; }
-        public boolean isSaturado() { return CalendarioReglas.saturado(carga); }
+        public List<String> getActivos() { return activos; }
+        public String getActivosTexto() { return String.join(", ", activos); }
+        public long getCarga() { return activos.size(); }
+        public boolean isSaturado() { return CalendarioReglas.saturado(getCarga()); }
     }
 }

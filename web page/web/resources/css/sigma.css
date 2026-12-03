@@ -473,28 +473,45 @@ body:has(section.login) .lateral { display: none; }
 .error-amable .acciones { margin-top: 1.5rem; }
 
 /* ---------- Calendario ---------- */
-.center_content:has(table.calendario) .tabla-scroll { margin-bottom: .5rem; }
+/* La cuadrícula tiene scroll propio (alto máximo): el encabezado de meses, la columna de activo
+   y la fila «Carga por mes» quedan fijos (sticky) mientras se desplaza. */
+.tabla-scroll.cal-scroll { overflow: auto; max-height: calc(100dvh - 7rem); margin-bottom: 1.5rem; overscroll-behavior: contain; }
 table.calendario {
-    border-collapse: collapse; width: 100%; min-width: 1100px; table-layout: fixed;
+    border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1100px; table-layout: fixed;
     background: var(--blanco); font-size: .85rem; font-variant-numeric: tabular-nums;
 }
-table.calendario th, table.calendario td { border: 1px solid var(--gris-200); padding: .4rem 2px; text-align: center; vertical-align: middle; }
-table.calendario tr > :first-child { border-left: 0; }
+table.calendario th, table.calendario td {
+    border: 0; border-right: 1px solid var(--gris-200); border-bottom: 1px solid var(--gris-200);
+    padding: .4rem 2px; text-align: center; vertical-align: middle; background: var(--blanco);
+}
 table.calendario tr > :last-child { border-right: 0; }
-table.calendario thead th { border-top: 0; }
-table.calendario tfoot td, table.calendario tfoot th { border-bottom: 0; }
 table.calendario thead th {
+    position: sticky; top: 0; z-index: 2;
     background: var(--gris-100); color: var(--gris-700); font-size: .76rem; font-weight: 700;
     letter-spacing: .05em; text-transform: uppercase; padding: .65rem .3rem; border-bottom: 2px solid var(--gris-200);
 }
-table.calendario th.col-activo { width: 220px; text-align: left; font-weight: normal; background: var(--blanco); color: var(--gris-900); padding: .5rem .75rem; line-height: 1.35; }
-table.calendario thead th.col-activo { background: var(--gris-100); color: var(--gris-700); font-weight: 700; }
+table.calendario th.col-activo {
+    position: sticky; left: 0; z-index: 1; width: 220px; text-align: left; font-weight: normal;
+    background: var(--blanco); color: var(--gris-900); padding: .5rem .75rem; line-height: 1.35; border-right: 2px solid var(--gris-200);
+}
+table.calendario thead th.col-activo { z-index: 3; background: var(--gris-100); color: var(--gris-700); font-weight: 700; }
 table.calendario th.col-activo .texto-suave { display: block; font-size: .78rem; margin-top: .1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-table.calendario tbody tr:hover > * { background: var(--dorado-claro); }
 table.calendario td.ocupada { background: #fcfcfd; }
-.fila-carga td, .fila-carga th { font-weight: 700; background: var(--gris-100) !important; border-top: 2px solid var(--gris-300) !important; }
-.fila-carga th.col-activo small { font-weight: normal; color: var(--gris-500); }
+/* Mes actual: encabezado dorado y columna en dorado claro */
+table.calendario thead th.mes-actual { background: var(--dorado); color: var(--blanco); }
+table.calendario td.mes-actual { background: #fbf6ec; box-shadow: inset 1px 0 0 var(--dorado), inset -1px 0 0 var(--dorado); }
+table.calendario tbody tr:hover > * { background: var(--dorado-claro); }
+/* Carga por mes: pegada abajo */
+.fila-carga td, .fila-carga th {
+    position: sticky; bottom: 0; z-index: 2; font-weight: 700;
+    background: var(--gris-100) !important; border-top: 2px solid var(--gris-300) !important; border-bottom: 0 !important;
+}
+table.calendario .fila-carga th.col-activo { z-index: 3; }
+.fila-carga th.col-activo small { display: block; font-weight: normal; color: var(--gris-500); line-height: 1.25; }
 .fila-carga td.saturado { background: #fbe0e2 !important; color: var(--rojo); outline: 2px solid var(--rojo); outline-offset: -2px; }
+.fila-carga .cal-marca { display: block; padding: .2rem 0; cursor: help; }
+
+/* Marcas: P = preventivo, C = calibración (borde punteado), e = externo, ✓ realizado, ↻ movido */
 .chip, a.chip:link, a.chip:visited {
     display: inline-block; margin: 1px; padding: .1rem .3rem; border-radius: 4px; font-weight: 700; font-size: .74rem; line-height: 1.4;
     color: var(--blanco); background: var(--gris-500); border: 2px solid transparent; text-decoration: none; white-space: nowrap;
@@ -504,6 +521,8 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
 .chip.pe-PROGRAMADO { opacity: .95; }
 .chip.pe-REPROGRAMADO { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 4px, transparent 4px 8px); }
 .chip.pe-REALIZADO { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+.chip.atrasado { outline: 2px dashed var(--rojo); outline-offset: 1px; }
+.cal-marca .chip:focus-visible, .cal-marca[tabindex]:focus-visible { outline: 3px solid var(--dorado); outline-offset: 1px; }
 .dep-marca { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; vertical-align: -1px; margin-right: .2rem; background: var(--gris-500); }
 .dep-0 { background-color: #691932 !important; }
 .dep-1 { background-color: #1f4e79 !important; }
@@ -511,12 +530,64 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); text-decorat
 .dep-3 { background-color: #8a5a00 !important; }
 .dep-4 { background-color: #5b2a73 !important; }
 .dep-5 { background-color: #4a4a50 !important; }
+
+/* Detalle al pasar el ratón o al enfocar con Tab (solo CSS, sin JavaScript).
+   Con anclaje CSS el detalle flota sobre la página junto a su marca y, si no cabe arriba,
+   se acomoda abajo o a un lado: así no lo corta el scroll de la tabla. */
+.cal-marca { display: inline-block; anchor-scope: --marca; }
+.cal-marca:hover, .cal-marca:focus-within { anchor-name: --marca; }
+.cal-tip {
+    display: none; position: fixed; z-index: 30; position-anchor: --marca;
+    position-area: top; position-try-fallbacks: flip-block, top span-right, bottom span-right, top span-left, bottom span-left;
+    margin: 6px; width: max-content; max-width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+    padding: .65rem .8rem; border-radius: var(--radio-sm); background: var(--gris-900); color: var(--blanco);
+    box-shadow: 0 6px 18px rgba(38, 38, 43, .28); pointer-events: none;
+    text-align: left; font-size: .8rem; font-weight: normal; line-height: 1.4; letter-spacing: 0; text-transform: none; white-space: normal;
+}
+.cal-marca:hover > .cal-tip, .cal-marca:focus-within > .cal-tip { display: block; }
+/* Navegadores sin anclaje CSS: el detalle va arriba de la marca */
+@supports not (position-area: top) {
+    .cal-marca { position: relative; }
+    .cal-tip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); }
+}
+.cal-tip-titulo { display: block; font-weight: 700; }
+.cal-tip-sub { display: block; color: #d6d6dc; margin-bottom: .4rem; }
+.cal-tip-datos { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; }
+.cal-tip-datos > span:nth-child(odd) { color: #b8b8c2; }
+.cal-tip-pie { display: block; margin-top: .45rem; color: var(--dorado); font-style: italic; }
+
+/* El mismo detalle dentro del panel deslizable, en claro */
+.cal-ficha {
+    margin: 0 0 1.5rem; padding: .9rem 1rem; font-size: .92rem; line-height: 1.45;
+    background: var(--gris-100); border-left: 4px solid var(--carmesi); border-radius: var(--radio-sm);
+}
+.cal-ficha .cal-tip-titulo { color: var(--vino); }
+.cal-ficha .cal-tip-sub, .cal-ficha .cal-tip-datos > span:nth-child(odd) { color: var(--gris-500); }
+.cal-pregunta { font-weight: 600; font-size: .92rem; color: var(--gris-700); }
+.cal-boton { align-self: flex-start; margin-top: .25rem; }
+
+/* Leyenda de símbolos y colores */
 .leyenda {
     display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; font-size: .82rem; color: var(--gris-700);
     margin: 0 0 1.5rem; padding: .75rem 1rem; background: var(--blanco); border: 1px solid var(--gris-200); border-radius: var(--radio);
 }
 .leyenda > span { display: inline-flex; align-items: center; gap: .3rem; }
 .leyenda .chip { background: var(--gris-500); margin: 0; }
+.leyenda.cal-leyenda { margin: 0 0 .75rem; gap: .55rem 1.75rem; }
+.leyenda-grupo { flex-wrap: wrap; gap: .3rem .75rem !important; }
+.leyenda-grupo > span { display: inline-flex; align-items: center; gap: .3rem; }
+.cal-muestra-mes { display: inline-block; width: 1rem; height: .8rem; border-radius: 2px; background: var(--dorado); }
+.cal-muestra-saturado {
+    display: inline-block; padding: 0 .3rem; font-weight: 700; color: var(--rojo);
+    background: #fbe0e2; outline: 2px solid var(--rojo); outline-offset: -2px; border-radius: 2px;
+}
+/* Teléfono: columna de activo más angosta para que se vean más meses */
+@media (max-width: 520px) {
+    .cal-scroll table.calendario { min-width: 820px; }
+    .cal-scroll table.calendario th.col-activo { width: 112px; padding: .4rem .5rem; }
+    .cal-scroll table.calendario th.col-activo .texto-suave { font-size: .72rem; }
+}
+
 
 /* ---------- Responsivo ---------- */
 @media (min-width: 1600px) {

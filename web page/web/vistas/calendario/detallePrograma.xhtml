@@ -1,0 +1,32 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core">
+    <!--
+      Detalle de un registro del calendario (parámetro "pr", un ProgramaAnual).
+      Se usa en el tooltip de cada marca de la cuadrícula y en el panel de detalle.
+      Solo lleva <span> para poder ir dentro de la celda de la tabla.
+    -->
+    <span class="cal-tip-titulo">#{pr.activo.codigoInterno} · #{pr.activo.nombre}</span>
+    <span class="cal-tip-sub">#{pr.activo.departamento.nombre}</span>
+    <span class="cal-tip-datos">
+        <span>Qué se hace</span>
+        <span>#{pr.tipo.etiqueta}</span>
+        <span>Quién lo hace</span>
+        <span>#{pr.ejecutor.clave == 'INTERNO' ? 'Personal interno del Centro' : 'Proveedor externo'}</span>
+        <span>Estado</span>
+        <span>#{pr.estado.etiqueta}#{pr.estado.clave == 'REPROGRAMADO' ? ' (se movió de mes)' : ''}#{calendarioBean.atrasado(pr) ? ' · atrasado' : ''}</span>
+        <span>Mes programado</span>
+        <span>#{calendarioBean.nombreMes(pr.mes)} #{pr.anio}</span>
+        <ui:fragment rendered="#{not empty pr.mesReal}">
+            <span>Se hizo en</span>
+            <span>#{calendarioBean.nombreMes(pr.mesReal)}#{pr.conDesfase ? ' (otro mes)' : ''}</span>
+        </ui:fragment>
+        <ui:fragment rendered="#{not empty pr.justificacionDesfase}">
+            <span>Justificación</span>
+            <span>#{pr.justificacionDesfase}</span>
+        </ui:fragment>
+        <span>Lo registró</span>
+        <span>#{pr.registradoPor.nombre} el <h:outputText value="#{pr.fechaRegistro}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy"/></h:outputText></span>
+    </span>
+</ui:composition>

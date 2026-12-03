@@ -2,6 +2,7 @@ package sgm.solicitudes.negocio;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,10 @@ import jakarta.ejb.Stateless;
 import sgm.activos.datos.ActivoFacade;
 import sgm.activos.modelo.Activo;
 import sgm.activos.modelo.EstadoActivo;
+import sgm.calendario.modelo.ProgramaAnual;
+import sgm.calendario.negocio.CalendarioReglas;
+import sgm.calendario.negocio.ProgramaAnualService;
+import sgm.calendario.negocio.ResultadoProgramacion;
 import sgm.comun.ReglaNegocioException;
 import sgm.comun.datos.UsuarioFacade;
 import sgm.comun.modelo.Ejecutor;
@@ -44,6 +49,9 @@ public class SolicitudService {
 
     @EJB
     private UsuarioFacade usuarioFacade;
+
+    @EJB
+    private ProgramaAnualService programaService;
 
     @EJB
     private BitacoraService bitacora;
@@ -221,6 +229,7 @@ public class SolicitudService {
         bitacora.registrar(usuarioId, "ELIMINAR", BitacoraService.ENT_SOLICITUD, s.getId(), "Se eliminó la solicitud "
                 + folio + " (" + s.getEstado() + ", " + s.getTipo() + ", " + activo.getEtiqueta() + "): "
                 + s.getDescripcion());
+        programaService.desligarSolicitud(s.getId());          // su marca del calendario queda sin solicitud
         List<String> archivos = evidenciaFacade.rutasDeSolicitud(s.getId());
         solicitudFacade.eliminarEvidencias(s.getId());
         solicitudFacade.remove(s);
@@ -331,6 +340,55 @@ public class SolicitudService {
         registrarExcepcion(s, aplicada, usuarioId);
         return s;
     }
+
+    /**
+     * Fecha programada (día) de una solicitud abierta. La cambia quien puede editar el calendario de ese activo
+     * (Encargado de mantenimiento: cualquiera; Jefe de departamento: los de su departamento).
+     * Si la solicitud viene del calendario, la fecha debe quedar en el año de su marca, y si cae en otro mes
+     * la marca se mueve a ese mes con las reglas del calendario (realizado, calibración después del preventivo
+     * y aviso de saturación).
+     *
+     * @return advertencia de saturación del calendario, o null
+     */
+    public String cambiarFechaProgramada(Long solicitudId, LocalDate fecha, Long usuarioId) {
+        Usuario u = UsuarioVigente.requerir(usuarioFacade, usuarioId);
+        SolicitudMantenimiento s = requerirAbierta(solicitudId);
+        Long depU = u.getDepartamento() == null ? null : u.getDepartamento().getId();
+        if (!CalendarioReglas.puedeEditar(u.getRol(), depU, s.getActivo().getDepartamento().getId())) {
+            throw new ReglaNegocioException(u.getRol() == Rol.JEFE_DEPTO
+                    ? "Solo puedes cambiar la fecha de solicitudes de activos de tu departamento."
+                    : "Solo el Encargado de mantenimiento o el Jefe del departamento del activo cambian la fecha.");
+        }
+        if (fecha == null) {
+            throw new ReglaNegocioException("Elige la fecha programada.");
+        }
+        LocalDate anterior = s.getFechaProgramada();
+        if (fecha.equals(anterior)) {
+            throw new ReglaNegocioException("Esa ya es la fecha programada.");
+        }
+
+        String advertencia = null;
+        String calendario = "";
+        ProgramaAnual p = programaService.deSolicitud(s.getId());
+        if (p != null) {
+            CalendarioReglas.validarFechaEnAnio(fecha, p.getAnio());
+            int mesAnterior = p.getMes();
+            if (fecha.getMonthValue() != mesAnterior) {
+                ResultadoProgramacion r = programaService.programar(p.getActivo().getId(), p.getAnio(), p.getTipo(),
+                        p.getEjecutor(), fecha.getMonthValue(), usuarioId);
+                advertencia = r.getAdvertencia();
+                calendario = "; en el calendario pasó de " + CalendarioReglas.nombreMes(mesAnterior) + " a "
+                        + CalendarioReglas.nombreMes(fecha.getMonthValue());
+            }
+        }
+        s.setFechaProgramada(fecha);
+        bitacora.registrar(usuarioId, "CAMBIO_FECHA", BitacoraService.ENT_SOLICITUD, s.getId(), s.getFolioCorto()
+                + ": fecha programada " + (anterior == null ? "(sin fecha)" : anterior.format(FMT_FECHA)) + " → "
+                + fecha.format(FMT_FECHA) + calendario);
+        return advertencia;
+    }
+
+    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // =========================================================================
     // Apoyo

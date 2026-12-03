@@ -18,6 +18,14 @@
         <span>#{pr.estado.etiqueta}#{pr.estado.clave == 'REPROGRAMADO' ? ' (se movió de mes)' : ''}#{calendarioBean.atrasado(pr) ? ' · atrasado' : ''}</span>
         <span>Mes programado</span>
         <span>#{calendarioBean.nombreMes(pr.mes)} #{pr.anio}</span>
+        <ui:fragment rendered="#{not empty pr.solicitud.fechaProgramada}">
+            <span>Fecha programada</span>
+            <span><h:outputText value="#{pr.solicitud.fechaProgramada}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText></span>
+        </ui:fragment>
+        <ui:fragment rendered="#{not empty pr.solicitud}">
+            <span>Solicitud</span>
+            <span>#{pr.solicitud.folioCorto} · #{pr.solicitud.estado.etiqueta}</span>
+        </ui:fragment>
         <ui:fragment rendered="#{not empty pr.mesReal}">
             <span>Se hizo en</span>
             <span>#{calendarioBean.nombreMes(pr.mesReal)}#{pr.conDesfase ? ' (otro mes)' : ''}</span>

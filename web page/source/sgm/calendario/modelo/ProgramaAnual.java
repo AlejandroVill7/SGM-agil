@@ -12,11 +12,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import sgm.activos.modelo.Activo;
 import sgm.comun.modelo.Ejecutor;
 import sgm.comun.modelo.Usuario;
+import sgm.solicitudes.modelo.SolicitudMantenimiento;
 
 /** Entrada del calendario anual compartido de mantenimiento preventivo y calibración. */
 @Entity
@@ -65,6 +67,11 @@ public class ProgramaAnual implements Serializable {
     @Column(name = "fecha_registro", nullable = false)
     private LocalDateTime fechaRegistro;
 
+    /** Solicitud de mantenimiento ligada: se crea la primera vez que se abre la marca desde el calendario. */
+    @OneToOne
+    @JoinColumn(name = "solicitud_id", unique = true)
+    private SolicitudMantenimiento solicitud;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Activo getActivo() { return activo; }
@@ -87,6 +94,8 @@ public class ProgramaAnual implements Serializable {
     public void setRegistradoPor(Usuario registradoPor) { this.registradoPor = registradoPor; }
     public LocalDateTime getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+    public SolicitudMantenimiento getSolicitud() { return solicitud; }
+    public void setSolicitud(SolicitudMantenimiento solicitud) { this.solicitud = solicitud; }
 
     /** Indica si se realizó en un mes distinto al programado. */
     public boolean isConDesfase() { return mesReal != null && mesReal != mes; }

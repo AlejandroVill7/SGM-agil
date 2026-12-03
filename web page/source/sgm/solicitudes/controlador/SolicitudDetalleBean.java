@@ -5,8 +5,13 @@ import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.Serializable;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import sgm.calendario.modelo.ProgramaAnual;
+import sgm.calendario.negocio.CalendarioReglas;
+import sgm.calendario.negocio.ProgramaAnualService;
 import sgm.comun.modelo.Bitacora;
 import sgm.comun.modelo.Ejecutor;
 import sgm.comun.modelo.Usuario;
@@ -21,7 +26,7 @@ import sgm.solicitudes.negocio.SolicitudService;
 
 /**
  * CRUD de solicitudes — VER (vistas/solicitudes/detalle.xhtml?id=N):
- * datos, historial y las acciones del ciclo de vida (estado, técnico, prioridad, ejecutor),
+ * datos, historial y las acciones del ciclo de vida (estado, técnico, prioridad, ejecutor, fecha programada),
  * Editar abre el panel deslizable ({@link SolicitudFormBean}) y Eliminar el modal ({@link SolicitudEliminarBean}).
  */
 @Named
@@ -36,6 +41,9 @@ public class SolicitudDetalleBean implements Serializable {
     @EJB
     private BitacoraService bitacoraService;
 
+    @EJB
+    private ProgramaAnualService programaService;
+
     @Inject
     private SesionBean sesion;
 
@@ -43,6 +51,7 @@ public class SolicitudDetalleBean implements Serializable {
     private SolicitudMantenimiento solicitud;
     private List<Bitacora> historial;
     private Map<String, Integer> posiciones;
+    private ProgramaAnual programa;     // marca del calendario ligada (null si no viene del calendario)
 
     // Formularios de acciones
     private EstadoSolicitud nuevoEstado;
@@ -53,6 +62,7 @@ public class SolicitudDetalleBean implements Serializable {
     private Ejecutor nuevoEjecutor;
     private boolean excepcion;
     private String motivoExcepcion;
+    private LocalDate fechaProgramada;
 
     /** viewAction: carga la solicitud; si no existe vuelve a la lista. */
     public String cargar() {
@@ -68,6 +78,8 @@ public class SolicitudDetalleBean implements Serializable {
         nuevoEjecutor = solicitud.getEjecutor();
         tecnicoId = solicitud.getTecnico() == null ? null : solicitud.getTecnico().getId();
         trabajoRealizado = solicitud.getTrabajoRealizado();
+        programa = programaService.deSolicitud(id);
+        fechaProgramada = solicitud.getFechaProgramada();
         return null;
     }
 
@@ -115,6 +127,24 @@ public class SolicitudDetalleBean implements Serializable {
                     sesion.getUsuarioId());
             return recargar("Ejecutor: " + s.getEjecutor().getEtiqueta()
                     + (s.isExcepcionGarantia() ? " (con excepción de garantía/póliza registrada)." : "."));
+        } catch (RuntimeException e) {
+            FacesUtil.error(e);
+            return null;
+        }
+    }
+
+    public String cambiarFecha() {
+        try {
+            int mesAntes = programa == null ? 0 : programa.getMes();
+            String advertencia = solicitudService.cambiarFechaProgramada(id, fechaProgramada, sesion.getUsuarioId());
+            String movida = programa != null && fechaProgramada.getMonthValue() != mesAntes
+                    ? " Su marca del calendario se movió a " + CalendarioReglas.nombreMes(fechaProgramada.getMonthValue())
+                    + "." : "";
+            if (advertencia != null) {
+                FacesUtil.advertencia(advertencia);
+            }
+            return recargar("Fecha programada: " + fechaProgramada.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + "." + movida);
         } catch (RuntimeException e) {
             FacesUtil.error(e);
             return null;
@@ -183,9 +213,38 @@ public class SolicitudDetalleBean implements Serializable {
                 && esGestor();
     }
 
+    /** Quien puede editar el calendario de este activo: Encargado de mantenimiento o Jefe de su departamento. */
+    private boolean editaCalendario() {
+        return CalendarioReglas.puedeEditar(sesion.getRol(), sesion.getDepartamentoId(),
+                solicitud.getActivo().getDepartamento().getId());
+    }
+
+    public boolean isPuedeCambiarFecha() {
+        return solicitud != null && solicitud.isAbierta() && editaCalendario();
+    }
+
+    /** El enlace al calendario abre el panel para marcar realizado o mover solo a quien puede editarlo. */
+    public boolean isPuedeEditarPrograma() {
+        return programa != null && solicitud != null && editaCalendario();
+    }
+
+    /** Límites del selector de fecha: el año de la marca del calendario (vacío si no viene del calendario). */
+    public String getFechaMin() {
+        return programa == null ? null : programa.getAnio() + "-01-01";
+    }
+
+    public String getFechaMax() {
+        return programa == null ? null : programa.getAnio() + "-12-31";
+    }
+
+    public String nombreMes(int mes) {
+        return CalendarioReglas.nombreMes(mes);
+    }
+
     /** true si hay al menos un panel de acciones que mostrar (si no, los datos ocupan todo el ancho). */
     public boolean isHayAcciones() {
-        return isPuedeCambiarEstado() || isPuedeAsignarTecnico() || isPuedeCambiarPrioridad() || isPuedeCambiarEjecutor();
+        return isPuedeCambiarEstado() || isPuedeAsignarTecnico() || isPuedeCambiarPrioridad() || isPuedeCambiarEjecutor()
+                || isPuedeCambiarFecha();
     }
 
     public boolean isActivoConCobertura() {
@@ -212,6 +271,9 @@ public class SolicitudDetalleBean implements Serializable {
     public void setId(Long id) { this.id = id; }
     public SolicitudMantenimiento getSolicitud() { return solicitud; }
     public List<Bitacora> getHistorial() { return historial; }
+    public ProgramaAnual getPrograma() { return programa; }
+    public LocalDate getFechaProgramada() { return fechaProgramada; }
+    public void setFechaProgramada(LocalDate fechaProgramada) { this.fechaProgramada = fechaProgramada; }
     public EstadoSolicitud getNuevoEstado() { return nuevoEstado; }
     public void setNuevoEstado(EstadoSolicitud nuevoEstado) { this.nuevoEstado = nuevoEstado; }
     public String getTrabajoRealizado() { return trabajoRealizado; }

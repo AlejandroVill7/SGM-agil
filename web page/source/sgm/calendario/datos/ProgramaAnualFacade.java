@@ -63,4 +63,20 @@ public class ProgramaAnualFacade extends AbstractFacade<ProgramaAnual> {
         return em.createQuery("SELECT DISTINCT p.anio FROM ProgramaAnual p ORDER BY p.anio", Integer.class)
                 .getResultList();
     }
+
+    /** Marca ligada a la solicitud, o null. */
+    public ProgramaAnual porSolicitud(Long solicitudId) {
+        List<ProgramaAnual> r = em.createQuery("SELECT p FROM ProgramaAnual p WHERE p.solicitud.id = :id",
+                ProgramaAnual.class).setParameter("id", solicitudId).getResultList();
+        return r.isEmpty() ? null : r.get(0);
+    }
+
+    /** Quita el enlace de la marca con la solicitud (antes de eliminar la solicitud) y lo escribe ya en la BD. */
+    public void desligar(Long solicitudId) {
+        ProgramaAnual p = porSolicitud(solicitudId);
+        if (p != null) {
+            p.setSolicitud(null);
+            em.flush();
+        }
+    }
 }

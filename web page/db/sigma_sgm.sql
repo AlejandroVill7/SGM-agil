@@ -133,6 +133,7 @@ CREATE TABLE solicitudes_mantenimiento (
     fecha_inicio        TIMESTAMP,
     fecha_cierre        TIMESTAMP,
     trabajo_realizado   VARCHAR(2000),
+    fecha_programada    DATE,
     CONSTRAINT uq_solicitudes_folio UNIQUE (folio),
     CONSTRAINT ck_solicitudes_folio CHECK (folio ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
     CONSTRAINT ck_solicitudes_tipo CHECK (tipo IN ('PREVENTIVO', 'CORRECTIVO')),
@@ -147,6 +148,12 @@ CREATE INDEX ix_solicitudes_activo ON solicitudes_mantenimiento (activo_id);
 CREATE INDEX ix_solicitudes_departamento ON solicitudes_mantenimiento (departamento_id);
 CREATE INDEX ix_solicitudes_solicitante ON solicitudes_mantenimiento (solicitante_id);
 CREATE INDEX ix_solicitudes_tecnico ON solicitudes_mantenimiento (tecnico_id);
+
+-- Cada marca del calendario puede tener su solicitud (se crea al abrirla desde el calendario).
+-- La columna se agrega aquí porque programa_anual se crea antes que solicitudes_mantenimiento.
+ALTER TABLE programa_anual
+    ADD COLUMN solicitud_id BIGINT REFERENCES solicitudes_mantenimiento (id) ON DELETE SET NULL,
+    ADD CONSTRAINT uq_programa_solicitud UNIQUE (solicitud_id);
 
 -- -------------------------------------------------------------------------------------
 -- 6. Evidencias (en C4 solo tabla y entidad)

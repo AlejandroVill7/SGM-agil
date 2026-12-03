@@ -3,7 +3,8 @@
   CRUD de Solicitudes — VER (detalle.xhtml?id=N). Bean: solicitudDetalleBean.
     - Encabezado: folio, estado, prioridad y los botones Editar (panel, solo Pendiente) y Eliminar (modal).
     - Izquierda: datos de la solicitud, evidencias fotográficas (galería y subir) e historial de la bitácora.
-    - Derecha: acciones del ciclo de vida según el rol (estado, técnico, prioridad, ejecutor).
+    - Derecha: acciones del ciclo de vida según el rol (estado, técnico, prioridad, ejecutor y fecha programada).
+    - Si viene del calendario anual, muestra su marca y la fecha programada mueve esa marca de mes.
 -->
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
@@ -83,6 +84,18 @@
                                 <h:outputText value=" — excepción de garantía: #{s.motivoExcepcion}" rendered="#{s.excepcionGarantia}"/></dd>
                             <dt>Técnico</dt><dd>#{empty s.tecnico ? 'Sin asignar' : s.tecnico.nombre}</dd>
                             <dt>Autorizada por</dt><dd>#{empty s.autorizadaPor ? '—' : s.autorizadaPor.nombre}</dd>
+                            <dt>Fecha programada</dt>
+                            <dd><h:outputText value="#{s.fechaProgramada}" rendered="#{not empty s.fechaProgramada}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+                                <h:outputText value="Sin fecha" styleClass="texto-suave" rendered="#{empty s.fechaProgramada}"/></dd>
+                            <ui:fragment rendered="#{not empty solicitudDetalleBean.programa}">
+                                <ui:param name="pa" value="#{solicitudDetalleBean.programa}"/>
+                                <dt>Calendario anual</dt>
+                                <dd>#{pa.tipo.etiqueta} en #{solicitudDetalleBean.nombreMes(pa.mes)} #{pa.anio} · #{pa.estado.etiqueta}
+                                    <h:link outcome="/vistas/calendario/calendario" styleClass="enlace-calendario"
+                                            value="#{solicitudDetalleBean.puedeEditarPrograma ? 'Marcar realizado o mover en el calendario' : 'Ver en el calendario'}">
+                                        <f:param name="programa" value="#{pa.id}"/>
+                                    </h:link></dd>
+                            </ui:fragment>
                             <dt>Fecha de inicio</dt>
                             <dd><h:outputText value="#{s.fechaInicio}" rendered="#{not empty s.fechaInicio}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
                                 <h:outputText value="—" rendered="#{empty s.fechaInicio}"/></dd>
@@ -181,6 +194,22 @@
                 <!-- ===== Columna lateral: acciones del ciclo de vida ===== -->
                 <ui:fragment rendered="#{solicitudDetalleBean.hayAcciones}">
                 <aside class="detalle-acciones">
+
+                    <h:form id="frmFecha" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarFecha}">
+                        <h2>Fecha programada</h2>
+                        <sgm:campoFormulario etiqueta="Fecha" obligatorio="true">
+                            <h:inputText id="fechaProgramada" value="#{solicitudDetalleBean.fechaProgramada}" required="true"
+                                         requiredMessage="Elige la fecha programada." converterMessage="Fecha inválida."
+                                         p:type="date" p:min="#{solicitudDetalleBean.fechaMin}" p:max="#{solicitudDetalleBean.fechaMax}">
+                                <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                            </h:inputText>
+                        </sgm:campoFormulario>
+                        <ui:fragment rendered="#{not empty solicitudDetalleBean.programa}">
+                            <small class="campo-ayuda">Viene del calendario #{solicitudDetalleBean.programa.anio}: si eliges
+                                otro mes, su marca en el calendario se mueve a ese mes.</small>
+                        </ui:fragment>
+                        <h:commandButton id="btnFecha" value="Guardar fecha" action="#{solicitudDetalleBean.cambiarFecha}" styleClass="btn btn-primario"/>
+                    </h:form>
 
                     <h:form id="frmEstado" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarEstado}">
                         <h2>Cambiar estado</h2>

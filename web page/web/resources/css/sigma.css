@@ -1009,3 +1009,6 @@ a.visor-original:link, a.visor-original:visited { color: var(--blanco); font-wei
 /* ---------- PDF de solicitud ---------- */
 /* Botón «Ver PDF» (detalle) y «PDF» (lista): el .btn de siempre con un acento dorado a la izquierda. */
 .btn-pdf, a.btn-pdf:link, a.btn-pdf:visited { border-left: 3px solid var(--dorado); }
+
+/* Enlace de la solicitud a su marca del calendario */
+.enlace-calendario { margin-left: .5rem; white-space: nowrap; }

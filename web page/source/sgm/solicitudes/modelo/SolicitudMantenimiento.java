@@ -92,6 +92,38 @@ public class SolicitudMantenimiento implements Serializable {
     @Column(name = "trabajo_realizado", length = 2000)
     private String trabajoRealizado;
 
+
+    @ManyToOne
+    @JoinColumn(name = "calidad_validada_por")
+    private Usuario calidadValidadaPor;
+
+    @Column(name = "calidad_fecha")
+    private LocalDateTime calidadFecha;
+
+    @Column(name = "calidad_firma", length = 64)
+    private String calidadFirma;
+
+    @Column(name = "calidad_observaciones", length = 500)
+    private String calidadObservaciones;
+
+    /** PNG de la firma dibujada (BYTEA). Es null en las validaciones anteriores a la firma manuscrita. */
+    @Column(name = "calidad_firma_imagen")
+    private byte[] calidadFirmaImagen;
+
+    public Usuario getCalidadValidadaPor() { return calidadValidadaPor; }
+    public void setCalidadValidadaPor(Usuario usuario) { this.calidadValidadaPor = usuario; }
+    public LocalDateTime getCalidadFecha() { return calidadFecha; }
+    public void setCalidadFecha(LocalDateTime fecha) { this.calidadFecha = fecha; }
+    public String getCalidadFirma() { return calidadFirma; }
+    public void setCalidadFirma(String firma) { this.calidadFirma = firma; }
+    public String getCalidadObservaciones() { return calidadObservaciones; }
+    public void setCalidadObservaciones(String observaciones) { this.calidadObservaciones = observaciones; }
+    public byte[] getCalidadFirmaImagen() { return calidadFirmaImagen; }
+    public void setCalidadFirmaImagen(byte[] imagen) { this.calidadFirmaImagen = imagen; }
+    public boolean isValidadaCalidad() {
+        return calidadValidadaPor != null && calidadFecha != null && calidadFirma != null;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getFolio() { return folio; }

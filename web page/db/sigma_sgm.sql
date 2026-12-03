@@ -133,6 +133,14 @@ CREATE TABLE solicitudes_mantenimiento (
     fecha_inicio        TIMESTAMP,
     fecha_cierre        TIMESTAMP,
     trabajo_realizado   VARCHAR(2000),
+    calidad_validada_por BIGINT REFERENCES usuarios (id),
+    calidad_fecha       TIMESTAMP,
+    calidad_firma       CHAR(64),
+    calidad_observaciones VARCHAR(500),
+    calidad_firma_imagen BYTEA,   -- PNG de la firma dibujada; null en validaciones anteriores a la firma manuscrita
+    CONSTRAINT ck_solicitudes_calidad CHECK (
+        (calidad_validada_por IS NULL AND calidad_fecha IS NULL AND calidad_firma IS NULL)
+        OR (calidad_validada_por IS NOT NULL AND calidad_fecha IS NOT NULL AND calidad_firma IS NOT NULL)),
     CONSTRAINT uq_solicitudes_folio UNIQUE (folio),
     CONSTRAINT ck_solicitudes_folio CHECK (folio ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
     CONSTRAINT ck_solicitudes_tipo CHECK (tipo IN ('PREVENTIVO', 'CORRECTIVO')),

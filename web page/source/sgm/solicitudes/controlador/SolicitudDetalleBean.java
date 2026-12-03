@@ -5,6 +5,7 @@ import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.Serializable;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import sgm.comun.modelo.Bitacora;
@@ -16,6 +17,7 @@ import sgm.seguridad.controlador.SesionBean;
 import sgm.solicitudes.modelo.EstadoSolicitud;
 import sgm.solicitudes.modelo.Prioridad;
 import sgm.solicitudes.modelo.SolicitudMantenimiento;
+import sgm.solicitudes.negocio.CalidadReglas;
 import sgm.solicitudes.negocio.SolicitudReglas;
 import sgm.solicitudes.negocio.SolicitudService;
 
@@ -45,6 +47,9 @@ public class SolicitudDetalleBean implements Serializable {
     private Map<String, Integer> posiciones;
 
     // Formularios de acciones
+    private boolean firmar;               // parámetro ?firmar=true: abre el pop-up de firma de calidad
+    private String firmaPng;               // firma dibujada (data URL PNG), la llena firma.js
+    private String observacionesCalidad;
     private EstadoSolicitud nuevoEstado;
     private String trabajoRealizado;
     private Long tecnicoId;
@@ -72,6 +77,56 @@ public class SolicitudDetalleBean implements Serializable {
     }
 
     // ---------- Acciones del ciclo de vida ----------
+
+    /** Calidad confirma el pop-up: guarda la firma dibujada y vuelve al detalle (sin el pop-up). */
+    public String validarCalidad() {
+        try {
+            solicitudService.validarCalidad(id, firmaPng, observacionesCalidad, sesion.getUsuarioId());
+            return recargar("Validación de calidad firmada.");
+        } catch (RuntimeException e) {
+            FacesUtil.error(e);
+            firmaPng = null;   // el recuadro vuelve en blanco: hay que dibujar otra vez
+            return null;
+        }
+    }
+
+    /** El pop-up solo se abre con ?firmar=true y si el usuario puede validar. */
+    public boolean isFirmando() {
+        return firmar && isPuedeValidarCalidad();
+    }
+
+    public boolean isPuedeValidarCalidad() {
+        return solicitud != null && CalidadReglas.puedeValidar(sesion.getRol(), solicitud.getActivo().isImpactaCalidad(),
+                solicitud.getEstado(), solicitud.isValidadaCalidad());
+    }
+
+    /** Badge «Pendiente de calidad»: solo en solicitudes abiertas (las ya cerradas no esperan nada). */
+    public boolean isPendienteCalidad() {
+        return solicitud != null && solicitud.isAbierta() && CalidadReglas.requiereValidacion(solicitud.getActivo().isImpactaCalidad(),
+                solicitud.isValidadaCalidad());
+    }
+
+    public boolean isAvisoCalidad() {
+        return isPendienteCalidad() && esGestor() && (solicitud.getEstado() == EstadoSolicitud.EN_PROCESO
+                || solicitud.getEstado() == EstadoSolicitud.ESPERA_PROVEEDOR);
+    }
+
+    public String getFirmaCalidadCorta() {
+        return solicitud == null ? "" : CalidadReglas.firmaCorta(solicitud.getCalidadFirma());
+    }
+
+    /** Firma dibujada lista para un {@code <img src>}; null si la validación no tiene imagen. */
+    public String getFirmaCalidadImagen() {
+        byte[] png = solicitud == null ? null : solicitud.getCalidadFirmaImagen();
+        return png == null ? null : "data:image/png;base64," + Base64.getEncoder().encodeToString(png);
+    }
+
+    public boolean isFirmar() { return firmar; }
+    public void setFirmar(boolean firmar) { this.firmar = firmar; }
+    public String getFirmaPng() { return firmaPng; }
+    public void setFirmaPng(String firmaPng) { this.firmaPng = firmaPng; }
+    public String getObservacionesCalidad() { return observacionesCalidad; }
+    public void setObservacionesCalidad(String observaciones) { this.observacionesCalidad = observaciones; }
 
     public String cambiarEstado() {
         try {
@@ -185,7 +240,8 @@ public class SolicitudDetalleBean implements Serializable {
 
     /** true si hay al menos un panel de acciones que mostrar (si no, los datos ocupan todo el ancho). */
     public boolean isHayAcciones() {
-        return isPuedeCambiarEstado() || isPuedeAsignarTecnico() || isPuedeCambiarPrioridad() || isPuedeCambiarEjecutor();
+        return isPuedeCambiarEstado() || isPuedeAsignarTecnico() || isPuedeCambiarPrioridad() || isPuedeCambiarEjecutor()
+                || isPuedeValidarCalidad();
     }
 
     public boolean isActivoConCobertura() {

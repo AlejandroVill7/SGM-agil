@@ -1,0 +1,54 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:p="jakarta.faces.passthrough">
+    <!--
+      Modal de firma de la validación de calidad (?firmar=true). Bean: solicitudDetalleBean.
+      Calidad dibuja su firma con el mouse o el dedo (resources/js/firma.js) y confirma con «✓ Firmar».
+      Igual que el modal de eliminar: se abre con el parámetro de la URL y se cierra volviendo al detalle sin él.
+      Parámetro del ui:include:
+        volverId  id de la solicitud (el detalle donde está el modal)
+      La página declara el viewParam "firmar" de solicitudDetalleBean.
+    -->
+    <ui:fragment rendered="#{solicitudDetalleBean.firmando}">
+
+        <!-- Fondo oscuro: un clic fuera cierra sin firmar -->
+        <h:link outcome="/vistas/solicitudes/detalle" styleClass="modal-fondo" title="Cerrar" p:aria-label="Cerrar">
+            <f:param name="id" value="#{volverId}"/>
+        </h:link>
+
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloFirma" aria-describedby="avisoFirma">
+            <h:form id="frmFirma" styleClass="modal-form">
+
+                <header class="modal-cabecera">
+                    <span class="modal-icono modal-icono-firma" aria-hidden="true">✎</span>
+                    <div>
+                        <h2 id="tituloFirma">Firma de validación de calidad</h2>
+                        <p id="avisoFirma" class="modal-aviso-suave">Firma dentro del recuadro con el mouse o con el dedo</p>
+                    </div>
+                </header>
+
+                <div class="modal-cuerpo">
+                    <!-- firma.js busca estos elementos por sus atributos data-firma-* -->
+                    <canvas class="firma-canvas" data-firma-canvas="" aria-label="Recuadro para dibujar la firma"></canvas>
+                    <h:inputHidden id="firmaPng" value="#{solicitudDetalleBean.firmaPng}" p:data-firma-dato=""/>
+
+                    <label class="firma-etiqueta" for="frmFirma:observaciones">Observaciones (opcional)</label>
+                    <h:inputTextarea id="observaciones" value="#{solicitudDetalleBean.observacionesCalidad}" rows="3"/>
+                </div>
+
+                <footer class="modal-pie">
+                    <h:link outcome="/vistas/solicitudes/detalle" value="Cancelar" styleClass="btn">
+                        <f:param name="id" value="#{volverId}"/>
+                    </h:link>
+                    <button type="button" class="btn" data-firma-borrar="">↺ Volver a intentar</button>
+                    <h:commandButton id="btnFirmar" value="✓ Firmar" action="#{solicitudDetalleBean.validarCalidad}"
+                                     styleClass="btn btn-primario" p:data-firma-confirmar=""/>
+                </footer>
+            </h:form>
+        </div>
+
+        <h:outputScript name="js/firma.js" target="body"/>
+    </ui:fragment>
+</ui:composition>

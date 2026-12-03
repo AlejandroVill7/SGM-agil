@@ -17,6 +17,7 @@
             <f:viewParam name="id" value="#{solicitudDetalleBean.id}"/>
             <f:viewParam name="editar" value="#{solicitudFormBean.editar}"/>
             <f:viewParam name="eliminar" value="#{solicitudEliminarBean.eliminar}"/>
+            <f:viewParam name="firmar" value="#{solicitudDetalleBean.firmar}"/>
             <f:viewParam name="foto" value="#{solicitudEvidenciasBean.foto}"/>
             <f:viewAction action="#{solicitudDetalleBean.cargar}"/>
             <f:viewAction action="#{solicitudFormBean.preparar}"/>
@@ -72,7 +73,8 @@
                         <dl class="datos">
                             <dt>Activo</dt>
                             <dd>#{s.activo.etiqueta} <sgm:badgeEstado valor="#{s.activo.estado}"/>
-                                <h:outputText value="Impacta calidad" styleClass="badge calidad" rendered="#{s.activo.impactaCalidad}"/>
+                                <h:outputText value="Pendiente de calidad" styleClass="badge calidad" rendered="#{solicitudDetalleBean.pendienteCalidad}"/>
+                                <h:outputText value="✓ Validado por calidad" styleClass="badge calidad-validada" rendered="#{s.validadaCalidad}"/>
                                 <h:outputText value="Garantía vigente" styleClass="badge cobertura" rendered="#{s.activo.garantiaVigente}"/>
                                 <h:outputText value="Póliza activa" styleClass="badge cobertura" rendered="#{s.activo.polizaActiva}"/></dd>
                             <dt>Departamento</dt><dd>#{s.departamento.nombre}</dd>
@@ -90,6 +92,20 @@
                             <dd><h:outputText value="#{s.fechaCierre}" rendered="#{not empty s.fechaCierre}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
                                 <h:outputText value="—" rendered="#{empty s.fechaCierre}"/></dd>
                             <dt>Trabajo realizado</dt><dd class="texto-largo">#{empty s.trabajoRealizado ? '—' : s.trabajoRealizado}</dd>
+                            <ui:fragment rendered="#{s.validadaCalidad}">
+                                <dt>Validación de calidad</dt>
+                                <dd class="validacion-calidad">
+                                    <span class="calidad-check">✓ Validado por calidad</span>
+                                    <ui:fragment rendered="#{not empty solicitudDetalleBean.firmaCalidadImagen}">
+                                        <img class="calidad-firma-imagen" src="#{solicitudDetalleBean.firmaCalidadImagen}"
+                                             alt="Firma de #{s.calidadValidadaPor.nombre}"/>
+                                    </ui:fragment>
+                                    <strong>#{s.calidadValidadaPor.nombre}</strong> ·
+                                    <h:outputText value="#{s.calidadFecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                    <h:outputText value="#{s.calidadObservaciones}" styleClass="texto-largo calidad-observaciones" rendered="#{not empty s.calidadObservaciones}"/>
+                                    <code title="#{s.calidadFirma}">#{solicitudDetalleBean.firmaCalidadCorta}</code>
+                                </dd>
+                            </ui:fragment>
                             <dt>Folio completo</dt><dd><code class="folio-completo">#{s.folio}</code></dd>
                         </dl>
                     </section>
@@ -181,9 +197,21 @@
                 <!-- ===== Columna lateral: acciones del ciclo de vida ===== -->
                 <ui:fragment rendered="#{solicitudDetalleBean.hayAcciones}">
                 <aside class="detalle-acciones">
+                    <!-- Validación de calidad: el botón abre el pop-up de firma (?firmar=true) -->
+                    <ui:fragment rendered="#{solicitudDetalleBean.puedeValidarCalidad}">
+                        <section class="panel formulario">
+                            <h2>Validación de calidad</h2>
+                            <p>Confirma que el equipo pasó el chequeo de calidad firmando con tu mano.</p>
+                            <h:link outcome="/vistas/solicitudes/detalle" value="Firmar validación" styleClass="btn btn-primario">
+                                <f:param name="id" value="#{s.id}"/>
+                                <f:param name="firmar" value="true"/>
+                            </h:link>
+                        </section>
+                    </ui:fragment>
 
                     <h:form id="frmEstado" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarEstado}">
                         <h2>Cambiar estado</h2>
+                        <h:outputText value="Para concluir falta la validación de Calidad." styleClass="aviso-calidad" rendered="#{solicitudDetalleBean.avisoCalidad}"/>
                         <sgm:campoFormulario etiqueta="Nuevo estado" obligatorio="true">
                             <h:selectOneMenu id="nuevoEstado" value="#{solicitudDetalleBean.nuevoEstado}" required="true"
                                              requiredMessage="Selecciona el nuevo estado.">
@@ -246,6 +274,11 @@
             <!-- Modal: confirmar eliminación (?eliminar=ID) -->
             <ui:include src="/componentes/modalEliminarSolicitud.xhtml">
                 <ui:param name="volverOutcome" value="/vistas/solicitudes/detalle"/>
+                <ui:param name="volverId" value="#{s.id}"/>
+            </ui:include>
+
+            <!-- Modal: firma de la validación de calidad (?firmar=true) -->
+            <ui:include src="/componentes/modalFirmaCalidad.xhtml">
                 <ui:param name="volverId" value="#{s.id}"/>
             </ui:include>
 

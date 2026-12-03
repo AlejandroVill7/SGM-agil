@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import sgm.activos.modelo.Activo;
@@ -103,6 +107,49 @@ class SolicitudPdfTest {
         } finally {
             reader.close();
         }
+    }
+
+    @Test
+    void incluyeFirmaDigitalDeCalidad() throws IOException {
+        SolicitudMantenimiento s = solicitud();
+        s.setCalidadValidadaPor(usuario(4, "Laura Calidad", Rol.CALIDAD));
+        s.setCalidadFecha(EMISION);
+        s.setCalidadFirma(CalidadReglas.firmar(s.getFolio(), "E1004", EMISION, "Aprobado", null));
+        String t = texto(generar(s, List.of(), List.of()));
+        assertTrue(t.contains("Laura Calidad"));
+        assertTrue(t.contains("Firmado digitalmente el"));
+        assertTrue(t.contains("03/12/2026 10:30"));
+        assertTrue(t.contains(CalidadReglas.firmaCorta(s.getCalidadFirma())));
+    }
+
+    @Test
+    void dibujaLaFirmaDeCalidadCuandoHayImagen() throws IOException {
+        SolicitudMantenimiento s = solicitud();
+        s.setCalidadValidadaPor(usuario(4, "Laura Calidad", Rol.CALIDAD));
+        s.setCalidadFecha(EMISION);
+        s.setCalidadFirmaImagen(pngPequeno());
+        s.setCalidadFirma(CalidadReglas.firmar(s.getFolio(), "E1004", EMISION, "", s.getCalidadFirmaImagen()));
+        byte[] conImagen = generar(s, List.of(), List.of());
+        assertTrue(texto(conImagen).contains("Firmado digitalmente el"));
+        assertEquals(1, imagenesDelPdf(conImagen) - imagenesDelPdf(generar(solicitud(), List.of(), List.of())));
+    }
+
+    /** PNG de 40 x 15 px generado con Java: la firma de prueba. */
+    private static byte[] pngPequeno() throws IOException {
+        BufferedImage img = new BufferedImage(40, 15, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.DARK_GRAY);
+        g.drawLine(2, 12, 38, 3);
+        g.dispose();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", bytes);
+        return bytes.toByteArray();
+    }
+
+    /** Cuenta los objetos imagen (XObject) que tiene el PDF. */
+    private static int imagenesDelPdf(byte[] pdf) {
+        String crudo = new String(pdf, StandardCharsets.ISO_8859_1);
+        return crudo.split("/Subtype\\s*/Image", -1).length - 1;
     }
 
     @Test

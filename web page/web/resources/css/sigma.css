@@ -93,9 +93,13 @@ html, body { height: 100%; overflow: hidden; }
 body {
     display: grid;
     grid-template-columns: var(--ancho-lateral) 1fr;
+    grid-template-rows: minmax(0, 1fr);
     height: 100dvh;
     min-height: 0;
 }
+/* Contenedor de toasts fuera de la cuadrícula: sin mensajes, Faces lo pinta como un <div> vacío
+   que abría una segunda fila y la barra lateral no llegaba al fondo de la pantalla. */
+#mensajes { position: fixed; }
 .principal {
     display: flex;
     flex-direction: column;
@@ -622,7 +626,6 @@ a.chip:link:hover, a.chip:visited:hover { filter: brightness(1.15); transform: t
     .cal-scroll table.calendario th.col-activo .texto-suave { font-size: .72rem; }
 }
 
-
 /* ---------- Responsivo ---------- */
 @media (min-width: 1600px) {
     :root { --ancho: 1400px; }
@@ -1009,3 +1012,30 @@ a.visor-original:link, a.visor-original:visited { color: var(--blanco); font-wei
 /* ---------- PDF de solicitud ---------- */
 /* Botón «Ver PDF» (detalle) y «PDF» (lista): el .btn de siempre con un acento dorado a la izquierda. */
 .btn-pdf, a.btn-pdf:link, a.btn-pdf:visited { border-left: 3px solid var(--dorado); }
+
+/* ---------- Validación de calidad ---------- */
+.badge.calidad-validada { color: var(--verde); background: #e7f4eb; }
+.validacion-calidad code, .calidad-observaciones { display: block; margin-top: .4rem; }
+.aviso-calidad { display: block; margin-bottom: .75rem; color: var(--vino); }
+/* Validación en el detalle: check grande y la firma dibujada */
+.calidad-check { display: block; margin-bottom: .5rem; color: var(--verde); font-size: 1.15rem; font-weight: 800; }
+.calidad-firma-imagen {
+    display: block; width: 100%; max-width: 230px; margin-bottom: .5rem; padding: .25rem;
+    background: var(--blanco); border: 1px solid var(--gris-200); border-radius: var(--radio-sm);
+}
+
+/* Modal de firma (componentes/modalFirmaCalidad.xhtml): recuadro blanco para dibujar con el mouse o el dedo */
+.modal-icono-firma { background: #e7f4eb; color: var(--verde); }
+.modal-cabecera p.modal-aviso-suave { color: var(--gris-700); font-weight: 400; }
+canvas.firma-canvas {
+    display: block; width: 100%; max-width: 460px; aspect-ratio: 460 / 180; margin: 0 auto;
+    background: var(--blanco); border: 2px solid var(--gris-300); border-radius: var(--radio-sm);
+    cursor: crosshair; touch-action: none;   /* sin esto el dedo desplazaría la página en vez de dibujar */
+}
+.firma-etiqueta { display: block; margin: 1rem 0 .3rem; font-weight: 600; font-size: .9rem; color: var(--gris-700); }
+.modal-cuerpo textarea {
+    width: 100%; box-sizing: border-box; padding: .5rem .7rem; font: inherit; font-size: .95rem; line-height: 1.45; resize: vertical;
+    border: 1px solid var(--gris-300); border-radius: var(--radio-sm); color: var(--gris-900);
+}
+.modal-cuerpo textarea:focus { outline: 0; border-color: var(--carmesi); box-shadow: 0 0 0 3px rgba(162, 32, 68, .15); }
+.modal-pie input.btn:disabled { opacity: .5; cursor: not-allowed; }

@@ -303,15 +303,17 @@ public final class SolicitudPdf {
 
     // ---------- Firmas ----------
 
-    private PdfPTable firmas() {
-        PdfPTable t = new PdfPTable(new float[] {1, 0.15f, 1, 0.15f, 1});
+    private PdfPTable firmas() throws DocumentException, IOException {
+        PdfPTable t = new PdfPTable(new float[] {1, 0.06f, 1, 0.06f, 1, 0.06f, 1});
         t.setWidthPercentage(100);
         t.setSpacingBefore(46);
         t.setKeepTogether(true);
+        String calidad = s.isValidadaCalidad() ? nombre(s.getCalidadValidadaPor()) : "";
         String[][] firmas = {
             {"Solicitante", nombre(s.getSolicitante())},
             {"Encargado de mantenimiento", ""},
             {"Vo. Bo. Gerencia", ""},
+            {"Calidad", calidad},
         };
         for (int i = 0; i < firmas.length; i++) {
             if (i > 0) {
@@ -322,6 +324,9 @@ public final class SolicitudPdf {
             c.setBorderColorTop(VINO);
             c.setBorderWidthTop(0.8f);
             c.setPaddingTop(4);
+            if (i == 3 && s.getCalidadFirmaImagen() != null) {
+                c.addElement(imagenFirma());   // la firma dibujada va arriba del rol y del nombre
+            }
             Paragraph rol = new Paragraph(firmas[i][0], new Font(negrita, 8.5f, Font.NORMAL, VINO));
             rol.setAlignment(Element.ALIGN_CENTER);
             c.addElement(rol);
@@ -329,9 +334,24 @@ public final class SolicitudPdf {
                     ? "Nombre y firma" : firmas[i][1], fChica);
             quien.setAlignment(Element.ALIGN_CENTER);
             c.addElement(quien);
+            if (i == 3 && s.isValidadaCalidad()) {
+                // Firma digital de Calidad: fecha y sello corto
+                Paragraph sello = new Paragraph("Firmado digitalmente el " + fechaHora(s.getCalidadFecha())
+                        + " · " + CalidadReglas.firmaCorta(s.getCalidadFirma()), fChica);
+                sello.setAlignment(Element.ALIGN_CENTER);
+                c.addElement(sello);
+            }
             t.addCell(c);
         }
         return t;
+    }
+
+    /** Firma dibujada por Calidad, escalada a unos 120 x 45 pt y centrada. */
+    private Image imagenFirma() throws DocumentException, IOException {
+        Image img = Image.getInstance(s.getCalidadFirmaImagen());
+        img.scaleToFit(120, 45);
+        img.setAlignment(Element.ALIGN_CENTER);
+        return img;
     }
 
     // ---------- Pie: "Documento generado…" y "Página X de Y" ----------

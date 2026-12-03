@@ -2,6 +2,7 @@ package sgm.solicitudes.negocio;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -246,6 +247,10 @@ public class SolicitudService {
         }
         EstadoSolicitud anterior = s.getEstado();
         SolicitudReglas.validarTransicion(anterior, nuevo, trabajoRealizado);
+        if (nuevo == EstadoSolicitud.CONCLUIDO
+                && CalidadReglas.requiereValidacion(s.getActivo().isImpactaCalidad(), s.isValidadaCalidad())) {
+            throw new ReglaNegocioException("Falta la validación de Calidad: el activo impacta calidad y Calidad debe aprobarlo antes de concluir.");
+        }
         LocalDateTime ahora = LocalDateTime.now();
         s.setEstado(nuevo);
         if (nuevo == EstadoSolicitud.EN_PROCESO) {
@@ -275,6 +280,30 @@ public class SolicitudService {
                     BitacoraService.ENT_ACTIVO, activo.getId(), activo.getEtiqueta() + ": " + antes + " → " + despues
                     + " por solicitud " + s.getFolioCorto());
         }
+        return s;
+    }
+
+    /** Calidad firma la validación con la firma dibujada (data URL PNG) y se guarda un sello de integridad. */
+    public SolicitudMantenimiento validarCalidad(Long solicitudId, String firmaPng, String observaciones, Long usuarioId) {
+        Usuario u = UsuarioVigente.requerir(usuarioFacade, usuarioId);
+        SolicitudMantenimiento s = requerir(solicitudId);
+        if (!CalidadReglas.puedeValidar(u.getRol(), s.getActivo().isImpactaCalidad(), s.getEstado(), s.isValidadaCalidad())) {
+            throw new ReglaNegocioException("Solo Calidad puede validar un activo pendiente de calidad en proceso o en espera de proveedor.");
+        }
+        byte[] imagen = CalidadReglas.decodificarFirma(firmaPng);
+        String notas = observaciones == null ? "" : observaciones.trim();
+        if (notas.length() > 500) {
+            throw new ReglaNegocioException("Las observaciones de calidad admiten hasta 500 caracteres.");
+        }
+        LocalDateTime fecha = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        String sello = CalidadReglas.firmar(s.getFolio(), u.getNumEmpleado(), fecha, notas, imagen);
+        s.setCalidadValidadaPor(u);
+        s.setCalidadFecha(fecha);
+        s.setCalidadFirma(sello);
+        s.setCalidadFirmaImagen(imagen);
+        s.setCalidadObservaciones(notas);
+        bitacora.registrar(usuarioId, "VALIDACION_CALIDAD", BitacoraService.ENT_SOLICITUD, s.getId(),
+                s.getFolioCorto() + ": validada por " + u.getNombre() + " · sello " + CalidadReglas.firmaCorta(sello));
         return s;
     }
 

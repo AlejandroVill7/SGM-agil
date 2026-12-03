@@ -23,7 +23,7 @@
                     o que el servidor de base de datos no esté disponible. Vuelve a intentarlo en unos minutos.</p>
             </ui:fragment>
             <p class="acciones">
-                <h:link outcome="/index" value="Ir al índice" styleClass="btn btn-primario" rendered="#{sesionBean.autenticado}"/>
+                <h:link outcome="/index" value="Ir al inicio" styleClass="btn btn-primario" rendered="#{sesionBean.autenticado}"/>
                 <h:link outcome="/login" value="Iniciar sesión" styleClass="btn btn-primario" rendered="#{not sesionBean.autenticado}"/>
             </p>
         </section>

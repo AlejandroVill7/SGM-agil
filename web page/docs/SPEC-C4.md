@@ -19,7 +19,7 @@ web page/
 │       ├── comun/        (modelo: Departamento, Usuario, Bitacora, enums; datos: AbstractFacade<T>, DepartamentoFacade, UsuarioFacade, BitacoraFacade; util: FacesUtil, Seguridad/PBKDF2; ReglaNegocioException)
 │       ├── seguridad/    (controlador: LoginBean, SesionBean; filtro: AuthFilter; negocio: AuthService)
 │       ├── activos/      (modelo: Activo; datos: ActivoFacade; negocio: ActivoService; controlador: ActivoBean)
-│       ├── solicitudes/  (modelo: SolicitudMantenimiento, EvidenciaMantenimiento; datos: SolicitudFacade; negocio: SolicitudService + reglas; controlador: SolicitudBean)
+│       ├── solicitudes/  (modelo: SolicitudMantenimiento, EvidenciaMantenimiento; datos: SolicitudFacade; negocio: SolicitudService + reglas; controlador: SolicitudListaBean, SolicitudFormBean, SolicitudDetalleBean)
 │       ├── calendario/   (modelo: ProgramaAnual; datos: ProgramaAnualFacade; negocio: ProgramaAnualService + reglas; controlador: CalendarioBean)
 │       └── auditoria/    (controlador: BitacoraBean)
 │   Cada módulo usa los subpaquetes: `modelo` (entidades JPA), `datos` (**beans de acceso a datos**: EJB @Stateless facades con EntityManager), `negocio` (EJB @Stateless con reglas; reglas puras en clases `*Reglas` sin contenedor), `controlador` (beans CDI @Named para las vistas).
@@ -50,14 +50,14 @@ NetBeans `project.xml`: carpetas visibles "Source Packages" (source), "Test Pack
 2. `usuarios` (id, num_empleado único, nombre, correo, password_hash, salt, rol, departamento_id FK, activo). Roles: `GERENCIA`, `JEFE_DEPTO`, `ENCARGADO_MANT`, `CALIDAD`, `TECNICO`. Hash PBKDF2WithHmacSHA256.
 3. `activos` (id, codigo_interno único NOT NULL, numero_inventario NULL, numero_serie NULL, nombre, tipo `EQUIPO|INMUEBLE|SISTEMA`, departamento_id FK, ubicacion, marca, modelo, anio_adquisicion NULL, impacta_calidad bool, garantia_vigente bool, fecha_fin_garantia NULL, poliza_activa bool, estado `OPERATIVO|EN_REPARACION|FUERA_SERVICIO|BLOQUEADO`, fecha_alta). Alta progresiva: sin precarga obligatoria.
 4. `programa_anual` (id, activo_id FK, anio, mes 1..12, tipo `PREVENTIVO|CALIBRACION`, ejecutor `INTERNO|EXTERNO`, estado `PROGRAMADO|REALIZADO|REPROGRAMADO`, mes_real NULL, justificacion_desfase NULL, registrado_por FK, fecha_registro). Único (activo_id, anio, tipo). Incluye UI en C4 (calendario).
-5. `solicitudes_mantenimiento` (id, folio único `SM-AAAA-NNNN`, anio, consecutivo, tipo `PREVENTIVO|CORRECTIVO`, activo_id FK, departamento_id FK, solicitante_id FK, descripcion, prioridad `ALTA|MEDIA|BAJA`, estado `PENDIENTE|EN_PROCESO|ESPERA_PROVEEDOR|CONCLUIDO|CANCELADO`, ejecutor `INTERNO|EXTERNO`, tecnico_id NULL FK, autorizada_por NULL FK, excepcion_garantia bool, motivo_excepcion NULL, fecha_solicitud, fecha_inicio NULL, fecha_cierre NULL, trabajo_realizado NULL).
+5. `solicitudes_mantenimiento` (id, folio único UUID (se muestra corto: 8 caracteres), tipo `PREVENTIVO|CORRECTIVO`, activo_id FK, departamento_id FK, solicitante_id FK, descripcion, prioridad `ALTA|MEDIA|BAJA`, estado `PENDIENTE|EN_PROCESO|ESPERA_PROVEEDOR|CONCLUIDO|CANCELADO`, ejecutor `INTERNO|EXTERNO`, tecnico_id NULL FK, autorizada_por NULL FK, excepcion_garantia bool, motivo_excepcion NULL, fecha_solicitud, fecha_inicio NULL, fecha_cierre NULL, trabajo_realizado NULL).
 6. `evidencias_mantenimiento` (id, solicitud_id FK, tipo `REPORTE_FIRMADO|INFORME_EXTERNO|CERTIFICADO_CALIBRACION|FOTO`, ruta_archivo, sha256 char(64), tamano_bytes, subido_por FK, fecha). Solo tabla/entidad en C4.
 7. `bitacora_auditoria` (id, fecha, usuario_id FK NULL, accion, entidad, entidad_id, detalle). **Inmutable**: trigger que rechaza UPDATE y DELETE.
 
 Semilla: 3 departamentos técnicos + Mantenimiento y Servicios Auxiliares + Gerencia + Calidad; un usuario por rol (contraseña `Sigma2026!`); ~8 activos de ejemplo realistas (difractómetro, ICP, mufla, balanza, sistema de aire comprimido sin inventario, extractor, compresor nuevo con garantía, trituradora); algunas solicitudes en distintos estados.
 
 ## Reglas de negocio (capa EJB)
-- **Folio** consecutivo por año, generado en transacción (`SELECT ... FOR UPDATE` o secuencia por año) → `SM-2026-0001`.
+- **Folio** UUID generado por la aplicación (`FolioReglas.nuevo()`); en pantalla se muestra su forma corta (`3F2A9C1E`). *(Cambio del 2026-12-03: antes era consecutivo `SM-AAAA-NNNN`.)*
 - **Garantía/póliza**: si el activo tiene `garantia_vigente` o `poliza_activa`, una solicitud con ejecutor `INTERNO` se rechaza, salvo que un usuario `GERENCIA` o `ENCARGADO_MANT` registre excepción con motivo (queda en bitácora).
 - **Bloqueo de calidad**: cuando una solicitud de un activo con `impacta_calidad` pasa a `EN_PROCESO`, el activo pasa a `BLOQUEADO`; al `CONCLUIDO`/`CANCELADO` vuelve a `OPERATIVO`.
 - **Transiciones válidas**: PENDIENTE→EN_PROCESO|CANCELADO; EN_PROCESO→ESPERA_PROVEEDOR|CONCLUIDO|CANCELADO; ESPERA_PROVEEDOR→EN_PROCESO|CANCELADO. Concluir exige `trabajo_realizado`.
@@ -73,7 +73,7 @@ Ver «Estructura del proyecto». Nombres de clases: los servicios de la sección
 - `login.xhtml` (pública).
 - `index.xhtml` — ÍNDICE: tarjetas de módulos (componente `tarjetaModulo`) visibles según rol + resumen: conteo por estado, mis solicitudes con posición en fila. Reemplaza a `vistas/inicio.xhtml` (borrarla).
 - `vistas/activos/lista.xhtml` (búsqueda por código / inventario / serie / nombre, filtro por tipo) y `vistas/activos/form.xhtml` (alta/edición).
-- `vistas/solicitudes/lista.xhtml` (cola con posición, filtros), `vistas/solicitudes/nueva.xhtml`, `vistas/solicitudes/detalle.xhtml` (cambiar estado, asignar técnico, cambiar prioridad si es Gerencia, excepción de garantía).
+- `vistas/solicitudes/lista.xhtml` (cola con posición, filtros y panel deslizable «Nueva solicitud» con `?nueva=true`), `vistas/solicitudes/detalle.xhtml` (cambiar estado, asignar técnico, cambiar prioridad si es Gerencia, excepción de garantía).
 - `vistas/calendario/calendario.xhtml` — cuadrícula anual: filas = activos programados (filtro por departamento y tipo), columnas = 12 meses, celda marcada con color por departamento/estado; fila final de **carga por mes** con resaltado de meses saturados; selector de año; formulario para programar/mover un activo a un mes con la advertencia de saturación; acción "marcar realizado" con mes real y justificación.
 - `vistas/departamentos/lista.xhtml` (catálogo simple).
 - `vistas/auditoria/bitacora.xhtml` (solo GERENCIA y CALIDAD).

@@ -1,0 +1,77 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:p="jakarta.faces.passthrough"
+                xmlns:sgm="jakarta.faces.composite/componentes">
+    <!--
+      Modal de confirmación para ELIMINAR una solicitud (?eliminar=ID). Bean: solicitudEliminarBean.
+      Sin JavaScript: se abre con el parámetro de la URL y se cierra volviendo a la página sin él.
+      Parámetros del ui:include (igual que el panel deslizable):
+        volverOutcome  página donde está el modal (lista o detalle)
+        volverId       id de la solicitud si se está en el detalle (vacío en la lista)
+      La página declara en su f:metadata el viewParam "eliminar" y el viewAction #{solicitudEliminarBean.preparar}.
+    -->
+    <ui:fragment rendered="#{solicitudEliminarBean.abierto}">
+        <ui:param name="s" value="#{solicitudEliminarBean.solicitud}"/>
+
+        <!-- Fondo oscuro: un clic fuera cierra sin eliminar -->
+        <h:link outcome="#{volverOutcome}" styleClass="modal-fondo" title="Cerrar" p:aria-label="Cerrar">
+            <f:param name="id" value="#{volverId}" disable="#{empty volverId}"/>
+        </h:link>
+
+        <div class="modal" role="alertdialog" aria-modal="true"
+             aria-labelledby="tituloEliminar" aria-describedby="avisoEliminar">
+            <h:form id="frmEliminar" styleClass="modal-form">
+
+                <header class="modal-cabecera">
+                    <span class="modal-icono" aria-hidden="true">!</span>
+                    <div>
+                        <h2 id="tituloEliminar">¿Eliminar la solicitud <span class="folio">#{s.folioCorto}</span>?</h2>
+                        <p id="avisoEliminar">Esta acción no se puede deshacer.</p>
+                    </div>
+                </header>
+
+                <div class="modal-cuerpo">
+
+                    <!-- Qué se va a eliminar -->
+                    <dl class="modal-resumen">
+                        <dt>Activo</dt><dd>#{s.activo.etiqueta}</dd>
+                        <dt>Estado</dt><dd><sgm:badgeEstado valor="#{s.estado}"/> <sgm:badgePrioridad valor="#{s.prioridad}"/></dd>
+                        <dt>Tipo</dt><dd>#{s.tipo.etiqueta}</dd>
+                        <dt>Solicitó</dt>
+                        <dd>#{s.solicitante.nombre},
+                            <h:outputText value="#{s.fechaSolicitud}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy"/></h:outputText></dd>
+                        <dt>Descripción</dt><dd class="modal-descripcion">#{s.descripcion}</dd>
+                    </dl>
+
+                    <!-- Qué va a pasar -->
+                    <h3>Al eliminarla:</h3>
+                    <ul class="modal-consecuencias">
+                        <li class="borra">Se borra la solicitud#{s.abierta ? ' y sale de la fila de mantenimiento' : ''}.</li>
+                        <ui:fragment rendered="#{solicitudEliminarBean.evidencias gt 0}">
+                            <li class="borra">#{solicitudEliminarBean.evidencias eq 1 ? 'Se borra su evidencia' : 'Se borran sus '.concat(solicitudEliminarBean.evidencias).concat(' evidencias')} (reportes, certificados o fotos).</li>
+                        </ui:fragment>
+                        <ui:fragment rendered="#{solicitudEliminarBean.liberaActivo}">
+                            <li class="cambia">El activo #{s.activo.codigoInterno} deja de estar bloqueado por calidad y vuelve a Operativo.</li>
+                        </ui:fragment>
+                        <li class="conserva">El historial se conserva en la bitácora, con quién la eliminó.</li>
+                    </ul>
+
+                    <ui:fragment rendered="#{s.abierta}">
+                        <p class="modal-sugerencia">Si solo quieres detenerla, es mejor <strong>cambiar su estado a
+                            Cancelado</strong> desde el detalle: así se conserva la solicitud completa.</p>
+                    </ui:fragment>
+                </div>
+
+                <footer class="modal-pie">
+                    <h:link outcome="#{volverOutcome}" value="No, conservarla" styleClass="btn">
+                        <f:param name="id" value="#{volverId}" disable="#{empty volverId}"/>
+                    </h:link>
+                    <h:commandButton id="btnConfirmar" value="Sí, eliminar" action="#{solicitudEliminarBean.confirmar}"
+                                     styleClass="btn btn-peligro-solido"/>
+                </footer>
+            </h:form>
+        </div>
+    </ui:fragment>
+</ui:composition>

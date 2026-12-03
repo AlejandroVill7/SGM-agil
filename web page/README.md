@@ -28,7 +28,7 @@ source/                      Source Packages
   sgm/activos/               modelo (Activo…), datos (ActivoFacade), negocio (ActivoService), controlador (ActivoBean)
   sgm/solicitudes/           modelo (SolicitudMantenimiento, EvidenciaMantenimiento…), datos (SolicitudFacade),
                              negocio (SolicitudService + FolioReglas, SolicitudReglas, GarantiaReglas, FilaReglas),
-                             controlador (SolicitudBean)
+                             controlador (SolicitudListaBean, SolicitudFormBean, SolicitudDetalleBean)
   sgm/calendario/            modelo (ProgramaAnual…), datos (ProgramaAnualFacade),
                              negocio (ProgramaAnualService + CalendarioReglas), controlador (CalendarioBean)
   sgm/auditoria/             controlador (BitacoraBean)
@@ -121,11 +121,25 @@ La semilla trae 6 departamentos, 9 activos, el programa 2026 y 7 solicitudes en 
 
 ## Reglas implementadas
 
-- **Folio** `SM-AAAA-NNNN`, consecutivo por año. Se calcula dentro de la transacción con `LOCK TABLE … SHARE ROW EXCLUSIVE`, y además hay un índice único `(anio, consecutivo)`.
+- **Folio:** es un UUID (`FolioReglas.nuevo()`), único en la base. En pantallas y mensajes se muestra su forma corta, los primeros 8 caracteres en mayúsculas (`3F2A9C1E`), y el UUID completo aparece en el detalle.
 - **Garantía/póliza:** si el activo tiene garantía o póliza, el ejecutor INTERNO se rechaza. La excepción solo la registran GERENCIA o ENCARGADO_MANT, con motivo, y queda en bitácora.
-- **Bloqueo de calidad:** si el activo impacta calidad, la solicitud EN_PROCESO lo pasa a BLOQUEADO y al concluir o cancelar vuelve a OPERATIVO.
+- **Bloqueo de calidad:** si el activo impacta calidad, la solicitud EN_PROCESO lo pasa a BLOQUEADO. Al concluir, cancelar o eliminar vuelve a OPERATIVO, salvo que otra solicitud del mismo activo siga en curso.
 - **Transiciones válidas:** las definidas en la SPEC. Concluir exige capturar el trabajo realizado.
 - **Prioridad:** solo GERENCIA la cambia, con motivo. La bitácora registra quién la cambió, de qué valor y a cuál.
-- **Fila visible:** ordena por prioridad y luego por folio. La posición aparece en el índice, en la cola y en el detalle.
+- **Fila visible:** ordena por prioridad y, a igual prioridad, por antigüedad (fecha de solicitud). La posición aparece en el índice, en la cola y en el detalle.
+- **CRUD de solicitudes:**
+  - **Lista** (`lista.xhtml`): filtros y acciones por renglón (Ver, Editar, Eliminar).
+  - **Crear y editar:** en el panel deslizable (`componentes/panelSolicitud.xhtml`), con `?nueva=true` o `?editar=ID`.
+  - **Ver** (`detalle.xhtml`): datos, historial y acciones del ciclo de vida.
+  - **Editar:** solo mientras está *Pendiente*, y solo el solicitante, GERENCIA o ENCARGADO_MANT. La prioridad no se edita ahí: la cambia GERENCIA con motivo.
+  - **Eliminar:** solo GERENCIA y ENCARGADO_MANT, con confirmación. Borra la solicitud y sus evidencias; la bitácora conserva qué se eliminó y quién lo hizo.
+- **Evidencias fotográficas** (detalle de la solicitud):
+  - **Formatos:** JPG, PNG o WEBP, reconocidos por su contenido. Hasta 10 MB por foto y 10 por envío.
+  - **Quién sube:** el solicitante, el técnico asignado, GERENCIA y ENCARGADO_MANT; no en solicitudes canceladas. CALIDAD solo las ve.
+  - **Quién quita:** quien subió la foto, GERENCIA o ENCARGADO_MANT.
+  - **Dónde se guardan:** en disco, en `~/.sigma-sgm/evidencias/AAAA/FOLIO/uuid.ext` del usuario que corre Payara. Se cambia con la propiedad del sistema `sgm.evidencias.dir` o la variable `SGM_EVIDENCIAS_DIR`.
+  - **En la base** (`evidencias_mantenimiento`) quedan la ruta, el SHA-256, el tamaño, quién la subió y cuándo.
+  - **Cómo se ven:** las entrega `/evidencia?id=N`, solo con sesión iniciada.
+  - **Al eliminar la solicitud** se borran también sus archivos.
 - **Calendario:** el Jefe de departamento edita solo los activos de su departamento y el Encargado edita cualquiera. Si el mes ya tiene 4 o más preventivos internos (`CalendarioReglas.UMBRAL_SATURACION`), se muestra una advertencia, pero el registro no se bloquea. La calibración no puede quedar antes del preventivo. Marcar como realizado en otro mes exige justificación.
 - **Bitácora inmutable:** un trigger de PostgreSQL rechaza `UPDATE`, `DELETE` y `TRUNCATE`.

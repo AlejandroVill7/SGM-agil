@@ -1,0 +1,115 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:p="jakarta.faces.passthrough">
+    <!--
+      Panel deslizable de Solicitudes: CREAR (?nueva=true) y EDITAR (?editar=ID). Bean: solicitudFormBean.
+      Se incluye en lista.xhtml y detalle.xhtml con dos parámetros para saber a dónde volver al cerrar:
+        volverOutcome  página donde está el panel (p. ej. /vistas/solicitudes/lista)
+        volverId       id de la solicitud si se está en el detalle (vacío en la lista)
+      La página que lo incluye declara en su f:metadata el viewParam "editar" (y "nueva" en la lista)
+      y el viewAction #{solicitudFormBean.preparar}.
+    -->
+    <ui:fragment rendered="#{solicitudFormBean.abierto}">
+        <!-- Fondo oscuro: un clic fuera del panel lo cierra -->
+        <h:link outcome="#{volverOutcome}" styleClass="deslizable-fondo" title="Cerrar" p:aria-label="Cerrar">
+            <f:param name="id" value="#{volverId}" disable="#{empty volverId}"/>
+        </h:link>
+
+        <aside class="deslizable #{empty facesContext.messageList ? '' : 'sin-animacion'}"
+               role="dialog" aria-modal="true" aria-labelledby="tituloPanel">
+            <h:form id="frmSolicitud" styleClass="deslizable-form">
+
+                <header class="deslizable-cabecera">
+                    <h2 id="tituloPanel">#{solicitudFormBean.edicion ? 'Editar solicitud' : 'Nueva solicitud'} #{solicitudFormBean.folioCorto}</h2>
+                    <h:link outcome="#{volverOutcome}" value="✕" styleClass="deslizable-cerrar" title="Cerrar" p:aria-label="Cerrar">
+                        <f:param name="id" value="#{volverId}" disable="#{empty volverId}"/>
+                    </h:link>
+                </header>
+
+                <div class="deslizable-cuerpo">
+                    <p class="texto-suave">#{solicitudFormBean.edicion
+                        ? 'Corrige los datos mientras la solicitud sigue Pendiente. Los cambios quedan en la bitácora.'
+                        : 'Responde las preguntas. Al registrar se asigna el folio y la solicitud entra a la fila.'}</p>
+
+                    <!-- Paso 1: activo -->
+                    <fieldset class="paso">
+                        <legend><span class="paso-num">1</span> ¿Qué equipo necesita atención?</legend>
+                        <h:selectOneMenu id="activo" value="#{solicitudFormBean.activoId}" required="true"
+                                         requiredMessage="Elige el equipo." p:aria-label="Activo">
+                            <f:selectItem itemLabel="Elige un activo…" noSelectionOption="true"/>
+                            <f:selectItems value="#{solicitudFormBean.activosSeleccionables}"/>
+                        </h:selectOneMenu>
+                        <h:message for="activo" styleClass="campo-error"/>
+                        <small class="campo-ayuda">Si no aparece, primero dalo de alta en Activos.</small>
+                    </fieldset>
+
+                    <!-- Paso 2: tipo y descripción -->
+                    <fieldset class="paso">
+                        <legend><span class="paso-num">2</span> ¿Qué necesita?</legend>
+                        <h:selectOneRadio id="tipo" value="#{solicitudFormBean.tipo}" required="true"
+                                          layout="lineDirection" styleClass="opciones">
+                            <f:selectItems value="#{solicitudFormBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                        </h:selectOneRadio>
+                        <small class="campo-ayuda"><strong>Correctivo:</strong> algo falló o se descompuso.
+                            <strong>Preventivo:</strong> revisión o servicio para evitar fallas.</small>
+                        <h:inputTextarea id="descripcion" value="#{solicitudFormBean.descripcion}" required="true" rows="4"
+                                         requiredMessage="Describe la falla o el servicio."
+                                         p:placeholder="Ej.: el cromatógrafo no enciende desde el lunes; hace un ruido al arrancar."
+                                         p:aria-label="Descripción de la falla o servicio"/>
+                        <h:message for="descripcion" styleClass="campo-error"/>
+                    </fieldset>
+
+                    <!-- Paso 3: prioridad (solo al registrar; después la cambia Gerencia desde el detalle) -->
+                    <ui:fragment rendered="#{not solicitudFormBean.edicion}">
+                        <fieldset class="paso">
+                            <legend><span class="paso-num">3</span> ¿Qué tan urgente es?</legend>
+                            <h:selectOneRadio id="prioridad" value="#{solicitudFormBean.prioridad}" required="true"
+                                              layout="lineDirection" styleClass="opciones">
+                                <f:selectItems value="#{solicitudFormBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
+                            </h:selectOneRadio>
+                            <small class="campo-ayuda"><strong>Alta:</strong> detiene el trabajo del laboratorio.
+                                <strong>Media:</strong> afecta, pero se puede seguir. <strong>Baja:</strong> puede esperar.
+                                Después de registrada, solo Gerencia puede cambiarla.</small>
+                        </fieldset>
+                    </ui:fragment>
+
+                    <!-- Paso 3/4: ejecutor y excepción de garantía -->
+                    <fieldset class="paso">
+                        <legend><span class="paso-num">#{solicitudFormBean.edicion ? 3 : 4}</span> ¿Quién lo atiende?</legend>
+                        <h:selectOneRadio id="ejecutor" value="#{solicitudFormBean.ejecutor}" required="true"
+                                          layout="lineDirection" styleClass="opciones">
+                            <f:selectItems value="#{solicitudFormBean.ejecutores}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                        </h:selectOneRadio>
+                        <small class="campo-ayuda"><strong>Interno:</strong> personal del Centro.
+                            <strong>Externo:</strong> proveedor. Si el equipo tiene garantía o póliza vigente
+                            (lo indica la lista del paso 1), debe ser Externo.</small>
+
+                        <ui:fragment rendered="#{sesionBean.puedeGestionarSolicitudes}">
+                            <div class="excepcion">
+                                <label class="casilla"><h:selectBooleanCheckbox id="excepcion" value="#{solicitudFormBean.excepcion}"/>
+                                    Autorizo atenderlo con personal interno aunque tenga garantía o póliza</label>
+                                <h:inputTextarea id="motivo" value="#{solicitudFormBean.motivoExcepcion}" rows="2"
+                                                 p:placeholder="Motivo de la excepción (solo si la autorizas)"
+                                                 p:aria-label="Motivo de la excepción"/>
+                            </div>
+                        </ui:fragment>
+                    </fieldset>
+
+                    <ui:fragment rendered="#{solicitudFormBean.edicion}">
+                        <p class="campo-ayuda">La prioridad no se edita aquí: Gerencia la cambia desde el detalle, con un motivo.</p>
+                    </ui:fragment>
+                </div>
+
+                <footer class="deslizable-pie">
+                    <h:link outcome="#{volverOutcome}" value="Cancelar" styleClass="btn">
+                        <f:param name="id" value="#{volverId}" disable="#{empty volverId}"/>
+                    </h:link>
+                    <h:commandButton id="btnGuardar" value="#{solicitudFormBean.edicion ? 'Guardar cambios' : 'Registrar solicitud'}"
+                                     action="#{solicitudFormBean.guardar}" styleClass="btn btn-primario"/>
+                </footer>
+            </h:form>
+        </aside>
+    </ui:fragment>
+</ui:composition>

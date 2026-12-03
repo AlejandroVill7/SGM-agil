@@ -100,4 +100,26 @@ class SolicitudReglasTest {
         assertThrows(ReglaNegocioException.class, () -> SolicitudReglas.validarCambioPrioridad(Rol.GERENCIA,
                 Prioridad.ALTA, Prioridad.ALTA, "motivo"));
     }
+
+    @Test
+    @DisplayName("Editar: solo Pendiente, y solo el solicitante o un gestor")
+    void editar() {
+        assertTrue(SolicitudReglas.puedeEditar(Rol.JEFE_DEPTO, true, EstadoSolicitud.PENDIENTE));
+        assertTrue(SolicitudReglas.puedeEditar(Rol.ENCARGADO_MANT, false, EstadoSolicitud.PENDIENTE));
+        assertTrue(SolicitudReglas.puedeEditar(Rol.GERENCIA, false, EstadoSolicitud.PENDIENTE));
+        assertFalse(SolicitudReglas.puedeEditar(Rol.JEFE_DEPTO, false, EstadoSolicitud.PENDIENTE));
+        assertFalse(SolicitudReglas.puedeEditar(Rol.TECNICO, false, EstadoSolicitud.PENDIENTE));
+        assertFalse(SolicitudReglas.puedeEditar(Rol.GERENCIA, true, EstadoSolicitud.EN_PROCESO));
+        assertFalse(SolicitudReglas.puedeEditar(Rol.JEFE_DEPTO, true, EstadoSolicitud.CANCELADO));
+    }
+
+    @Test
+    @DisplayName("Eliminar: solo Gerencia y el Encargado de mantenimiento")
+    void eliminar() {
+        assertTrue(SolicitudReglas.puedeEliminar(Rol.GERENCIA));
+        assertTrue(SolicitudReglas.puedeEliminar(Rol.ENCARGADO_MANT));
+        assertFalse(SolicitudReglas.puedeEliminar(Rol.JEFE_DEPTO));
+        assertFalse(SolicitudReglas.puedeEliminar(Rol.TECNICO));
+        assertFalse(SolicitudReglas.puedeEliminar(Rol.CALIDAD));
+    }
 }

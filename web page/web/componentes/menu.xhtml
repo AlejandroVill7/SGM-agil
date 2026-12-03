@@ -1,17 +1,46 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:ui="jakarta.faces.facelets"
                 xmlns:h="jakarta.faces.html">
-    <!-- Menú de la barra lateral. Cada sección es una sola entrada; la clase "activo" marca dónde está el usuario. -->
+    <!--
+      Menú de la barra lateral, agrupado en categorías plegables (<details>, sin JavaScript).
+      - Inicio no aparece aquí: se llega dando clic al logo (componentes/encabezado.xhtml).
+      - "Nueva solicitud" tampoco: se abre con el botón "+ Nueva solicitud" de la página Solicitudes.
+      - La clase "activo" marca la página donde está el usuario.
+      - Todas las categorías empiezan desplegadas; el usuario puede plegarlas con un clic en su título.
+      - Una categoría sin enlaces visibles para el rol no se muestra (Control solo para Gerencia y Calidad).
+    -->
     <ui:fragment rendered="#{sesionBean.autenticado}">
+        <ui:param name="vista" value="#{view.viewId}"/>
+
         <nav class="menu" aria-label="Menú principal">
-            <h:link outcome="/index" value="Índice" styleClass="#{view.viewId eq '/index.xhtml' ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/activos/lista" value="Activos" styleClass="#{view.viewId.startsWith('/vistas/activos/') ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes" styleClass="#{view.viewId.startsWith('/vistas/solicitudes/') ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/calendario/calendario" value="Calendario anual" styleClass="#{view.viewId.startsWith('/vistas/calendario/') ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/departamentos/lista" value="Departamentos" styleClass="#{view.viewId.startsWith('/vistas/departamentos/') ? 'activo' : ''}"/>
-            <h:link outcome="/vistas/usuarios/lista" value="Usuarios" styleClass="#{view.viewId.startsWith('/vistas/usuarios/') ? 'activo' : ''}" rendered="#{sesionBean.puedeAdministrarUsuarios}"/>
-            <h:link outcome="/vistas/auditoria/bitacora" value="Bitácora" styleClass="#{view.viewId.startsWith('/vistas/auditoria/') ? 'activo' : ''}" rendered="#{sesionBean.puedeVerBitacora}"/>
-            <h:link outcome="/vistas/contacto" value="Contacto" styleClass="#{view.viewId eq '/vistas/contacto.xhtml' ? 'activo' : ''}"/>
+            <details class="categoria" open="open">
+                <summary>Mantenimiento</summary>
+                <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes"
+                        styleClass="#{vista.startsWith('/vistas/solicitudes/') ? 'activo' : ''}"/>
+                <h:link outcome="/vistas/calendario/calendario" value="Calendario anual"
+                        styleClass="#{vista.startsWith('/vistas/calendario/') ? 'activo' : ''}"/>
+            </details>
+
+            <details class="categoria" open="open">
+                <summary>Inventario</summary>
+                <h:link outcome="/vistas/activos/lista" value="Activos"
+                        styleClass="#{vista.startsWith('/vistas/activos/') ? 'activo' : ''}"/>
+                <h:link outcome="/vistas/departamentos/lista" value="Departamentos"
+                        styleClass="#{vista.startsWith('/vistas/departamentos/') ? 'activo' : ''}"/>
+            </details>
+
+            <ui:fragment rendered="#{sesionBean.puedeAdministrarUsuarios or sesionBean.puedeVerBitacora}">
+                <details class="categoria" open="open">
+                    <summary>Control</summary>
+                    <h:link outcome="/vistas/usuarios/lista" value="Usuarios" rendered="#{sesionBean.puedeAdministrarUsuarios}"
+                            styleClass="#{vista.startsWith('/vistas/usuarios/') ? 'activo' : ''}"/>
+                    <h:link outcome="/vistas/auditoria/bitacora" value="Bitácora" rendered="#{sesionBean.puedeVerBitacora}"
+                            styleClass="#{vista.startsWith('/vistas/auditoria/') ? 'activo' : ''}"/>
+                </details>
+            </ui:fragment>
+
+            <hr class="separador"/>
+            <h:link outcome="/vistas/contacto" value="Contacto" styleClass="#{vista eq '/vistas/contacto.xhtml' ? 'activo' : ''}"/>
         </nav>
     </ui:fragment>
 </ui:composition>

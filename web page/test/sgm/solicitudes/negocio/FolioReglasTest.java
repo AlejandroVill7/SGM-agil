@@ -2,43 +2,39 @@ package sgm.solicitudes.negocio;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import sgm.comun.ReglaNegocioException;
 
-@DisplayName("Folio SM-AAAA-NNNN")
+@DisplayName("Folio UUID")
 class FolioReglasTest {
 
     @Test
-    @DisplayName("Formatea año y consecutivo con ceros a la izquierda")
-    void formatea() {
-        assertEquals("SM-2026-0001", FolioReglas.formatear(2026, 1));
-        assertEquals("SM-2026-0042", FolioReglas.formatear(2026, 42));
-        assertEquals("SM-2027-9999", FolioReglas.formatear(2027, 9999));
+    @DisplayName("Genera UUID válidos y distintos")
+    void generaUuidValidos() {
+        Set<String> folios = new HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            String f = FolioReglas.nuevo();
+            assertTrue(FolioReglas.esValido(f), f);
+            folios.add(f);
+        }
+        assertEquals(1000, folios.size());
     }
 
     @Test
-    @DisplayName("El primer folio del año es 1 y luego máximo + 1")
-    void siguienteConsecutivo() {
-        assertEquals(1, FolioReglas.siguienteConsecutivo(null));
-        assertEquals(8, FolioReglas.siguienteConsecutivo(7));
-    }
-
-    @Test
-    @DisplayName("Rechaza consecutivos fuera de rango y agotamiento de folios")
-    void fueraDeRango() {
-        assertThrows(ReglaNegocioException.class, () -> FolioReglas.formatear(2026, 0));
-        assertThrows(ReglaNegocioException.class, () -> FolioReglas.formatear(2026, 10000));
-        assertThrows(ReglaNegocioException.class, () -> FolioReglas.siguienteConsecutivo(9999));
-    }
-
-    @Test
-    @DisplayName("Valida y descompone folios")
-    void validaYDescompone() {
-        assertTrue(FolioReglas.esValido("SM-2026-0007"));
-        assertFalse(FolioReglas.esValido("SM-26-7"));
+    @DisplayName("Valida el formato")
+    void valida() {
+        assertTrue(FolioReglas.esValido("3f2a9c1e-7b4d-4e21-9a0c-5d8e6f1b2a37"));
+        assertFalse(FolioReglas.esValido("SM-2026-0001"));
+        assertFalse(FolioReglas.esValido("3F2A9C1E-7B4D-4E21-9A0C-5D8E6F1B2A37"));   // se guarda en minúsculas
         assertFalse(FolioReglas.esValido(null));
-        assertArrayEquals(new int[]{2026, 7}, FolioReglas.descomponer("SM-2026-0007"));
-        assertThrows(ReglaNegocioException.class, () -> FolioReglas.descomponer("XX-2026-0007"));
+    }
+
+    @Test
+    @DisplayName("La forma corta son los primeros 8 caracteres en mayúsculas")
+    void corto() {
+        assertEquals("3F2A9C1E", FolioReglas.corto("3f2a9c1e-7b4d-4e21-9a0c-5d8e6f1b2a37"));
+        assertEquals("", FolioReglas.corto(null));
     }
 }

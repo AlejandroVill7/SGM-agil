@@ -13,16 +13,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import sgm.activos.modelo.Activo;
 import sgm.comun.modelo.Departamento;
 import sgm.comun.modelo.Ejecutor;
 import sgm.comun.modelo.Usuario;
 
-/** Solicitud de mantenimiento (preventivo o correctivo) con folio SM-AAAA-NNNN. */
+/**
+ * Solicitud de mantenimiento (preventivo o correctivo).
+ * El folio es un UUID; en pantalla se muestra su forma corta (8 caracteres, ver {@link #getFolioCorto()}).
+ */
 @Entity
-@Table(name = "solicitudes_mantenimiento",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"anio", "consecutivo"}))
+@Table(name = "solicitudes_mantenimiento")
 public class SolicitudMantenimiento implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -31,14 +32,8 @@ public class SolicitudMantenimiento implements Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "folio", nullable = false, unique = true, length = 12)
+    @Column(name = "folio", nullable = false, unique = true, length = 36)
     private String folio;
-
-    @Column(name = "anio", nullable = false)
-    private int anio;
-
-    @Column(name = "consecutivo", nullable = false)
-    private int consecutivo;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false, length = 15)
@@ -101,10 +96,6 @@ public class SolicitudMantenimiento implements Serializable {
     public void setId(Long id) { this.id = id; }
     public String getFolio() { return folio; }
     public void setFolio(String folio) { this.folio = folio; }
-    public int getAnio() { return anio; }
-    public void setAnio(int anio) { this.anio = anio; }
-    public int getConsecutivo() { return consecutivo; }
-    public void setConsecutivo(int consecutivo) { this.consecutivo = consecutivo; }
     public TipoSolicitud getTipo() { return tipo; }
     public void setTipo(TipoSolicitud tipo) { this.tipo = tipo; }
     public Activo getActivo() { return activo; }
@@ -137,6 +128,11 @@ public class SolicitudMantenimiento implements Serializable {
     public void setFechaCierre(LocalDateTime fechaCierre) { this.fechaCierre = fechaCierre; }
     public String getTrabajoRealizado() { return trabajoRealizado; }
     public void setTrabajoRealizado(String trabajoRealizado) { this.trabajoRealizado = trabajoRealizado; }
+
+    /** Folio corto para pantallas y mensajes: primeros 8 caracteres del UUID en mayúsculas (p. ej. 3F2A9C1E). */
+    public String getFolioCorto() {
+        return folio == null ? "" : folio.substring(0, Math.min(8, folio.length())).toUpperCase();
+    }
 
     /** Abierta = sigue en la cola de mantenimiento. */
     public boolean isAbierta() {

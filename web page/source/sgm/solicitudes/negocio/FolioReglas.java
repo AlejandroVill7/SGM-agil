@@ -1,49 +1,33 @@
 package sgm.solicitudes.negocio;
 
-import java.util.regex.Matcher;
+import java.util.UUID;
 import java.util.regex.Pattern;
-import sgm.comun.ReglaNegocioException;
 
-/** Formato y cálculo del folio de solicitudes: SM-AAAA-NNNN, consecutivo por año. */
+/**
+ * Folio de las solicitudes: un UUID aleatorio (p. ej. 3f2a9c1e-7b4d-4e21-9a0c-5d8e6f1b2a37).
+ * No depende del año ni de un consecutivo, así que no hay que bloquear la tabla al registrar.
+ * En pantalla se muestra su forma corta: los primeros 8 caracteres en mayúsculas (3F2A9C1E).
+ */
 public final class FolioReglas {
 
-    public static final String PREFIJO = "SM";
-    public static final int MAX_CONSECUTIVO = 9999;
-    private static final Pattern PATRON = Pattern.compile("^SM-(\\d{4})-(\\d{4})$");
+    private static final Pattern PATRON =
+            Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
 
     private FolioReglas() {
     }
 
-    /** Devuelve el folio formateado, p. ej. (2026, 1) → SM-2026-0001. */
-    public static String formatear(int anio, int consecutivo) {
-        if (anio < 2000 || anio > 9999) {
-            throw new ReglaNegocioException("Año de folio inválido: " + anio);
-        }
-        if (consecutivo < 1 || consecutivo > MAX_CONSECUTIVO) {
-            throw new ReglaNegocioException("Consecutivo de folio fuera de rango (1-" + MAX_CONSECUTIVO + "): " + consecutivo);
-        }
-        return String.format("%s-%04d-%04d", PREFIJO, anio, consecutivo);
+    /** Genera un folio nuevo. */
+    public static String nuevo() {
+        return UUID.randomUUID().toString();
     }
 
-    /** Siguiente consecutivo a partir del máximo registrado en el año (null si no hay ninguno). */
-    public static int siguienteConsecutivo(Integer maximoActual) {
-        int siguiente = maximoActual == null ? 1 : maximoActual + 1;
-        if (siguiente > MAX_CONSECUTIVO) {
-            throw new ReglaNegocioException("Se agotaron los folios del año (máximo " + MAX_CONSECUTIVO + ").");
-        }
-        return siguiente;
-    }
-
+    /** true si el texto es un UUID en minúsculas, que es como se guarda. */
     public static boolean esValido(String folio) {
         return folio != null && PATRON.matcher(folio).matches();
     }
 
-    /** Extrae {anio, consecutivo} de un folio válido. */
-    public static int[] descomponer(String folio) {
-        Matcher m = folio == null ? null : PATRON.matcher(folio);
-        if (m == null || !m.matches()) {
-            throw new ReglaNegocioException("Folio con formato inválido: " + folio);
-        }
-        return new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))};
+    /** Forma corta para pantallas y mensajes. */
+    public static String corto(String folio) {
+        return folio == null ? "" : folio.substring(0, Math.min(8, folio.length())).toUpperCase();
     }
 }

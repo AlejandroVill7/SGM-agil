@@ -72,6 +72,21 @@ public final class SolicitudReglas {
         return estadoActual;
     }
 
+    /** Gerencia y el Encargado de mantenimiento gestionan solicitudes (asignan, cambian ejecutor, eliminan). */
+    public static boolean esGestor(Rol rol) {
+        return rol == Rol.GERENCIA || rol == Rol.ENCARGADO_MANT;
+    }
+
+    /** Editar los datos (activo, tipo, descripción, ejecutor): solo mientras está Pendiente, el solicitante o un gestor. */
+    public static boolean puedeEditar(Rol rol, boolean esSolicitante, EstadoSolicitud estado) {
+        return estado == EstadoSolicitud.PENDIENTE && (esSolicitante || esGestor(rol));
+    }
+
+    /** Eliminar: solo Gerencia y el Encargado de mantenimiento, en cualquier estado. */
+    public static boolean puedeEliminar(Rol rol) {
+        return esGestor(rol);
+    }
+
     /** Solo Gerencia cambia la prioridad, con motivo, y a un valor distinto del actual. */
     public static void validarCambioPrioridad(Rol rol, Prioridad actual, Prioridad nueva, String motivo) {
         if (rol != Rol.GERENCIA) {

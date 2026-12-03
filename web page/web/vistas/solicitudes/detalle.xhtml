@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CRUD de Solicitudes — VER (detalle.xhtml?id=N). Bean: solicitudDetalleBean.
+    - Encabezado: folio, estado, prioridad y los botones Editar (panel, solo Pendiente) y Eliminar (modal).
+    - Izquierda: datos de la solicitud, evidencias fotográficas (galería y subir) e historial de la bitácora.
+    - Derecha: acciones del ciclo de vida según el rol (estado, técnico, prioridad, ejecutor).
+-->
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
       xmlns:h="jakarta.faces.html"
@@ -8,111 +14,273 @@
       template="/plantillas/template.xhtml">
     <ui:define name="metadata">
         <f:metadata>
-            <f:viewParam name="id" value="#{solicitudBean.id}"/>
-            <f:viewAction action="#{solicitudBean.cargar}"/>
+            <f:viewParam name="id" value="#{solicitudDetalleBean.id}"/>
+            <f:viewParam name="editar" value="#{solicitudFormBean.editar}"/>
+            <f:viewParam name="eliminar" value="#{solicitudEliminarBean.eliminar}"/>
+            <f:viewParam name="foto" value="#{solicitudEvidenciasBean.foto}"/>
+            <f:viewAction action="#{solicitudDetalleBean.cargar}"/>
+            <f:viewAction action="#{solicitudFormBean.preparar}"/>
+            <f:viewAction action="#{solicitudEliminarBean.preparar}"/>
         </f:metadata>
     </ui:define>
-    <ui:define name="titulo">Solicitud #{solicitudBean.solicitud.folio}</ui:define>
+    <ui:define name="titulo">Solicitud #{solicitudDetalleBean.solicitud.folioCorto}</ui:define>
     <ui:define name="content">
-        <ui:fragment rendered="#{not empty solicitudBean.solicitud}">
+        <ui:param name="s" value="#{solicitudDetalleBean.solicitud}"/>
+        <ui:fragment rendered="#{not empty s}">
+
+            <nav class="migas" aria-label="Ruta">
+                <h:link outcome="/vistas/solicitudes/lista" value="Solicitudes"/>
+                <span aria-hidden="true">›</span>
+                <span aria-current="page">#{s.folioCorto}</span>
+            </nav>
+
+            <!-- Encabezado con acciones del CRUD -->
             <div class="titulo-con-acciones">
-                <h1>Solicitud #{solicitudBean.solicitud.folio}</h1>
-                <span><sgm:badgeEstado valor="#{solicitudBean.solicitud.estado}"/> <sgm:badgePrioridad valor="#{solicitudBean.solicitud.prioridad}"/></span>
+                <h1>Solicitud <span class="folio">#{s.folioCorto}</span>
+                    <sgm:badgeEstado valor="#{s.estado}"/> <sgm:badgePrioridad valor="#{s.prioridad}"/></h1>
+                <div class="botonera">
+                    <h:link outcome="/vistas/solicitudes/detalle" value="Editar" styleClass="btn"
+                            rendered="#{solicitudDetalleBean.puedeEditar}">
+                        <f:param name="id" value="#{s.id}"/>
+                        <f:param name="editar" value="#{s.id}"/>
+                    </h:link>
+                    <h:link outcome="/vistas/solicitudes/detalle" value="Eliminar" styleClass="btn btn-peligro"
+                            rendered="#{solicitudDetalleBean.puedeEliminar}">
+                        <f:param name="id" value="#{s.id}"/>
+                        <f:param name="eliminar" value="#{s.id}"/>
+                    </h:link>
+                </div>
             </div>
-            <ui:fragment rendered="#{solicitudBean.solicitud.abierta}">
-                <p class="posicion-grande">Posición en la fila: <strong>#{solicitudBean.posicion(solicitudBean.solicitud)}</strong>
-                    de #{solicitudBean.totalEnFila}</p>
+            <p class="texto-suave">
+                Registrada el <h:outputText value="#{s.fechaSolicitud}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy 'a las' HH:mm"/></h:outputText>
+                por #{s.solicitante.nombre}.
+                <ui:fragment rendered="#{s.abierta}">Posición en la fila: <strong class="posicion">#{solicitudDetalleBean.posicion}</strong>
+                    de #{solicitudDetalleBean.totalEnFila}.</ui:fragment>
+            </p>
+
+            <div class="detalle-grid #{solicitudDetalleBean.hayAcciones ? '' : 'sin-acciones'}">
+
+                <!-- ===== Columna principal: datos e historial ===== -->
+                <div class="detalle-principal">
+                    <section class="ficha">
+                        <h2>Datos de la solicitud</h2>
+                        <dl class="datos">
+                            <dt>Activo</dt>
+                            <dd>#{s.activo.etiqueta} <sgm:badgeEstado valor="#{s.activo.estado}"/>
+                                <h:outputText value="Impacta calidad" styleClass="badge calidad" rendered="#{s.activo.impactaCalidad}"/>
+                                <h:outputText value="Garantía vigente" styleClass="badge cobertura" rendered="#{s.activo.garantiaVigente}"/>
+                                <h:outputText value="Póliza activa" styleClass="badge cobertura" rendered="#{s.activo.polizaActiva}"/></dd>
+                            <dt>Departamento</dt><dd>#{s.departamento.nombre}</dd>
+                            <dt>Tipo</dt><dd>#{s.tipo.etiqueta}</dd>
+                            <dt>Descripción</dt><dd class="texto-largo">#{s.descripcion}</dd>
+                            <dt>Ejecutor</dt>
+                            <dd>#{s.ejecutor.etiqueta}
+                                <h:outputText value=" — excepción de garantía: #{s.motivoExcepcion}" rendered="#{s.excepcionGarantia}"/></dd>
+                            <dt>Técnico</dt><dd>#{empty s.tecnico ? 'Sin asignar' : s.tecnico.nombre}</dd>
+                            <dt>Autorizada por</dt><dd>#{empty s.autorizadaPor ? '—' : s.autorizadaPor.nombre}</dd>
+                            <dt>Fecha de inicio</dt>
+                            <dd><h:outputText value="#{s.fechaInicio}" rendered="#{not empty s.fechaInicio}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                <h:outputText value="—" rendered="#{empty s.fechaInicio}"/></dd>
+                            <dt>Fecha de cierre</dt>
+                            <dd><h:outputText value="#{s.fechaCierre}" rendered="#{not empty s.fechaCierre}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                <h:outputText value="—" rendered="#{empty s.fechaCierre}"/></dd>
+                            <dt>Trabajo realizado</dt><dd class="texto-largo">#{empty s.trabajoRealizado ? '—' : s.trabajoRealizado}</dd>
+                            <dt>Folio completo</dt><dd><code class="folio-completo">#{s.folio}</code></dd>
+                        </dl>
+                    </section>
+
+                    <!-- ===== Evidencias fotográficas (bean: solicitudEvidenciasBean) ===== -->
+                    <section class="ficha evidencias">
+                        <h2>Evidencias fotográficas <span class="contador">#{solicitudEvidenciasBean.fotos.size()}</span></h2>
+
+                        <!-- Galería: clic en la miniatura abre el visor en la misma página (?foto=ID) -->
+                        <h:form id="frmGaleria" rendered="#{not empty solicitudEvidenciasBean.fotos}">
+                            <ul class="galeria">
+                                <ui:repeat value="#{solicitudEvidenciasBean.fotos}" var="ev">
+                                    <li class="galeria-item">
+                                        <h:link outcome="/vistas/solicitudes/detalle" styleClass="galeria-enlace" title="Ver la foto">
+                                            <f:param name="id" value="#{solicitudDetalleBean.id}"/>
+                                            <f:param name="foto" value="#{ev.id}"/>
+                                            <h:graphicImage url="/evidencia?id=#{ev.id}" alt="Foto subida por #{ev.subidoPor.nombre}"
+                                                            styleClass="galeria-foto" rendered="#{solicitudEvidenciasBean.disponible(ev)}"/>
+                                            <h:outputText value="Archivo no disponible" styleClass="galeria-falta"
+                                                          rendered="#{not solicitudEvidenciasBean.disponible(ev)}"/>
+                                        </h:link>
+                                        <div class="galeria-pie">
+                                            <span class="galeria-quien">#{ev.subidoPor.nombre}</span>
+                                            <span class="galeria-cuando">
+                                                <h:outputText value="#{ev.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                                                · #{solicitudEvidenciasBean.tamano(ev)}</span>
+                                            <h:commandButton value="Quitar" action="#{solicitudEvidenciasBean.quitar(ev)}"
+                                                             styleClass="btn btn-chico btn-peligro" title="Quitar esta foto"
+                                                             rendered="#{solicitudEvidenciasBean.puedeQuitar(ev)}"/>
+                                        </div>
+                                    </li>
+                                </ui:repeat>
+                            </ul>
+                        </h:form>
+                        <h:outputText value="Todavía no hay fotos de esta solicitud." styleClass="vacio"
+                                      rendered="#{empty solicitudEvidenciasBean.fotos}"/>
+
+                        <!-- Otros documentos (reportes, informes, certificados) -->
+                        <ui:fragment rendered="#{not empty solicitudEvidenciasBean.documentos}">
+                            <h3 class="evidencias-subtitulo">Otros documentos</h3>
+                            <ul class="documentos">
+                                <ui:repeat value="#{solicitudEvidenciasBean.documentos}" var="doc">
+                                    <li>
+                                        <h:outputLink value="#{request.contextPath}/evidencia" target="_blank"
+                                                      rendered="#{solicitudEvidenciasBean.disponible(doc)}">
+                                            <f:param name="id" value="#{doc.id}"/>#{doc.tipo.etiqueta}
+                                        </h:outputLink>
+                                        <h:outputText value="#{doc.tipo.etiqueta} (archivo no disponible)"
+                                                      rendered="#{not solicitudEvidenciasBean.disponible(doc)}"/>
+                                        <span class="texto-suave"> · #{doc.subidoPor.nombre} · #{solicitudEvidenciasBean.tamano(doc)}</span>
+                                    </li>
+                                </ui:repeat>
+                            </ul>
+                        </ui:fragment>
+
+                        <!-- Subir fotos -->
+                        <h:form id="frmSubirFotos" enctype="multipart/form-data" styleClass="subir-fotos"
+                                rendered="#{solicitudEvidenciasBean.puedeSubir}">
+                            <label for="frmSubirFotos:archivos" class="subir-fotos-etiqueta">Agregar fotos</label>
+                            <div class="subir-fotos-fila">
+                                <h:inputFile id="archivos" value="#{solicitudEvidenciasBean.archivos}" multiple="true"
+                                             p:accept="image/jpeg,image/png,image/webp" p:data-vista-previa="vistaPrevia"/>
+                                <h:commandButton id="btnSubir" value="Subir fotos" action="#{solicitudEvidenciasBean.subir}"
+                                                 styleClass="btn btn-primario"/>
+                            </div>
+                            <small class="campo-ayuda">JPG, PNG o WEBP, hasta #{solicitudEvidenciasBean.maximo} cada una y
+                                #{solicitudEvidenciasBean.maximoPorEnvio} por envío. En el celular puedes tomarla con la cámara.</small>
+                            <!-- Miniaturas de las fotos elegidas, antes de subir (las pone vista-previa.js) -->
+                            <ul id="vistaPrevia" class="vista-previa" aria-live="polite"></ul>
+                        </h:form>
+                        <h:outputScript name="js/vista-previa.js" target="body" rendered="#{solicitudEvidenciasBean.puedeSubir}"/>
+                    </section>
+
+
+                    <section class="ficha">
+                        <h2>Historial</h2>
+                        <h:dataTable id="tblHistorial" value="#{solicitudDetalleBean.historial}" var="b" styleClass="tabla"
+                                     columnClasses="col-nowrap,,col-nowrap," rendered="#{not empty solicitudDetalleBean.historial}">
+                            <h:column><f:facet name="header">Fecha</f:facet>
+                                <h:outputText value="#{b.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></h:column>
+                            <h:column><f:facet name="header">Usuario</f:facet>#{empty b.usuario ? '—' : b.usuario.nombre}</h:column>
+                            <h:column><f:facet name="header">Acción</f:facet>#{b.accion}</h:column>
+                            <h:column><f:facet name="header">Detalle</f:facet>#{b.detalle}</h:column>
+                        </h:dataTable>
+                        <h:outputText value="Sin movimientos registrados." styleClass="vacio" rendered="#{empty solicitudDetalleBean.historial}"/>
+                    </section>
+                </div>
+
+                <!-- ===== Columna lateral: acciones del ciclo de vida ===== -->
+                <ui:fragment rendered="#{solicitudDetalleBean.hayAcciones}">
+                <aside class="detalle-acciones">
+
+                    <h:form id="frmEstado" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarEstado}">
+                        <h2>Cambiar estado</h2>
+                        <sgm:campoFormulario etiqueta="Nuevo estado" obligatorio="true">
+                            <h:selectOneMenu id="nuevoEstado" value="#{solicitudDetalleBean.nuevoEstado}" required="true"
+                                             requiredMessage="Selecciona el nuevo estado.">
+                                <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                                <f:selectItems value="#{solicitudDetalleBean.siguientesEstados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                            </h:selectOneMenu>
+                        </sgm:campoFormulario>
+                        <sgm:campoFormulario etiqueta="Trabajo realizado" ayuda="Obligatorio para concluir.">
+                            <h:inputTextarea id="trabajo" value="#{solicitudDetalleBean.trabajoRealizado}" rows="3"/>
+                        </sgm:campoFormulario>
+                        <h:commandButton id="btnEstado" value="Aplicar" action="#{solicitudDetalleBean.cambiarEstado}" styleClass="btn btn-primario"/>
+                    </h:form>
+
+                    <h:form id="frmTecnico" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeAsignarTecnico}">
+                        <h2>Asignar técnico</h2>
+                        <sgm:campoFormulario etiqueta="Técnico" obligatorio="true">
+                            <h:selectOneMenu id="tecnico" value="#{solicitudDetalleBean.tecnicoId}" required="true"
+                                             requiredMessage="Selecciona un técnico.">
+                                <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
+                                <f:selectItems value="#{solicitudDetalleBean.tecnicos}" var="t" itemLabel="#{t.nombre}" itemValue="#{t.id}"/>
+                            </h:selectOneMenu>
+                        </sgm:campoFormulario>
+                        <h:commandButton id="btnTecnico" value="Asignar" action="#{solicitudDetalleBean.asignarTecnico}" styleClass="btn btn-primario"/>
+                    </h:form>
+
+                    <h:form id="frmPrioridad" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarPrioridad}">
+                        <h2>Cambiar prioridad</h2>
+                        <sgm:campoFormulario etiqueta="Nueva prioridad" obligatorio="true">
+                            <h:selectOneMenu id="prioridad" value="#{solicitudDetalleBean.nuevaPrioridad}" required="true">
+                                <f:selectItems value="#{solicitudDetalleBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
+                            </h:selectOneMenu>
+                        </sgm:campoFormulario>
+                        <sgm:campoFormulario etiqueta="Motivo" obligatorio="true">
+                            <h:inputTextarea id="motivoPrioridad" value="#{solicitudDetalleBean.motivoPrioridad}" rows="2"/>
+                        </sgm:campoFormulario>
+                        <h:commandButton id="btnPrioridad" value="Cambiar prioridad" action="#{solicitudDetalleBean.cambiarPrioridad}" styleClass="btn btn-primario"/>
+                    </h:form>
+
+                    <h:form id="frmEjecutor" styleClass="panel formulario" rendered="#{solicitudDetalleBean.puedeCambiarEjecutor}">
+                        <h2>Cambiar ejecutor</h2>
+                        <ui:fragment rendered="#{solicitudDetalleBean.activoConCobertura}">
+                            <p class="aviso">Este activo tiene garantía vigente o póliza activa: para atenderlo con personal
+                                interno se requiere registrar una excepción con motivo.</p>
+                        </ui:fragment>
+                        <sgm:campoFormulario etiqueta="Ejecutor" obligatorio="true">
+                            <h:selectOneMenu id="ejecutor" value="#{solicitudDetalleBean.nuevoEjecutor}" required="true">
+                                <f:selectItems value="#{solicitudDetalleBean.ejecutores}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
+                            </h:selectOneMenu>
+                        </sgm:campoFormulario>
+                        <label class="casilla"><h:selectBooleanCheckbox id="excepcion" value="#{solicitudDetalleBean.excepcion}"/> Registrar excepción de garantía/póliza</label>
+                        <sgm:campoFormulario etiqueta="Motivo de la excepción">
+                            <h:inputTextarea id="motivoExcepcion" value="#{solicitudDetalleBean.motivoExcepcion}" rows="2"/>
+                        </sgm:campoFormulario>
+                        <h:commandButton id="btnEjecutor" value="Guardar ejecutor" action="#{solicitudDetalleBean.cambiarEjecutor}" styleClass="btn btn-primario"/>
+                    </h:form>
+                </aside>
+                </ui:fragment>
+            </div>
+
+            <!-- Modal: confirmar eliminación (?eliminar=ID) -->
+            <ui:include src="/componentes/modalEliminarSolicitud.xhtml">
+                <ui:param name="volverOutcome" value="/vistas/solicitudes/detalle"/>
+                <ui:param name="volverId" value="#{s.id}"/>
+            </ui:include>
+
+            <!-- Visor de fotos (?foto=ID): la foto grande con anterior / siguiente, sin salir de la página -->
+            <ui:fragment rendered="#{solicitudEvidenciasBean.visorAbierto}">
+                <ui:param name="fa" value="#{solicitudEvidenciasBean.fotoActual}"/>
+                <h:link outcome="/vistas/solicitudes/detalle" styleClass="modal-fondo visor-fondo" title="Cerrar">
+                    <f:param name="id" value="#{solicitudDetalleBean.id}"/>
+                </h:link>
+                <div class="visor" role="dialog" aria-modal="true" aria-label="Foto #{solicitudEvidenciasBean.posicionFoto}">
+                    <h:link outcome="/vistas/solicitudes/detalle" value="✕" styleClass="visor-cerrar" title="Cerrar">
+                        <f:param name="id" value="#{solicitudDetalleBean.id}"/>
+                    </h:link>
+                    <div class="visor-escenario">
+                        <h:link outcome="/vistas/solicitudes/detalle" value="‹" styleClass="visor-flecha visor-anterior"
+                                title="Foto anterior" rendered="#{not empty solicitudEvidenciasBean.fotoAnterior}">
+                            <f:param name="id" value="#{solicitudDetalleBean.id}"/>
+                            <f:param name="foto" value="#{solicitudEvidenciasBean.fotoAnterior}"/>
+                        </h:link>
+                        <h:graphicImage url="/evidencia?id=#{fa.id}" alt="Foto subida por #{fa.subidoPor.nombre}" styleClass="visor-foto"/>
+                        <h:link outcome="/vistas/solicitudes/detalle" value="›" styleClass="visor-flecha visor-siguiente"
+                                title="Foto siguiente" rendered="#{not empty solicitudEvidenciasBean.fotoSiguiente}">
+                            <f:param name="id" value="#{solicitudDetalleBean.id}"/>
+                            <f:param name="foto" value="#{solicitudEvidenciasBean.fotoSiguiente}"/>
+                        </h:link>
+                    </div>
+                    <div class="visor-pie">
+                        <span><strong>Foto #{solicitudEvidenciasBean.posicionFoto}</strong> · #{fa.subidoPor.nombre} ·
+                            <h:outputText value="#{fa.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                            · #{solicitudEvidenciasBean.tamano(fa)}</span>
+                        <a href="#{request.contextPath}/evidencia?id=#{fa.id}" target="_blank" rel="noopener" class="visor-original">Abrir original ↗</a>
+                    </div>
+                </div>
             </ui:fragment>
 
-            <dl class="ficha datos">
-                <dt>Tipo</dt><dd>#{solicitudBean.solicitud.tipo.etiqueta}</dd>
-                <dt>Activo</dt><dd>#{solicitudBean.solicitud.activo.etiqueta} — <sgm:badgeEstado valor="#{solicitudBean.solicitud.activo.estado}"/>
-                    <h:outputText value=" Impacta calidad" styleClass="badge calidad" rendered="#{solicitudBean.solicitud.activo.impactaCalidad}"/>
-                    <h:outputText value=" Garantía vigente" styleClass="badge cobertura" rendered="#{solicitudBean.solicitud.activo.garantiaVigente}"/>
-                    <h:outputText value=" Póliza activa" styleClass="badge cobertura" rendered="#{solicitudBean.solicitud.activo.polizaActiva}"/></dd>
-                <dt>Departamento</dt><dd>#{solicitudBean.solicitud.departamento.nombre}</dd>
-                <dt>Solicitante</dt><dd>#{solicitudBean.solicitud.solicitante.nombre}</dd>
-                <dt>Ejecutor</dt><dd>#{solicitudBean.solicitud.ejecutor.etiqueta}
-                    <h:outputText value=" (excepción de garantía: #{solicitudBean.solicitud.motivoExcepcion})" rendered="#{solicitudBean.solicitud.excepcionGarantia}"/></dd>
-                <dt>Técnico</dt><dd>#{empty solicitudBean.solicitud.tecnico ? 'Sin asignar' : solicitudBean.solicitud.tecnico.nombre}</dd>
-                <dt>Autorizada por</dt><dd>#{empty solicitudBean.solicitud.autorizadaPor ? '—' : solicitudBean.solicitud.autorizadaPor.nombre}</dd>
-                <dt>Fecha de solicitud</dt><dd><h:outputText value="#{solicitudBean.solicitud.fechaSolicitud}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></dd>
-                <dt>Inicio</dt><dd><h:outputText value="#{solicitudBean.solicitud.fechaInicio}" rendered="#{not empty solicitudBean.solicitud.fechaInicio}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></dd>
-                <dt>Cierre</dt><dd><h:outputText value="#{solicitudBean.solicitud.fechaCierre}" rendered="#{not empty solicitudBean.solicitud.fechaCierre}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></dd>
-                <dt>Descripción</dt><dd>#{solicitudBean.solicitud.descripcion}</dd>
-                <dt>Trabajo realizado</dt><dd>#{empty solicitudBean.solicitud.trabajoRealizado ? '—' : solicitudBean.solicitud.trabajoRealizado}</dd>
-            </dl>
-
-            <div class="paneles">
-                <h:form id="frmEstado" styleClass="panel formulario" rendered="#{solicitudBean.puedeCambiarEstado}">
-                    <h2>Cambiar estado</h2>
-                    <sgm:campoFormulario etiqueta="Nuevo estado" obligatorio="true">
-                        <h:selectOneMenu id="nuevoEstado" value="#{solicitudBean.nuevoEstado}" required="true"
-                                         requiredMessage="Selecciona el nuevo estado.">
-                            <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
-                            <f:selectItems value="#{solicitudBean.siguientesEstados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
-                        </h:selectOneMenu>
-                    </sgm:campoFormulario>
-                    <sgm:campoFormulario etiqueta="Trabajo realizado" ayuda="Obligatorio para concluir." ancho="completo">
-                        <h:inputTextarea id="trabajo" value="#{solicitudBean.trabajoRealizado}" rows="3"/>
-                    </sgm:campoFormulario>
-                    <h:commandButton id="btnEstado" value="Aplicar" action="#{solicitudBean.cambiarEstado}" styleClass="btn btn-primario"/>
-                </h:form>
-
-                <h:form id="frmTecnico" styleClass="panel formulario" rendered="#{solicitudBean.puedeGestionar}">
-                    <h2>Asignar técnico</h2>
-                    <sgm:campoFormulario etiqueta="Técnico" obligatorio="true">
-                        <h:selectOneMenu id="tecnico" value="#{solicitudBean.tecnicoId}" required="true"
-                                         requiredMessage="Selecciona un técnico.">
-                            <f:selectItem itemLabel="Selecciona…" noSelectionOption="true"/>
-                            <f:selectItems value="#{solicitudBean.tecnicos}" var="t" itemLabel="#{t.nombre}" itemValue="#{t.id}"/>
-                        </h:selectOneMenu>
-                    </sgm:campoFormulario>
-                    <h:commandButton id="btnTecnico" value="Asignar" action="#{solicitudBean.asignarTecnico}" styleClass="btn btn-primario"/>
-                </h:form>
-
-                <h:form id="frmPrioridad" styleClass="panel formulario" rendered="#{solicitudBean.puedeCambiarPrioridad}">
-                    <h2>Cambiar prioridad (Gerencia)</h2>
-                    <sgm:campoFormulario etiqueta="Nueva prioridad" obligatorio="true">
-                        <h:selectOneMenu id="prioridad" value="#{solicitudBean.nuevaPrioridad}" required="true">
-                            <f:selectItems value="#{solicitudBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
-                        </h:selectOneMenu>
-                    </sgm:campoFormulario>
-                    <sgm:campoFormulario etiqueta="Motivo" obligatorio="true" ancho="completo">
-                        <h:inputTextarea id="motivoPrioridad" value="#{solicitudBean.motivoPrioridad}" rows="2"/>
-                    </sgm:campoFormulario>
-                    <h:commandButton id="btnPrioridad" value="Cambiar prioridad" action="#{solicitudBean.cambiarPrioridad}" styleClass="btn btn-primario"/>
-                </h:form>
-
-                <h:form id="frmEjecutor" styleClass="panel formulario" rendered="#{solicitudBean.puedeGestionar}">
-                    <h2>Ejecutor y excepción de garantía</h2>
-                    <ui:fragment rendered="#{solicitudBean.activoConCobertura}">
-                        <p class="aviso">Este activo tiene garantía vigente o póliza activa: para atenderlo con personal
-                            interno se requiere registrar una excepción con motivo.</p>
-                    </ui:fragment>
-                    <sgm:campoFormulario etiqueta="Ejecutor" obligatorio="true">
-                        <h:selectOneMenu id="ejecutor" value="#{solicitudBean.nuevoEjecutor}" required="true">
-                            <f:selectItems value="#{solicitudBean.ejecutores}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
-                        </h:selectOneMenu>
-                    </sgm:campoFormulario>
-                    <label class="casilla"><h:selectBooleanCheckbox id="excepcion" value="#{solicitudBean.excepcion}"/> Registrar excepción de garantía/póliza</label>
-                    <sgm:campoFormulario etiqueta="Motivo de la excepción" ancho="completo">
-                        <h:inputTextarea id="motivoExcepcion" value="#{solicitudBean.motivoExcepcion}" rows="2"/>
-                    </sgm:campoFormulario>
-                    <h:commandButton id="btnEjecutor" value="Guardar ejecutor" action="#{solicitudBean.cambiarEjecutor}" styleClass="btn btn-primario"/>
-                </h:form>
-            </div>
-
-            <h2>Historial (bitácora)</h2>
-            <h:dataTable id="tblHistorial" value="#{solicitudBean.historial}" var="b" styleClass="tabla"
-                         columnClasses="col-nowrap,,,">
-                <h:column><f:facet name="header">Fecha</f:facet>
-                    <h:outputText value="#{b.fecha}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></h:column>
-                <h:column><f:facet name="header">Usuario</f:facet>#{empty b.usuario ? '—' : b.usuario.nombre}</h:column>
-                <h:column><f:facet name="header">Acción</f:facet>#{b.accion}</h:column>
-                <h:column><f:facet name="header">Detalle</f:facet>#{b.detalle}</h:column>
-            </h:dataTable>
-            <p><h:link outcome="/vistas/solicitudes/lista" value="← Volver a la cola"/></p>
+            <!-- Panel deslizable para editar (?editar=ID) -->
+            <ui:include src="/componentes/panelSolicitud.xhtml">
+                <ui:param name="volverOutcome" value="/vistas/solicitudes/detalle"/>
+                <ui:param name="volverId" value="#{s.id}"/>
+            </ui:include>
         </ui:fragment>
     </ui:define>
 </ui:composition>

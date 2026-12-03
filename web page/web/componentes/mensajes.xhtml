@@ -1,7 +1,16 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
                 xmlns:ui="jakarta.faces.facelets"
-                xmlns:h="jakarta.faces.html">
-    <h:messages id="mensajes" styleClass="mensajes" infoClass="msg msg-info" warnClass="msg msg-advertencia"
-                errorClass="msg msg-error" fatalClass="msg msg-error" showSummary="true" showDetail="false"
-                role="status"/>
+                xmlns:h="jakarta.faces.html"
+                xmlns:p="jakarta.faces.passthrough">
+    <!--
+      Toasts: todos los mensajes de la aplicación (éxito, advertencia, error) flotan arriba a la derecha
+      y se van solos (estilos y tiempos en sigma.css, sección "Toasts").
+        - Al pasar el mouse se pausan; un clic en el toast lo cierra.
+        - Se incluye al final de la plantilla y con redisplay="false": si un campo ya mostró su error
+          junto a él (h:message), no se repite aquí.
+    -->
+    <h:messages id="mensajes" styleClass="toasts" infoClass="toast toast-info" warnClass="toast toast-advertencia"
+                errorClass="toast toast-error" fatalClass="toast toast-error" showSummary="true" showDetail="false"
+                redisplay="false" role="status" p:aria-live="polite" p:title="Clic para cerrar"
+                p:onclick="var t = event.target.closest('li'); if (t) t.remove();"/>
 </ui:composition>

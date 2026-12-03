@@ -5,9 +5,9 @@
       xmlns:f="jakarta.faces.core"
       xmlns:sgm="jakarta.faces.composite/componentes"
       template="/plantillas/template.xhtml">
-    <ui:define name="titulo">Índice</ui:define>
+    <ui:define name="titulo">Inicio</ui:define>
     <ui:define name="content">
-        <h1>Índice de módulos</h1>
+        <h1>Inicio</h1>
         <p class="texto-suave">Hola, #{sesionBean.nombre}. Elige un módulo; solo ves los que corresponden a tu rol
             (#{sesionBean.rolEtiqueta}).</p>
 
@@ -45,7 +45,7 @@
                      columnClasses="col-nowrap,col-ancho,,,col-nowrap"
                      rendered="#{not empty indiceBean.misSolicitudes}">
             <h:column><f:facet name="header">Folio</f:facet>
-                <h:link outcome="/vistas/solicitudes/detalle" value="#{s.folio}"><f:param name="id" value="#{s.id}"/></h:link>
+                <h:link outcome="/vistas/solicitudes/detalle" value="#{s.folioCorto}" styleClass="folio" title="#{s.folio}"><f:param name="id" value="#{s.id}"/></h:link>
             </h:column>
             <h:column><f:facet name="header">Activo</f:facet>#{s.activo.etiqueta}</h:column>
             <h:column><f:facet name="header">Prioridad</f:facet><sgm:badgePrioridad valor="#{s.prioridad}"/></h:column>

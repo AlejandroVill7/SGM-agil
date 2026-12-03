@@ -22,6 +22,14 @@
         <servlet-name>Faces Servlet</servlet-name>
         <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
         <load-on-startup>1</load-on-startup>
+        <!-- Subida de fotos de evidencia (h:inputFile). Límites del servidor mayores que la regla (10 MB por foto,
+             10 por envío) para que el exceso lo rechace EvidenciaReglas con un mensaje claro. Lo que pasa de
+             1 MB se guarda en disco temporal, no en memoria. -->
+        <multipart-config>
+            <max-file-size>104857600</max-file-size>         <!-- 100 MB por archivo -->
+            <max-request-size>209715200</max-request-size>   <!-- 200 MB por envío -->
+            <file-size-threshold>1048576</file-size-threshold>
+        </multipart-config>
     </servlet>
     <servlet-mapping>
         <servlet-name>Faces Servlet</servlet-name>

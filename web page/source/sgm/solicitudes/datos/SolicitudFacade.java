@@ -30,14 +30,16 @@ public class SolicitudFacade extends AbstractFacade<SolicitudMantenimiento> {
         return em;
     }
 
-    /**
-     * Bloquea la tabla para altas concurrentes durante la transacción y devuelve el máximo
-     * consecutivo del año (null si no hay). Garantiza folios consecutivos sin huecos ni duplicados.
-     */
-    public Integer bloquearYObtenerMaxConsecutivo(int anio) {
-        em.createNativeQuery("LOCK TABLE solicitudes_mantenimiento IN SHARE ROW EXCLUSIVE MODE").executeUpdate();
-        return em.createQuery("SELECT MAX(s.consecutivo) FROM SolicitudMantenimiento s WHERE s.anio = :a",
-                Integer.class).setParameter("a", anio).getSingleResult();
+    /** Cuántas evidencias (archivos) tiene la solicitud. */
+    public long contarEvidencias(Long solicitudId) {
+        return em.createQuery("SELECT COUNT(e) FROM EvidenciaMantenimiento e WHERE e.solicitud.id = :id", Long.class)
+                .setParameter("id", solicitudId).getSingleResult();
+    }
+
+    /** Borra las evidencias de una solicitud (se usa antes de eliminarla). */
+    public int eliminarEvidencias(Long solicitudId) {
+        return em.createQuery("DELETE FROM EvidenciaMantenimiento e WHERE e.solicitud.id = :id")
+                .setParameter("id", solicitudId).executeUpdate();
     }
 
     /** true si el activo tiene otra solicitud (distinta de excluirId) en proceso o en espera de proveedor. */
@@ -54,12 +56,23 @@ public class SolicitudFacade extends AbstractFacade<SolicitudMantenimiento> {
                 SolicitudMantenimiento.class).setParameter("e", ABIERTAS).getResultList();
     }
 
-    public List<SolicitudMantenimiento> buscar(EstadoSolicitud estado, Prioridad prioridad, Long departamentoId,
-            boolean soloAbiertas) {
+    /**
+     * Búsqueda de la lista de solicitudes.
+     *
+     * @param folio parte del folio (sin distinguir mayúsculas); si se indica, no se aplica "solo abiertas"
+     *              para que también aparezcan las cerradas
+     */
+    public List<SolicitudMantenimiento> buscar(String folio, EstadoSolicitud estado, Prioridad prioridad,
+            Long departamentoId, boolean soloAbiertas) {
+        boolean porFolio = folio != null && !folio.isBlank();
+        boolean filtrarAbiertas = soloAbiertas && !porFolio;
         StringBuilder jpql = new StringBuilder("SELECT s FROM SolicitudMantenimiento s WHERE 1 = 1");
+        if (porFolio) {
+            jpql.append(" AND LOWER(s.folio) LIKE :folio");
+        }
         if (estado != null) {
             jpql.append(" AND s.estado = :estado");
-        } else if (soloAbiertas) {
+        } else if (filtrarAbiertas) {
             jpql.append(" AND s.estado IN :abiertas");
         }
         if (prioridad != null) {
@@ -68,11 +81,14 @@ public class SolicitudFacade extends AbstractFacade<SolicitudMantenimiento> {
         if (departamentoId != null) {
             jpql.append(" AND s.departamento.id = :dep");
         }
-        jpql.append(" ORDER BY s.folio DESC");
+        jpql.append(" ORDER BY s.fechaSolicitud DESC, s.id DESC");
         TypedQuery<SolicitudMantenimiento> q = em.createQuery(jpql.toString(), SolicitudMantenimiento.class);
+        if (porFolio) {
+            q.setParameter("folio", "%" + folio.trim().toLowerCase() + "%");
+        }
         if (estado != null) {
             q.setParameter("estado", estado);
-        } else if (soloAbiertas) {
+        } else if (filtrarAbiertas) {
             q.setParameter("abiertas", ABIERTAS);
         }
         if (prioridad != null) {
@@ -99,7 +115,7 @@ public class SolicitudFacade extends AbstractFacade<SolicitudMantenimiento> {
     /** Solicitudes en las que participa el usuario (solicitante o técnico asignado). */
     public List<SolicitudMantenimiento> deUsuario(Long usuarioId) {
         return em.createQuery("SELECT s FROM SolicitudMantenimiento s LEFT JOIN s.tecnico t "
-                + "WHERE s.solicitante.id = :u OR t.id = :u ORDER BY s.folio DESC", SolicitudMantenimiento.class)
+                + "WHERE s.solicitante.id = :u OR t.id = :u ORDER BY s.fechaSolicitud DESC", SolicitudMantenimiento.class)
                 .setParameter("u", usuarioId).getResultList();
     }
 }

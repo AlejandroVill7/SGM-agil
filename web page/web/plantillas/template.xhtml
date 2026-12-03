@@ -6,8 +6,9 @@
 
   Distribución:  [ barra lateral | área principal ]
     - Barra lateral (aside.lateral): logo, menú por rol y datos del usuario. Ocupa el alto de la ventana.
-    - Área principal (div.principal): mensajes, contenido de la vista y pie. Es la única zona con scroll,
+    - Área principal (div.principal): contenido de la vista y pie. Es la única zona con scroll,
       así la ventana del navegador no se desplaza.
+    - Toasts (componentes/mensajes.xhtml): mensajes flotantes arriba a la derecha, encima de todo.
 -->
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:ui="jakarta.faces.facelets"
@@ -39,7 +40,6 @@
 
         <div class="principal">
             <main id="content" class="center_content">
-                <ui:include src="/componentes/mensajes.xhtml"/>
                 <ui:insert name="content">Contenido</ui:insert>
             </main>
 
@@ -48,6 +48,9 @@
                 <h:link outcome="/vistas/contacto" value="Contacto"/>
             </footer>
         </div>
+
+        <!-- Toasts: al final para que floten encima del panel deslizable y del modal -->
+        <ui:include src="/componentes/mensajes.xhtml"/>
 
     </h:body>
 

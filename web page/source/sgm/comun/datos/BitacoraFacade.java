@@ -33,8 +33,22 @@ public class BitacoraFacade extends AbstractFacade<Bitacora> {
         throw new UnsupportedOperationException("La bitácora es inmutable");
     }
 
-    public List<Bitacora> buscar(String entidad, String texto, int maximo) {
-        StringBuilder jpql = new StringBuilder("SELECT b FROM Bitacora b LEFT JOIN b.usuario u WHERE 1 = 1");
+    /** Una página de registros que coinciden con el filtro, del más reciente al más antiguo. */
+    public List<Bitacora> buscar(String entidad, String texto, int inicio, int cantidad) {
+        return consulta("SELECT b", entidad, texto, " ORDER BY b.fecha DESC, b.id DESC", Bitacora.class)
+                .setFirstResult(inicio)
+                .setMaxResults(cantidad)
+                .getResultList();
+    }
+
+    /** Cuántos registros coinciden con el filtro (para saber cuántas páginas hay). */
+    public long contar(String entidad, String texto) {
+        return consulta("SELECT COUNT(b)", entidad, texto, "", Long.class).getSingleResult();
+    }
+
+    /** Arma la consulta con los filtros opcionales; la usan buscar y contar para filtrar igual. */
+    private <T> TypedQuery<T> consulta(String select, String entidad, String texto, String orden, Class<T> tipo) {
+        StringBuilder jpql = new StringBuilder(select).append(" FROM Bitacora b LEFT JOIN b.usuario u WHERE 1 = 1");
         boolean porEntidad = entidad != null && !entidad.isBlank();
         boolean porTexto = texto != null && !texto.isBlank();
         if (porEntidad) {
@@ -43,15 +57,15 @@ public class BitacoraFacade extends AbstractFacade<Bitacora> {
         if (porTexto) {
             jpql.append(" AND (LOWER(b.accion) LIKE :t OR LOWER(b.detalle) LIKE :t OR LOWER(u.nombre) LIKE :t)");
         }
-        jpql.append(" ORDER BY b.fecha DESC, b.id DESC");
-        TypedQuery<Bitacora> q = em.createQuery(jpql.toString(), Bitacora.class);
+        jpql.append(orden);
+        TypedQuery<T> q = em.createQuery(jpql.toString(), tipo);
         if (porEntidad) {
             q.setParameter("entidad", entidad);
         }
         if (porTexto) {
             q.setParameter("t", "%" + texto.trim().toLowerCase() + "%");
         }
-        return q.setMaxResults(maximo).getResultList();
+        return q;
     }
 
     public List<Bitacora> porEntidad(String entidad, Long entidadId) {

@@ -10,7 +10,7 @@
     <ui:define name="content">
         <h1>Bitácora de auditoría</h1>
         <p class="texto-suave">Registro inmutable (la base de datos rechaza modificaciones y borrados).
-            Se muestran los #{bitacoraBean.maximo} registros más recientes que coinciden con el filtro.</p>
+            Del más reciente al más antiguo, en páginas de 25.</p>
         <!-- Los filtros se aplican solos al cambiarlos (f:ajax); no hay botón de aplicar -->
         <h:form id="frmFiltro" styleClass="formulario filtros">
             <sgm:campoFormulario etiqueta="Entidad">
@@ -41,6 +41,21 @@
             <h:column><f:facet name="header">Detalle</f:facet>#{b.detalle}</h:column>
         </h:dataTable>
         </div>
+        <!-- Paginación: «Anterior» / «Siguiente» recargan solo la tabla (f:ajax) -->
+        <h:form id="frmPaginas" styleClass="paginacion">
+            <span class="texto-suave">#{bitacoraBean.desde}–#{bitacoraBean.hasta} de #{bitacoraBean.total} registros</span>
+            <span class="paginacion-botones">
+                <h:commandButton id="btnAnterior" value="‹ Anterior" action="#{bitacoraBean.anterior}"
+                                 disabled="#{not bitacoraBean.hayAnterior}" styleClass="btn">
+                    <f:ajax render=":resultados"/>
+                </h:commandButton>
+                <span>Página #{bitacoraBean.pagina} de #{bitacoraBean.totalPaginas}</span>
+                <h:commandButton id="btnSiguiente" value="Siguiente ›" action="#{bitacoraBean.siguiente}"
+                                 disabled="#{not bitacoraBean.haySiguiente}" styleClass="btn">
+                    <f:ajax render=":resultados"/>
+                </h:commandButton>
+            </span>
+        </h:form>
         </h:panelGroup>
     </ui:define>
 </ui:composition>

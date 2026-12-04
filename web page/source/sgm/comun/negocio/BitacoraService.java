@@ -32,8 +32,12 @@ public class BitacoraService {
         bitacoraFacade.create(new Bitacora(u, accion, entidad, entidadId, d));
     }
 
-    public List<Bitacora> listar(String entidad, String texto, int maximo) {
-        return bitacoraFacade.buscar(entidad, texto, maximo);
+    public List<Bitacora> listar(String entidad, String texto, int inicio, int cantidad) {
+        return bitacoraFacade.buscar(entidad, texto, inicio, cantidad);
+    }
+
+    public long contar(String entidad, String texto) {
+        return bitacoraFacade.contar(entidad, texto);
     }
 
     public List<Bitacora> listarPorEntidad(String entidad, Long entidadId) {

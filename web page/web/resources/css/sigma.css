@@ -1133,3 +1133,8 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(38, 38, 4
 .copiar-correo:hover, .copiar-correo:focus-visible { color: var(--primario, #2563eb); }
 .copiar-estado { margin-left: .4rem; font-size: .85em; }
 .correo-copiado .copiar-estado { color: #166534; }
+
+/* ---------- Paginación (bitácora) ---------- */
+.paginacion { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .9rem; }
+.paginacion-botones { display: flex; align-items: center; gap: .75rem; }
+.paginacion .btn[disabled] { opacity: .45; pointer-events: none; }

@@ -7,36 +7,137 @@
       template="/plantillas/template.xhtml">
     <ui:define name="titulo">Inicio</ui:define>
     <ui:define name="content">
-        <h1>Inicio</h1>
-        <p class="texto-suave">Hola, #{sesionBean.nombre}. Elige un módulo; solo ves los que corresponden a tu rol
-            (#{sesionBean.rolEtiqueta}).</p>
+        <!-- ===== Gerencia: panel con indicadores y gráficas (solo CSS, datos en PanelBean) ===== -->
+        <ui:fragment rendered="#{sesionBean.gerencia and panelBean.listo}">
+            <div class="panel-titulo">
+                <h1>Panel de gerencia</h1>
+                <p class="texto-suave">Hola, #{sesionBean.nombre}. Así va el mantenimiento del Centro Experimental Oaxaca.</p>
+            </div>
 
-        <div class="tarjetas">
-            <sgm:tarjetaModulo titulo="Activos" icono="⚙" outcome="/vistas/activos/lista"
-                               descripcion="Equipos, inmuebles y sistemas: búsqueda por código, inventario o serie y alta progresiva."/>
-            <sgm:tarjetaModulo titulo="Solicitudes" icono="☰" outcome="/vistas/solicitudes/lista"
-                               descripcion="Cola de mantenimiento con posición en fila, estados y prioridad; desde aquí se registra una nueva solicitud."/>
-            <sgm:tarjetaModulo titulo="Calendario anual" icono="▦" outcome="/vistas/calendario/calendario"
-                               descripcion="Programa compartido de preventivos y calibraciones con carga por mes."/>
-            <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista" rendered="#{not sesionBean.tecnico}"
-                               descripcion="Catálogo de departamentos técnicos y de apoyo."/>
-            <sgm:tarjetaModulo titulo="Usuarios" icono="☺" outcome="/vistas/usuarios/lista"
-                               rendered="#{sesionBean.puedeAdministrarUsuarios}"
-                               descripcion="Alta de usuarios con su rol y departamento."/>
-            <sgm:tarjetaModulo titulo="Bitácora" icono="✎" outcome="/vistas/auditoria/bitacora"
-                               rendered="#{sesionBean.puedeVerBitacora}"
-                               descripcion="Auditoría inmutable de altas y cambios relevantes."/>
-        </div>
+            <!-- Indicadores -->
+            <div class="kpis">
+                <h:link outcome="/vistas/activos/lista" styleClass="kpi kpi-verde">
+                    <span class="kpi-etq">Activos operativos</span>
+                    <span class="kpi-num">#{panelBean.porcentajeDisponibles}%</span>
+                    <span class="kpi-sub">#{panelBean.activosDisponibles} de #{panelBean.totalActivos} activos sin trabajos pendientes</span>
+                </h:link>
+                <h:link outcome="/vistas/solicitudes/lista" styleClass="kpi kpi-azul">
+                    <span class="kpi-etq">Solicitudes abiertas</span>
+                    <span class="kpi-num">#{panelBean.abiertas}</span>
+                    <span class="kpi-sub">#{panelBean.abiertasAlta} con prioridad alta</span>
+                </h:link>
+                <h:link outcome="/vistas/solicitudes/lista" styleClass="kpi kpi-vino">
+                    <span class="kpi-etq">Esperan a Calidad</span>
+                    <span class="kpi-num">#{panelBean.pendientesCalidad}</span>
+                    <span class="kpi-sub">en curso y sin validación de calidad</span>
+                </h:link>
+                <h:link outcome="/vistas/calendario/calendario" styleClass="kpi kpi-dorado">
+                    <span class="kpi-etq">Programa anual #{panelBean.anio}</span>
+                    <span class="kpi-num">#{panelBean.porcentajeCumplimiento}%</span>
+                    <span class="kpi-sub">#{panelBean.realizados} de #{panelBean.programados} realizados a la fecha</span>
+                </h:link>
+            </div>
 
-        <h2>Solicitudes por estado</h2>
-        <div class="conteos">
-            <ui:repeat value="#{indiceBean.estados}" var="e">
-                <div class="conteo estado-#{e.clave}">
-                    <span class="conteo-num">#{indiceBean.conteo(e)}</span>
-                    <span class="conteo-etq">#{e.etiqueta}</span>
-                </div>
-            </ui:repeat>
-        </div>
+            <div class="graficas">
+                <!-- Dona: situación de los activos -->
+                <section class="grafica">
+                    <h2>Situación de los activos</h2>
+                    <div class="dona-caja">
+                        <div class="dona" style="background: #{panelBean.donaActivos}" role="img"
+                             aria-label="Gráfica de dona con la situación de los #{panelBean.totalActivos} activos">
+                            <span class="dona-centro"><strong>#{panelBean.totalActivos}</strong> activos</span>
+                        </div>
+                        <ul class="leyenda-grafica">
+                            <ui:repeat value="#{panelBean.situaciones}" var="d">
+                                <li><span class="punto" style="background: #{d.color}"></span>
+                                    <span class="leyenda-etq">#{d.etiqueta}</span>
+                                    <strong>#{d.porcentaje}%</strong> <span class="texto-suave">(#{d.cantidad})</span></li>
+                            </ui:repeat>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Barras: solicitudes por estado -->
+                <section class="grafica">
+                    <h2>Solicitudes por estado</h2>
+                    <ul class="barras">
+                        <ui:repeat value="#{panelBean.porEstado}" var="d">
+                            <li>
+                                <span class="barra-etq">#{d.etiqueta}</span>
+                                <span class="barra-pista"><span class="barra" style="width: #{d.porcentaje}%; background: #{d.color}"></span></span>
+                                <span class="barra-num">#{d.cantidad} <small>#{d.porcentaje}%</small></span>
+                            </li>
+                        </ui:repeat>
+                    </ul>
+                </section>
+
+                <!-- Barras: abiertas por departamento -->
+                <section class="grafica">
+                    <h2>Solicitudes abiertas por departamento</h2>
+                    <ul class="barras">
+                        <ui:repeat value="#{panelBean.porDepartamento}" var="d">
+                            <li>
+                                <span class="barra-etq">#{d.etiqueta}</span>
+                                <span class="barra-pista"><span class="barra" style="width: #{d.porcentaje}%; background: #{d.color}"></span></span>
+                                <span class="barra-num">#{d.cantidad}</span>
+                            </li>
+                        </ui:repeat>
+                    </ul>
+                    <h:outputText value="No hay solicitudes abiertas." styleClass="vacio" rendered="#{empty panelBean.porDepartamento}"/>
+                </section>
+
+                <!-- Avance del programa anual -->
+                <section class="grafica">
+                    <h2>Programa anual #{panelBean.anio}</h2>
+                    <p class="avance-num"><strong>#{panelBean.porcentajeCumplimiento}%</strong> cumplido a la fecha</p>
+                    <div class="avance" role="img" aria-label="#{panelBean.realizados} realizados, #{panelBean.enCurso} del mes actual y #{panelBean.atrasados} atrasados">
+                        <span class="avance-realizado" style="flex-grow: #{panelBean.realizados}"></span>
+                        <span class="avance-curso" style="flex-grow: #{panelBean.enCurso}"></span>
+                        <span class="avance-atrasado" style="flex-grow: #{panelBean.atrasados}"></span>
+                    </div>
+                    <ul class="leyenda-grafica en-linea">
+                        <li><span class="punto avance-realizado"></span> Realizados <strong>#{panelBean.realizados}</strong></li>
+                        <li><span class="punto avance-curso"></span> Del mes actual <strong>#{panelBean.enCurso}</strong></li>
+                        <li><span class="punto avance-atrasado"></span> Atrasados <strong>#{panelBean.atrasados}</strong></li>
+                    </ul>
+                    <p class="texto-suave">Preventivos y calibraciones programados de enero al mes actual.</p>
+                </section>
+            </div>
+        </ui:fragment>
+
+        <!-- ===== Demás roles: accesos a los módulos y conteo por estado ===== -->
+        <ui:fragment rendered="#{not sesionBean.gerencia}">
+            <h1>Inicio</h1>
+            <p class="texto-suave">Hola, #{sesionBean.nombre}. Elige un módulo; solo ves los que corresponden a tu rol
+                (#{sesionBean.rolEtiqueta}).</p>
+
+            <div class="tarjetas">
+                <sgm:tarjetaModulo titulo="Activos" icono="⚙" outcome="/vistas/activos/lista"
+                                   descripcion="Equipos, inmuebles y sistemas: búsqueda por código, inventario o serie y alta progresiva."/>
+                <sgm:tarjetaModulo titulo="Solicitudes" icono="☰" outcome="/vistas/solicitudes/lista"
+                                   descripcion="Cola de mantenimiento con posición en fila, estados y prioridad; desde aquí se registra una nueva solicitud."/>
+                <sgm:tarjetaModulo titulo="Calendario anual" icono="▦" outcome="/vistas/calendario/calendario"
+                                   descripcion="Programa compartido de preventivos y calibraciones con carga por mes."/>
+                <sgm:tarjetaModulo titulo="Departamentos" icono="▤" outcome="/vistas/departamentos/lista" rendered="#{not sesionBean.tecnico}"
+                                   descripcion="Catálogo de departamentos técnicos y de apoyo."/>
+                <sgm:tarjetaModulo titulo="Usuarios" icono="☺" outcome="/vistas/usuarios/lista"
+                                   rendered="#{sesionBean.puedeAdministrarUsuarios}"
+                                   descripcion="Alta de usuarios con su rol y departamento."/>
+                <sgm:tarjetaModulo titulo="Bitácora" icono="✎" outcome="/vistas/auditoria/bitacora"
+                                   rendered="#{sesionBean.puedeVerBitacora}"
+                                   descripcion="Auditoría inmutable de altas y cambios relevantes."/>
+            </div>
+
+            <h2>Solicitudes por estado</h2>
+            <div class="conteos">
+                <ui:repeat value="#{indiceBean.estados}" var="e">
+                    <div class="conteo estado-#{e.clave}">
+                        <span class="conteo-num">#{indiceBean.conteo(e)}</span>
+                        <span class="conteo-etq">#{e.etiqueta}</span>
+                    </div>
+                </ui:repeat>
+            </div>
+        </ui:fragment>
 
         <h2>Mis solicitudes</h2>
         <p class="texto-suave">#{sesionBean.tecnico ? 'Solicitudes que tienes asignadas.' : 'Solicitudes que registraste o que tienes asignadas.'} Hay #{indiceBean.totalEnFila}

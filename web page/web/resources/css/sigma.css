@@ -1043,3 +1043,79 @@ canvas.firma-canvas {
 }
 .modal-cuerpo textarea:focus { outline: 0; border-color: var(--carmesi); box-shadow: 0 0 0 3px rgba(162, 32, 68, .15); }
 .modal-pie input.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Panel de gerencia (index.xhtml, PanelBean) ---------- */
+/* Gráficas solo con CSS: la dona es un conic-gradient y cada barra es un span con width en %. */
+.panel-titulo h1 { margin-bottom: .25rem; }
+.panel-titulo .texto-suave { margin: 0 0 1.5rem; }
+
+/* Indicadores: tarjeta blanca con franja de color a la izquierda */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+a.kpi:link, a.kpi:visited {
+    display: flex; flex-direction: column; gap: .2rem; padding: 1rem 1.15rem 1.05rem;
+    background: var(--blanco); border: 1px solid var(--gris-200); border-left: 5px solid var(--kpi, var(--carmesi));
+    border-radius: var(--radio); box-shadow: var(--sombra); color: var(--gris-900); text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+}
+a.kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(38, 38, 43, .1); text-decoration: none; }
+.kpi-etq { font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gris-500); }
+.kpi-num { font-size: 2.2rem; font-weight: 800; line-height: 1.1; color: var(--kpi); font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: .84rem; color: var(--gris-700); }
+.kpi-verde { --kpi: var(--verde); }
+.kpi-azul { --kpi: var(--azul); }
+.kpi-vino { --kpi: var(--carmesi); }
+.kpi-dorado { --kpi: var(--dorado-texto); }
+
+/* Rejilla de gráficas: dos columnas en pantalla ancha */
+.graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; margin-bottom: 1.75rem; }
+.grafica {
+    padding: 1.1rem 1.25rem 1.2rem; background: var(--blanco); border: 1px solid var(--gris-200);
+    border-radius: var(--radio); box-shadow: var(--sombra);
+}
+.grafica h2 { margin: 0 0 1rem; font-size: 1rem; color: var(--vino); }
+
+/* Dona: círculo con conic-gradient y un hueco blanco al centro con el total */
+.dona-caja { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.dona { position: relative; flex: none; width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; }
+.dona-centro {
+    width: 62%; height: 62%; border-radius: 50%; background: var(--blanco);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: .8rem; color: var(--gris-500);
+}
+.dona-centro strong { font-size: 1.8rem; line-height: 1; color: var(--gris-900); }
+
+/* Leyenda de las gráficas */
+.leyenda-grafica { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; font-size: .88rem; }
+.leyenda-grafica li { display: flex; align-items: center; gap: .45rem; }
+.leyenda-grafica .leyenda-etq { min-width: 11.5rem; color: var(--gris-700); }
+.leyenda-grafica.en-linea { flex-direction: row; flex-wrap: wrap; gap: .4rem 1.25rem; margin: .75rem 0 .5rem; }
+.punto { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; flex: none; }
+
+/* Barras horizontales: etiqueta | pista con la barra | número */
+.barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+/* Cada renglón: etiqueta y número arriba, la barra a todo el ancho abajo */
+.barras li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "etq num" "pista pista"; gap: .3rem .75rem; font-size: .88rem; }
+.barra-etq { grid-area: etq; color: var(--gris-700); }
+.barra-pista { grid-area: pista; }
+.barra-num { grid-area: num; }
+.barra-pista { height: .7rem; border-radius: 999px; background: var(--gris-100); overflow: hidden; }
+.barra { display: block; height: 100%; min-width: 2px; border-radius: 999px; }
+.barra-num { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.barra-num small { font-weight: 500; color: var(--gris-500); margin-left: .2rem; }
+
+/* Avance del programa anual: una barra partida en realizados / del mes / atrasados */
+.avance-num { margin: 0 0 .6rem; color: var(--gris-700); }
+.avance-num strong { font-size: 1.6rem; color: var(--gris-900); }
+.avance { display: flex; height: 1rem; border-radius: 999px; overflow: hidden; background: var(--gris-100); }
+.avance-realizado { background: var(--verde); }
+.avance-curso { background: var(--dorado); }
+.avance-atrasado { background: var(--rojo); }
+
+@media (max-width: 520px) {
+    .graficas { grid-template-columns: 1fr; }
+    .dona-caja { justify-content: center; }
+    .kpis { grid-template-columns: 1fr; }
+}

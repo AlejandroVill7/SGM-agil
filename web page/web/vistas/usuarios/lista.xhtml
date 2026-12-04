@@ -9,11 +9,56 @@
     <ui:define name="content">
         <h1>Usuarios</h1>
 
+        <h:outputScript library="js" name="copiar.js" target="body"/>
+        <h:form id="frmFiltrosUsuarios" styleClass="formulario filtros-panel">
+            <div class="filtros-buscador">
+                <sgm:campoFormulario etiqueta="Nombre o número de empleado">
+                    <h:inputText id="texto" value="#{usuarioBean.filtroTexto}">
+                        <f:ajax event="keyup" delay="350" listener="#{usuarioBean.filtrar}" render=":frmUsuarios:resultados"/>
+                    </h:inputText>
+                </sgm:campoFormulario>
+            </div>
+            <div class="filtros-campos">
+                <sgm:campoFormulario etiqueta="Departamento">
+                    <h:selectOneMenu id="departamento" value="#{usuarioBean.filtroDepartamento}">
+                        <f:selectItem itemLabel="Todos" itemValue="#{null}"/>
+                        <f:selectItems value="#{usuarioBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                        <f:ajax event="change" listener="#{usuarioBean.filtrar}" render=":frmUsuarios:resultados"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Rol">
+                    <h:selectOneMenu id="rol" value="#{usuarioBean.filtroRol}">
+                        <f:selectItem itemLabel="Todos" itemValue="#{null}"/>
+                        <f:selectItems value="#{usuarioBean.roles}" var="r" itemLabel="#{r.etiqueta}" itemValue="#{r}"/>
+                        <f:ajax event="change" listener="#{usuarioBean.filtrar}" render=":frmUsuarios:resultados"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <sgm:campoFormulario etiqueta="Situación">
+                    <h:selectOneMenu id="activo" value="#{usuarioBean.filtroActivo}">
+                        <f:selectItem itemLabel="Todos" itemValue="#{null}"/>
+                        <f:selectItem itemLabel="Activos" itemValue="#{true}"/>
+                        <f:selectItem itemLabel="Inactivos" itemValue="#{false}"/>
+                        <f:ajax event="change" listener="#{usuarioBean.filtrar}" render=":frmUsuarios:resultados"/>
+                    </h:selectOneMenu>
+                </sgm:campoFormulario>
+                <h:commandButton id="limpiar" value="Limpiar filtros" action="#{usuarioBean.limpiarFiltros}" styleClass="btn btn-enlace">
+                    <f:ajax execute="@this" render="@form :frmUsuarios:resultados" resetValues="true"/>
+                </h:commandButton>
+            </div>
+        </h:form>
         <h:form id="frmUsuarios">
-            <h:dataTable id="tblUsuarios" value="#{usuarioBean.usuarios}" var="u" styleClass="tabla">
+            <h:panelGroup id="resultados" layout="block">
+            <p class="conteo-resultados" aria-live="polite">#{usuarioBean.resultados.size()} de #{usuarioBean.usuarios.size()} usuarios</p>
+            <h:outputText value="No hay usuarios con esos filtros." styleClass="vacio" rendered="#{empty usuarioBean.resultados}"/>
+            <h:dataTable id="tblUsuarios" value="#{usuarioBean.resultados}" var="u" rendered="#{not empty usuarioBean.resultados}" styleClass="tabla">
                 <h:column><f:facet name="header">No. empleado</f:facet><strong>#{u.numEmpleado}</strong></h:column>
                 <h:column><f:facet name="header">Nombre</f:facet>#{u.nombre}</h:column>
-                <h:column><f:facet name="header">Correo</f:facet>#{u.correo}</h:column>
+                <h:column><f:facet name="header">Correo</f:facet>
+                    <button type="button" class="copiar-correo" data-correo="#{u.correo}" title="Clic para copiar">
+                        <span>#{u.correo}</span> <span aria-hidden="true">⧉</span>
+                        <span class="copiar-estado" aria-live="polite"></span>
+                    </button>
+                </h:column>
                 <h:column><f:facet name="header">Rol</f:facet>#{u.rol.etiqueta}</h:column>
                 <h:column><f:facet name="header">Departamento</f:facet>#{u.departamento.nombre}</h:column>
                 <h:column><f:facet name="header">Situación</f:facet>
@@ -25,6 +70,7 @@
                                    styleClass="enlace-sec" rendered="#{not usuarioBean.esUnoMismo(u)}"/>
                 </h:column>
             </h:dataTable>
+            </h:panelGroup>
         </h:form>
 
         <h2>Agregar usuario</h2>

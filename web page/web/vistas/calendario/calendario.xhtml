@@ -27,7 +27,7 @@
 
         <!-- Encabezado -->
         <div class="titulo-con-acciones">
-            <h1>Calendario anual #{calendarioBean.anio}</h1>
+            <h:panelGroup id="tituloCalendario" layout="block"><h1>Calendario anual #{calendarioBean.anio}</h1></h:panelGroup>
             <h:form id="frmAcciones" rendered="#{sesionBean.puedeEditarCalendario}">
                 <h:commandButton id="btnNuevo" value="+ Programar" action="#{calendarioBean.abrirProgramar}"
                                  styleClass="btn btn-primario" immediate="true"/>
@@ -41,35 +41,42 @@
         </p>
 
         <!-- Filtros -->
+        <!-- Los filtros se aplican solos al cambiarlos (f:ajax); no hay botón de aplicar -->
         <h:form id="frmFiltros" styleClass="formulario filtros cal-filtros">
             <sgm:campoFormulario etiqueta="Año">
                 <h:selectOneMenu id="anio" value="#{calendarioBean.anio}">
                     <f:selectItems value="#{calendarioBean.anios}"/>
+                    <f:ajax event="change" execute="@this" listener="#{calendarioBean.ver}" render=":tituloCalendario :avisoSaturacion :frmCalendario :panelCalendario"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
             <sgm:campoFormulario etiqueta="Departamento">
                 <h:selectOneMenu id="dep" value="#{calendarioBean.departamentoId}">
                     <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
                     <f:selectItems value="#{calendarioBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                    <f:ajax event="change" execute="@this" listener="#{calendarioBean.ver}" render=":tituloCalendario :avisoSaturacion :frmCalendario :panelCalendario"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
             <sgm:campoFormulario etiqueta="Tipo">
                 <h:selectOneMenu id="tipo" value="#{calendarioBean.tipoFiltro}">
                     <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
                     <f:selectItems value="#{calendarioBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                    <f:ajax event="change" execute="@this" listener="#{calendarioBean.ver}" render=":tituloCalendario :avisoSaturacion :frmCalendario :panelCalendario"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
             <div class="acciones">
-                <h:commandButton id="btnVer" value="Ver" action="#{calendarioBean.ver}" styleClass="btn btn-primario"/>
+                <h:commandButton id="btnLimpiar" value="Limpiar" action="#{calendarioBean.limpiar}" styleClass="btn"/>
             </div>
         </h:form>
 
+        <h:panelGroup id="avisoSaturacion" layout="block">
         <!-- Aviso de meses saturados -->
         <ui:fragment rendered="#{calendarioBean.haySaturacion and not sesionBean.tecnico}">
             <p class="aviso cal-aviso"><strong>⚠ Meses saturados: #{calendarioBean.mesesSaturadosTexto}.</strong>
                 Con #{calendarioBean.umbral} o más preventivos internos el personal no alcanza; si puedes, programa en
                 otro mes (mira la fila «Carga por mes» al final de la tabla).</p>
         </ui:fragment>
+
+        </h:panelGroup>
 
         <!-- Leyenda plegable (sin JavaScript): qué significa cada símbolo y color -->
         <details class="cal-leyenda-caja">
@@ -184,6 +191,7 @@
                           rendered="#{empty calendarioBean.filas}"/>
         </h:form>
 
+        <h:panelGroup id="panelCalendario" layout="block">
         <!-- Panel deslizable: programar / detalle. Se abre con "+ Programar" o con clic en una marca. -->
         <ui:fragment rendered="#{calendarioBean.panelProgramar or calendarioBean.panelDetalle}">
             <h:form id="frmPanel">
@@ -321,5 +329,6 @@
                 </aside>
             </h:form>
         </ui:fragment>
+        </h:panelGroup>
     </ui:define>
 </ui:composition>

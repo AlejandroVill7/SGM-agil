@@ -11,6 +11,7 @@ import sgm.comun.modelo.Rol;
 import sgm.comun.modelo.Usuario;
 import sgm.comun.negocio.DepartamentoService;
 import sgm.comun.negocio.UsuarioService;
+import sgm.comun.negocio.UsuarioReglas;
 import sgm.comun.util.FacesUtil;
 import sgm.seguridad.controlador.SesionBean;
 
@@ -35,6 +36,10 @@ public class UsuarioBean implements Serializable {
     private SesionBean sesion;
 
     private List<Usuario> usuarios;
+    private String filtroTexto;
+    private Long filtroDepartamento;
+    private Rol filtroRol;
+    private Boolean filtroActivo;
 
     // Campos del formulario (alta y edición)
     private Long id;
@@ -55,6 +60,31 @@ public class UsuarioBean implements Serializable {
         }
         return usuarios;
     }
+
+    public List<Usuario> getResultados() {
+        return getUsuarios().stream().filter(u -> UsuarioReglas.coincide(u, filtroTexto,
+                filtroDepartamento, filtroRol, filtroActivo)).toList();
+    }
+
+    public void filtrar() {
+        // Faces actualiza los filtros antes de volver a dibujar los resultados.
+    }
+
+    public void limpiarFiltros() {
+        filtroTexto = null;
+        filtroDepartamento = null;
+        filtroRol = null;
+        filtroActivo = null;
+    }
+
+    public String getFiltroTexto() { return filtroTexto; }
+    public void setFiltroTexto(String valor) { filtroTexto = valor; }
+    public Long getFiltroDepartamento() { return filtroDepartamento; }
+    public void setFiltroDepartamento(Long valor) { filtroDepartamento = valor; }
+    public Rol getFiltroRol() { return filtroRol; }
+    public void setFiltroRol(Rol valor) { filtroRol = valor; }
+    public Boolean getFiltroActivo() { return filtroActivo; }
+    public void setFiltroActivo(Boolean valor) { filtroActivo = valor; }
 
     public String crear() {
         try {

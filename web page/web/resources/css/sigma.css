@@ -902,7 +902,6 @@ ul.modal-consecuencias li.conserva::before { content: "✓"; color: var(--verde)
     background: var(--blanco) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat .85rem center / 1.1rem;
 }
 .formulario .filtros-buscador input[type="search"]:focus { outline: 0; border-color: var(--dorado); box-shadow: 0 0 0 3px rgba(190, 150, 89, .22); }
-.filtros-buscador .btn { height: calc(var(--control-alto) + 6px); padding-inline: 1.4rem; }
 
 .filtros-campos {
     display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem;
@@ -1119,3 +1118,18 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(38, 38, 4
     .dona-caja { justify-content: center; }
     .kpis { grid-template-columns: 1fr; }
 }
+
+/* ---------- Usuarios: filtros y copiar correo ---------- */
+.copiar-correo {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: .25rem;
+    text-decoration: underline dotted;
+    text-underline-offset: .2em;
+}
+.copiar-correo:hover, .copiar-correo:focus-visible { color: var(--primario, #2563eb); }
+.copiar-estado { margin-left: .4rem; font-size: .85em; }
+.correo-copiado .copiar-estado { color: #166534; }

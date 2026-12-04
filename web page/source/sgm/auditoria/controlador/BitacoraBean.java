@@ -34,6 +34,12 @@ public class BitacoraBean implements Serializable {
         }
     }
 
+    public void limpiar() {
+        entidad = null;
+        texto = null;
+        buscar();
+    }
+
     public List<Bitacora> getRegistros() {
         if (registros == null) {
             buscar();

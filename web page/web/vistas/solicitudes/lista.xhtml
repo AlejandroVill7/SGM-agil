@@ -37,34 +37,38 @@
         </div>
 
         <!-- Filtros: buscador por folio arriba; estado, prioridad y departamento abajo -->
+        <!-- Los filtros se aplican solos al cambiarlos (f:ajax); no hay botón de aplicar -->
         <h:form id="frmFiltros" styleClass="formulario filtros-panel">
             <div class="filtros-buscador">
                 <label for="frmFiltros:folio" class="filtros-buscador-etiqueta">Buscar por folio</label>
                 <h:inputText id="folio" value="#{solicitudListaBean.filtroFolio}" maxlength="36"
                              p:placeholder="Folio completo o una parte, p. ej. 3F2A9C1E (incluye las cerradas)"
-                             p:autocomplete="off" p:type="search"/>
-                <h:commandButton id="btnBuscar" value="Buscar" action="#{solicitudListaBean.buscar}" styleClass="btn btn-primario"/>
+                             p:autocomplete="off" p:type="search">
+                    <f:ajax event="keyup" delay="350" execute="@this" listener="#{solicitudListaBean.buscar}" render=":frmVista :resultados"/>
+                </h:inputText>
             </div>
             <div class="filtros-campos">
                 <sgm:campoFormulario etiqueta="Estado">
                     <h:selectOneMenu id="estado" value="#{solicitudListaBean.filtroEstado}">
                         <f:selectItems value="#{solicitudListaBean.opcionesEstado}"/>
+                        <f:ajax event="change" execute="@this" listener="#{solicitudListaBean.buscar}" render=":frmVista :resultados"/>
                     </h:selectOneMenu>
                 </sgm:campoFormulario>
                 <sgm:campoFormulario etiqueta="Prioridad">
                     <h:selectOneMenu id="prioridad" value="#{solicitudListaBean.filtroPrioridad}">
                         <f:selectItem itemLabel="Todas" noSelectionOption="true"/>
                         <f:selectItems value="#{solicitudListaBean.prioridades}" var="pr" itemLabel="#{pr.etiqueta}" itemValue="#{pr}"/>
+                        <f:ajax event="change" execute="@this" listener="#{solicitudListaBean.buscar}" render=":frmVista :resultados"/>
                     </h:selectOneMenu>
                 </sgm:campoFormulario>
                 <sgm:campoFormulario etiqueta="Departamento">
                     <h:selectOneMenu id="dep" value="#{solicitudListaBean.filtroDepartamento}">
                         <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
                         <f:selectItems value="#{solicitudListaBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                        <f:ajax event="change" execute="@this" listener="#{solicitudListaBean.buscar}" render=":frmVista :resultados"/>
                     </h:selectOneMenu>
                 </sgm:campoFormulario>
                 <div class="filtros-botones">
-                    <h:commandButton id="btnFiltrar" value="Aplicar filtros" action="#{solicitudListaBean.buscar}" styleClass="btn"/>
                     <h:commandButton id="btnLimpiar" value="Limpiar" action="#{solicitudListaBean.limpiar}" styleClass="btn btn-enlace"/>
                 </div>
             </div>
@@ -90,6 +94,7 @@
                                  styleClass="#{solicitudListaBean.esOrden('ANTIGUAS') ? 'activo' : ''}" title="Más antiguas primero"/>
             </div>
         </h:form>
+        <h:panelGroup id="resultados" layout="block">
         <!-- Tabla -->
         <h:form id="frmTabla">
             <!-- Solo la tabla se desplaza; su encabezado queda fijo arriba (clase tabla-fija en sigma.css) -->
@@ -137,6 +142,8 @@
         </h:form>
         <h:outputText value="No hay solicitudes con esos filtros." styleClass="vacio"
                       rendered="#{empty solicitudListaBean.resultados}"/>
+
+        </h:panelGroup>
 
         <!-- Panel deslizable: nueva / editar -->
         <ui:include src="/componentes/panelSolicitud.xhtml">

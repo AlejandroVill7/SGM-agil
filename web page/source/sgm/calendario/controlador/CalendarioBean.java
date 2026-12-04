@@ -81,7 +81,15 @@ public class CalendarioBean implements Serializable {
         cargar();
     }
 
-    /** Botón "Ver" de los filtros: cierra el panel (el registro abierto puede ser de otro año). */
+    /** Restablece el año actual y muestra todos los departamentos y tipos. */
+    public void limpiar() {
+        anio = Year.now().getValue();
+        departamentoId = null;
+        tipoFiltro = null;
+        ver();
+    }
+
+    /** Al cambiar filtros, cierra el panel: el registro abierto puede ser de otro año. */
     public void ver() {
         cerrarPanel();
         cargar();

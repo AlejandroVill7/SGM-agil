@@ -13,28 +13,33 @@
             <h:link outcome="/vistas/activos/form" value="+ Registrar activo" styleClass="btn btn-primario"
                     rendered="#{sesionBean.puedeEditarActivos}"/>
         </div>
+        <!-- Los filtros se aplican solos al cambiarlos (f:ajax); no hay botón de aplicar -->
         <h:form id="frmBuscar" styleClass="formulario filtros">
             <sgm:campoFormulario etiqueta="Buscar" ayuda="Código interno, número de inventario, número de serie o nombre">
-                <h:inputText id="texto" value="#{activoBean.texto}" p:placeholder="p. ej. ICP, SGM-INV-004512, D8-208877"/>
+                <h:inputText id="texto" value="#{activoBean.texto}" p:placeholder="p. ej. ICP, SGM-INV-004512, D8-208877">
+                    <f:ajax event="keyup" delay="350" execute="@this" listener="#{activoBean.buscar}" render=":resultados"/>
+                </h:inputText>
             </sgm:campoFormulario>
             <sgm:campoFormulario etiqueta="Tipo">
                 <h:selectOneMenu id="tipo" value="#{activoBean.tipo}">
                     <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
                     <f:selectItems value="#{activoBean.tipos}" var="t" itemLabel="#{t.etiqueta}" itemValue="#{t}"/>
+                    <f:ajax event="change" execute="@this" listener="#{activoBean.buscar}" render=":resultados"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
             <sgm:campoFormulario etiqueta="Departamento">
                 <h:selectOneMenu id="dep" value="#{activoBean.departamentoFiltro}">
                     <f:selectItem itemLabel="Todos" noSelectionOption="true"/>
                     <f:selectItems value="#{activoBean.departamentos}" var="d" itemLabel="#{d.nombre}" itemValue="#{d.id}"/>
+                    <f:ajax event="change" execute="@this" listener="#{activoBean.buscar}" render=":resultados"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
             <div class="acciones">
-                <h:commandButton id="btnBuscar" value="Buscar" action="#{activoBean.buscar}" styleClass="btn btn-primario"/>
                 <h:commandButton id="btnLimpiar" value="Limpiar" action="#{activoBean.limpiar}" styleClass="btn"/>
             </div>
         </h:form>
 
+        <h:panelGroup id="resultados" layout="block">
         <p class="texto-suave">#{activoBean.resultados.size()} activo(s) encontrados.</p>
         <div class="tabla-scroll">
         <h:dataTable id="tblActivos" value="#{activoBean.resultados}" var="a" styleClass="tabla"
@@ -68,5 +73,6 @@
         </div>
         <h:outputText value="No hay activos que coincidan con la búsqueda." styleClass="vacio"
                       rendered="#{empty activoBean.resultados}"/>
+        </h:panelGroup>
     </ui:define>
 </ui:composition>

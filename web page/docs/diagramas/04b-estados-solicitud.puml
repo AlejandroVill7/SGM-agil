@@ -10,7 +10,7 @@ title Máquinas de estado (UWE, cf. Fig. 3-6): SolicitudMantenimiento y Programa
 
 state "SolicitudMantenimiento" as SM {
   state PENDIENTE
-  PENDIENTE : entry / folio = SM-AAAA-NNNN,\n  fechaSolicitud = now
+  PENDIENTE : entry / folio = UUID,\n  fechaSolicitud = now
   state EN_PROCESO
   EN_PROCESO : entry / fechaInicio ?= now;\n  autorizadaPor ?= gestor
   state ESPERA_PROVEEDOR
@@ -24,7 +24,7 @@ state "SolicitudMantenimiento" as SM {
   PENDIENTE --> CANCELADO : cambiarEstado(CANCELADO)\n[gestor, técnico asignado\no solicitante]
   EN_PROCESO --> ESPERA_PROVEEDOR : cambiarEstado(ESPERA_PROVEEDOR)
   ESPERA_PROVEEDOR --> EN_PROCESO : cambiarEstado(EN_PROCESO)\n/ activo sigue BLOQUEADO\nsi impacta calidad
-  EN_PROCESO --> CONCLUIDO : cambiarEstado(CONCLUIDO)\n[trabajo_realizado != null]\n/ si activo BLOQUEADO y no hay\notra solicitud en curso:\nactivo.estado = OPERATIVO
+  EN_PROCESO --> CONCLUIDO : cambiarEstado(CONCLUIDO)\n[trabajo_realizado != null y\n(no impacta calidad o\nisValidadaCalidad())]\n/ si activo BLOQUEADO y no hay\notra solicitud en curso:\nactivo.estado = OPERATIVO
   EN_PROCESO --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
   ESPERA_PROVEEDOR --> CANCELADO : cambiarEstado(CANCELADO)\n/ desbloqueo si aplica
   CONCLUIDO --> [*]
@@ -44,6 +44,10 @@ note right of SM
   · BLOQUEADO no se elige ni se quita a mano en activos/form
     (ActivoService.validarEstadoManual)
   · gestor = GERENCIA o ENCARGADO_MANT
+  **CalidadReglas**: si el activo impacta calidad, CALIDAD
+    firma la validación (validarCalidad) estando EN_PROCESO
+    o ESPERA_PROVEEDOR; sin ella no se puede concluir
+    (requiereValidacion → ReglaNegocioException)
   Cada transición registra CAMBIO_ESTADO en la bitácora
   y, si cambia el activo, BLOQUEO_CALIDAD / DESBLOQUEO_CALIDAD.
   Abierta = PENDIENTE, EN_PROCESO o ESPERA_PROVEEDOR:

@@ -20,8 +20,10 @@ note left of AF
   · /vistas/auditoria/ → GERENCIA, CALIDAD
   · /vistas/usuarios/ → GERENCIA
   · /vistas/activos/form.xhtml → GERENCIA, JEFE_DEPTO, ENCARGADO_MANT
-  · /vistas/solicitudes/nueva.xhtml → GERENCIA, JEFE_DEPTO,
-    ENCARGADO_MANT, TECNICO
+  · /vistas/departamentos/ → todos menos TECNICO
+  **Servlets** (también pasan por AuthFilter)
+  · /solicitud-pdf?id= (OpenPDF) y /evidencia?id=:
+    403 si el TECNICO no tiene asignada la solicitud
   · resto de vistas: cualquier usuario con sesión
 end note
 
@@ -33,13 +35,14 @@ state "vistas/error.xhtml\n(pública)" as ERR
 ERR : 403 · 404 · 500 · ViewExpiredException · Throwable
 ERR : (error-page en web.xml)
 
-state "index.xhtml\nÍndice de módulos" as IDX
-IDX : tarjetas sgm:tarjetaModulo según rol
-IDX : conteo por estado, mis solicitudes y posición
+state "index.xhtml\nInicio" as IDX
+IDX : GERENCIA: panel con indicadores y gráficas (PanelBean)
+IDX : otros roles: tarjetas sgm:tarjetaModulo,
+IDX : conteo por estado y mis solicitudes
 
 state "Módulo Activos" as MACT {
   state "activos/lista.xhtml" as ALIST
-  ALIST : buscar() / limpiar() → misma vista
+  ALIST : filtros f:ajax (sin recargar) · limpiar()
   state "activos/form.xhtml" as AFORM
   AFORM : viewParam id · viewAction activoBean.cargar
   AFORM : <color:#6B1E36>rol: GERENCIA, JEFE_DEPTO, ENCARGADO_MANT</color>
@@ -47,20 +50,26 @@ state "Módulo Activos" as MACT {
 
 state "Módulo Solicitudes" as MSOL {
   state "solicitudes/lista.xhtml" as SLIST
-  SLIST : buscar() / limpiar() → misma vista
-  state "solicitudes/nueva.xhtml" as SNUEVA
-  SNUEVA : viewParam activoId
-  SNUEVA : <color:#6B1E36>rol: todos excepto CALIDAD</color>
+  SLIST : filtros f:ajax · limpiar() · ordenar
+  SLIST : TECNICO: solo sus asignadas
+  state "lista.xhtml?nueva=true | ?editar=id\n(panelSolicitud.xhtml)" as SNUEVA
+  SNUEVA : viewParam nueva, editar, activoId
+  SNUEVA : <color:#6B1E36>nueva: todos excepto CALIDAD</color>
+  state "lista.xhtml?eliminar=id\n(modalEliminarSolicitud.xhtml)" as SELIM
+  SELIM : <color:#6B1E36>rol: GERENCIA, ENCARGADO_MANT</color>
   state "solicitudes/detalle.xhtml" as SDET
-  SDET : viewParam id · viewAction solicitudBean.cargar
-  SDET : cambiarEstado · asignarTecnico
-  SDET : cambiarPrioridad · cambiarEjecutor
-  SDET : → recargarDetalle() (redirect &id=…)
+  SDET : viewParam id, firmar · viewAction cargar
+  SDET : cambiarEstado · asignarTecnico · cambiarPrioridad
+  SDET : cambiarEjecutor · guardarFecha · subirFotos
+  SDET : → recargar() (redirect &id=…)
+  state "detalle.xhtml?firmar=true\n(modalFirmaCalidad.xhtml)" as SFIRMA
+  SFIRMA : validarCalidad() · <color:#6B1E36>rol: CALIDAD</color>
+  state "/solicitud-pdf?id=\n(SolicitudPdfServlet)" as SPDF
 }
 
 state "calendario/calendario.xhtml" as CAL
-CAL : cargar() · programar() · seleccionar(pr)
-CAL : marcarRealizado() · cancelarSeleccion()
+CAL : filtros f:ajax · abrirProgramar() · programar()
+CAL : ?programa=id → panel: marcarRealizado() · mover
 CAL : (acciones void → misma vista, ViewScoped)
 
 state "departamentos/lista.xhtml" as DEP
@@ -84,7 +93,8 @@ PWD : contrasenaBean.cambiar() (@RequestScoped)
 PWD : cualquier usuario con sesión
 
 state "auditoria/bitacora.xhtml" as BIT
-BIT : buscar() → misma vista
+BIT : filtros f:ajax · anterior() / siguiente()
+BIT : (páginas de 25, solo se recarga la tabla)
 BIT : <color:#6B1E36>rol: GERENCIA, CALIDAD (si no, 403)</color>
 
 state "vistas/contacto.xhtml" as CONT
@@ -97,14 +107,13 @@ AF --> IDX : sesión válida\n(welcome-file)
 LOGIN --> IDX : loginBean.entrar\n"/index?faces-redirect=true"
 LOGIN --> LOGIN : entrar() → null\n(credenciales inválidas)
 
-IDX --> ALIST : tarjeta Activos\n/vistas/activos/lista
-IDX --> SLIST : tarjeta Solicitudes
-IDX --> SNUEVA : tarjeta Nueva solicitud\n[puedeCrearSolicitud]
-IDX --> CAL : tarjeta Calendario anual
-IDX --> DEP : tarjeta Departamentos
-IDX --> BIT : tarjeta Bitácora\n[puedeVerBitacora]
-IDX --> ULIST : tarjeta Usuarios\n[puedeAdministrarUsuarios]
-IDX --> PWD : encabezado "Mi contraseña"\n/vistas/cuenta/contrasena
+IDX --> ALIST : menú Activos\n/vistas/activos/lista
+IDX --> SLIST : menú Solicitudes
+IDX --> CAL : menú Calendario anual
+IDX --> DEP : menú Departamentos\n[not tecnico]
+IDX --> BIT : menú Bitácora\n[puedeVerBitacora]
+IDX --> ULIST : menú Usuarios\n[puedeAdministrarUsuarios]
+IDX --> PWD : "Mi contraseña" (pie de la barra)\n/vistas/cuenta/contrasena
 IDX --> SDET : folio (f:param id)
 
 ALIST --> AFORM : "+ Registrar activo" / "Editar" (id)\n[puedeEditarActivos / isPuedeEditar(a)]
@@ -112,12 +121,18 @@ ALIST --> SNUEVA : "Solicitar" (activoId)\n[puedeCrearSolicitud]
 AFORM --> ALIST : activoBean.guardar\n"/vistas/activos/lista?faces-redirect=true"
 AFORM --> ALIST : cargar(): no existe / otro depto.\n(redirect + mensaje) · "Cancelar"
 
-SLIST --> SNUEVA : "+ Nueva solicitud"
-SLIST --> SDET : folio (f:param id)
-SNUEVA --> SDET : solicitudBean.registrar\n"/vistas/solicitudes/detalle?faces-redirect=true&id=…"
-SNUEVA --> SLIST : "Cancelar"
+SLIST --> SNUEVA : "+ Nueva solicitud" · "Editar"
+SLIST --> SELIM : "Eliminar"
+SLIST --> SDET : folio · "Ver" (f:param id)
+SLIST --> SPDF : "PDF"
+SNUEVA --> SLIST : solicitudFormBean.guardar\n"/vistas/solicitudes/lista?faces-redirect=true" · "Cancelar"
+SELIM --> SLIST : "Sí, eliminar" · "No, conservarla"
 SDET --> SDET
-SDET --> SLIST : "Volver a la cola" · cargar(): id nulo o inexistente
+SDET --> SFIRMA : "Firmar validación"
+SFIRMA --> SDET : "✓ Firmar" (redirect &id=…) · "Cancelar"
+SDET --> SPDF : "Ver PDF"
+SDET --> SLIST : cargar(): id inexistente o TECNICO\nsin asignación (redirect + mensaje)
+CAL --> SDET : clic en una marca\nverSolicitud(pr) (la crea si no existe)
 
 ULIST --> ULIST : crear() · cambiarActivo(u)\n(redirect + mensaje; null si hay error)
 ULIST --> UFORM : "Editar" (f:param id)
@@ -136,11 +151,11 @@ IDX --> CONT : pie de plantilla\n/vistas/contacto
 IDX --> LOGIN : sesionBean.cerrarSesion\n"/login?faces-redirect=true"
 
 legend bottom left
-  Todas las vistas usan plantillas/template.xhtml: el **menú** (componentes/menu.xhtml) enlaza desde cualquier
-  página autenticada a Índice, Activos, Solicitudes, Nueva solicitud [puedeCrearSolicitud], Calendario,
-  Departamentos, Usuarios [puedeAdministrarUsuarios], Bitácora [puedeVerBitacora] y Contacto, y marca con la clase
-  "activo" la opción de la página actual; el **encabezado** ofrece "Mi contraseña" y "Cerrar sesión".
-  login.xhtml usa la misma plantilla, pero sigma.css oculta div#top (encabezado y menú) en esa página.
+  Todas las vistas usan plantillas/template.xhtml: la **barra lateral** (encabezado.xhtml, menu.xhtml y usuario.xhtml)
+  enlaza desde cualquier página autenticada a Solicitudes, Calendario anual, Activos, Departamentos [not tecnico],
+  Usuarios [puedeAdministrarUsuarios], Bitácora [puedeVerBitacora] y Contacto, marca con la clase "activo" la opción
+  de la página actual y al pie ofrece "Mi contraseña" y "Cerrar sesión".
+  login.xhtml usa la misma plantilla, pero sigma.css oculta la barra lateral en esa página.
   Las acciones que devuelven null o void se quedan en la misma vista mostrando FacesMessage.
   [condición] = atributo rendered de SesionBean / controlador.
 endlegend

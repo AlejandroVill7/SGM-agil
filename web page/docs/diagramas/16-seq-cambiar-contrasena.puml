@@ -24,7 +24,7 @@ participant "<<service>>\n:BitacoraService" as BS
 participant "<<entity manager>>\n:EntityManager" as EM
 database "PostgreSQL" as DB
 
-U -> AF : GET /vistas/cuenta/contrasena.xhtml\n(encabezado: "Mi contraseña")
+U -> AF : GET /vistas/cuenta/contrasena.xhtml\n(barra lateral: "Mi contraseña")
 activate AF
 AF -> AF : rol en sesión; ruta sin regla en\nROLES_POR_RUTA → permitido
 AF -> P : chain.doFilter()

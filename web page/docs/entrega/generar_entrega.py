@@ -30,7 +30,8 @@ PRUEBAS = AQUI / "pruebas"
 LOGO = PROYECTO / "web" / "resources" / "img" / "logo-sgm-600.png"
 REPO = "https://github.com/AlejandroVill7/SGM-agil"
 
-EXCLUIR_PROYECTO = {".runtime", "build", "dist", "lib", "entrega-out", "nbproject/private", ".git"}
+# docs/ no va en el proyecto: los diagramas y capturas ya están dentro del PDF (y ahí vive este script)
+EXCLUIR_PROYECTO = {".runtime", "build", "dist", "lib", "entrega-out", "nbproject/private", ".git", "docs"}
 
 # ---------------------------------------------------------------- markdown mínimo
 
@@ -115,7 +116,7 @@ def figura(ruta: Path, titulo: str, desc: str, n: int, clase: str = "") -> str:
 GRUPOS = [
     ("1. Modelo de presentación y de navegación", ["01", "01b", "01c", "02", "02a", "02b", "02e", "02c", "02d"]),
     ("2. Modelo de datos", ["03", "04", "04b"]),
-    ("3. Diagramas de secuencia", ["05", "06", "07", "08", "09", "10", "11", "15", "16"]),
+    ("3. Diagramas de secuencia", ["05", "06", "07", "08", "17", "09", "10", "11", "15", "16"]),
     ("4. Diagramas de interacción de la funcionalidad realizada", ["12", "13"]),
     ("5. Arquitectura (complemento)", ["14"]),
 ]
@@ -193,12 +194,14 @@ def seccion_intro() -> str:
 <p><strong>SIGMA-SGM</strong> (Sistema Integral de Gestión de Mantenimiento y Calibración) es una aplicación web
 empresarial para el Servicio Geológico Mexicano, Centro Experimental Oaxaca. Atiende al Departamento de
 Mantenimiento y Servicios Auxiliares y a los departamentos técnicos del centro, acreditado en ISO/IEC 17025.</p>
-<p>Funcionalidad realizada hasta el momento: inicio de sesión por rol; índice de módulos; activos (equipos,
-inmuebles y sistemas con alta progresiva, búsqueda por código, inventario o serie, y bandera de garantía y
-póliza); solicitudes de mantenimiento con folio consecutivo, prioridad, estados, posición en la fila y bloqueo
-de calidad; calendario anual compartido con alerta de meses saturados y control de programado contra real;
-catálogo de departamentos; administración de usuarios y cambio de contraseña; y bitácora de auditoría
-inmutable.</p>
+<p>Funcionalidad realizada hasta el momento: inicio de sesión por rol; panel de Gerencia con indicadores y
+gráficas; activos (equipos, inmuebles y sistemas con alta progresiva, búsqueda por código, inventario o serie, y
+bandera de garantía y póliza); solicitudes de mantenimiento con folio UUID, prioridad, estados, posición en la
+fila, bloqueo de calidad, validación de Calidad con firma dibujada, evidencias fotográficas y PDF formal de cada
+solicitud; permisos del Técnico (solo ve lo que tiene asignado); calendario anual compartido con alerta de meses
+saturados, control de programado contra real y enlace de cada marca con su solicitud; catálogo de departamentos;
+administración de usuarios con filtros y cambio de contraseña; filtros que se aplican sin botón; y bitácora de
+auditoría inmutable y paginada.</p>
 <h2>Tecnología</h2>
 <ul>
 <li>Jakarta EE 10: Jakarta Faces 4 (Facelets), CDI 4, Enterprise Beans <code>@Stateless</code> y Jakarta Persistence 3.1 (EclipseLink).</li>
@@ -272,7 +275,7 @@ def zip_proyecto(destino: Path):
             partes = rel.as_posix()
             if any(partes == e or partes.startswith(e + "/") for e in EXCLUIR_PROYECTO):
                 continue
-            if rel.name == "build.properties" or p.is_dir():
+            if rel.name == "build.properties" or rel.suffix == ".py" or p.is_dir():
                 continue
             z.write(p, Path("SIGMA-SGM") / rel)
 

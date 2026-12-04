@@ -23,15 +23,16 @@ node "Payara Server Community 7  (compatible con GlassFish 7 · Jakarta EE 10 ·
     rectangle "Capa de presentación  (paquetes *.controlador + web/)" <<layer>> as LP {
       rectangle "AuthFilter\n@WebFilter(urlPatterns = /*)" <<filter>> as AF
       rectangle "FacesServlet\n(*.xhtml)" <<controller MVC>> as FS
-      rectangle "Facelets: template.xhtml, componentes/,\nresources/componentes/ (sgm:), resources/img\n(logo-sgm-600.png, favicon-sgm.png),\nindex, login, vistas/<módulo>/*.xhtml\n(incl. usuarios/ y cuenta/)" <<view MVC>> as VW
-      rectangle "Beans CDI @Named\nseguridad: LoginBean, SesionBean, ContrasenaBean\ncomun: IndiceBean, DepartamentoBean, UsuarioBean\nactivos: ActivoBean\nsolicitudes: SolicitudBean\ncalendario: CalendarioBean\nauditoria: BitacoraBean" <<controller>> as CT
+      rectangle "Facelets: template.xhtml (barra lateral), componentes/\n(panelSolicitud, modalFirmaCalidad, modalEliminarSolicitud…),\nresources/componentes/ (sgm:), resources/img,\nresources/js (firma.js, copiar.js, vista-previa.js),\nindex, login, vistas/<módulo>/*.xhtml" <<view MVC>> as VW
+      rectangle "Beans CDI @Named\nseguridad: LoginBean, SesionBean, ContrasenaBean\ncomun: IndiceBean, PanelBean, DepartamentoBean, UsuarioBean\nactivos: ActivoBean\nsolicitudes: SolicitudListaBean, SolicitudFormBean,\nSolicitudDetalleBean, SolicitudEliminarBean,\nSolicitudEvidenciasBean\ncalendario: CalendarioBean\nauditoria: BitacoraBean" <<controller>> as CT
+      rectangle "Servlets @WebServlet\nSolicitudPdfServlet (/solicitud-pdf)\nEvidenciaServlet (/evidencia)" <<controller>> as SVL
     }
     rectangle "Capa de negocio  (paquetes *.negocio)" <<layer>> as LN {
-      rectangle "EJB @Stateless\nAuthService · DepartamentoService · UsuarioService ·\nActivoService · SolicitudService ·\nProgramaAnualService · BitacoraService" <<service>> as SVC
-      rectangle "Reglas puras (sin contenedor, JUnit 5)\nFolioReglas · GarantiaReglas · SolicitudReglas ·\nFilaReglas · CalendarioReglas · UsuarioReglas ·\nUsuarioVigente · util.Seguridad (PBKDF2)\nReglaNegocioException (@ApplicationException rollback)" <<rules>> as RG
+      rectangle "EJB @Stateless\nAuthService · DepartamentoService · UsuarioService ·\nActivoService · SolicitudService · EvidenciaService ·\nProgramaAnualService · BitacoraService" <<service>> as SVC
+      rectangle "Reglas puras (sin contenedor, JUnit 5)\nFolioReglas · GarantiaReglas · SolicitudReglas ·\nCalidadReglas · EvidenciaReglas · FilaReglas ·\nCalendarioReglas · UsuarioReglas · PanelReglas ·\nUsuarioVigente · util.Seguridad (PBKDF2)\nSolicitudPdf (OpenPDF) · AlmacenEvidencias (archivos)\nReglaNegocioException (@ApplicationException rollback)" <<rules>> as RG
     }
     rectangle "Capa de datos  (paquetes *.datos + *.modelo)" <<layer>> as LD {
-      rectangle "Beans de acceso a datos: EJB @Stateless\nAbstractFacade<T> → UsuarioFacade, DepartamentoFacade,\nBitacoraFacade, ActivoFacade, SolicitudFacade,\nProgramaAnualFacade" <<data access>> as FAC
+      rectangle "Beans de acceso a datos: EJB @Stateless\nAbstractFacade<T> → UsuarioFacade, DepartamentoFacade,\nBitacoraFacade, ActivoFacade, SolicitudFacade,\nEvidenciaFacade, ProgramaAnualFacade" <<data access>> as FAC
       rectangle "JPA 3.1 (EclipseLink)\n@PersistenceContext(unitName = sigmaPU)\nJTA · ddl-generation = none\n7 entidades @Entity" <<persistence>> as JPA
     }
   }
@@ -45,6 +46,8 @@ node "Servidor de base de datos" as DBS {
 BR --> AF : "1 petición HTTP\nGET / POST"
 CLI -[hidden]down-> SRV
 AF --> FS : "doFilter\n(sesión y rol)"
+AF --> SVL : "doFilter\n(PDF y fotos)"
+SVL --> SVC : "@EJB"
 FS --> CT : "2 acción / EL"
 CT --> SVC : "3 @EJB"
 SVC --> RG
@@ -60,6 +63,7 @@ legend bottom
   Capas según §4.5.2 (N-layer): presentación (servidor web/Faces), negocio (servidor de aplicaciones: EJB y reglas)
   y datos (acceso a datos + servidor de BD). Dentro del contenedor se sigue el patrón MVC "Model 2" (Fig. 4-5):
   FacesServlet = Controller, Facelets = View, beans CDI + EJB + entidades = Model. Numeración 1-5 = ciclo petición/respuesta.
-  Despliegue: ant dist → ant setup-db (pool y recurso) → ant deploy. Sin descriptores propietarios de Payara.
+  Los servlets devuelven el PDF y las fotos directamente (sin vista) y responden 403 si el Técnico no tiene asignada la solicitud.
+  OpenPDF va empaquetado en WEB-INF/lib. Despliegue: ant dist → ant setup-db (pool y recurso) → ant deploy. Sin descriptores propietarios de Payara.
 endlegend
 @enduml

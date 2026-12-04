@@ -11,7 +11,7 @@ mainframe **sd** Programar en calendario
 
 actor ":JefeDepto" as U
 participant "<<page>>\ncalendario/calendario.xhtml" as P
-participant "<<input form>>\n:frmProgramar" as F
+participant "<<input form>>\n:frmPanel\n(panel «+ Programar»)" as F
 participant "<<controller>>\n:CalendarioBean\n(@ViewScoped)" as C
 participant "<<service>>\n:ProgramaAnualService" as SV
 participant "<<rules>>\nCalendarioReglas" as R
@@ -32,11 +32,14 @@ SV -> R : cargaPorMes(programas, mes, tipo, ejecutor)
 C -> C : arma FilaCalendario / CargaMes (12 meses)
 deactivate C
 P -> C : getActivosEditables()\n(CalendarioReglas.puedeEditar por activo)
-P --> U : show (cuadrícula, carga por mes y formulario)
+P --> U : show (cuadrícula y carga por mes)
 deactivate P
+U -> P : clic "+ Programar"
+P -> C : abrirProgramar() (panel = programar;\nPREVENTIVO, INTERNO por omisión)
+P --> U : panel lateral con el formulario\n(cada mes muestra su carga)
 
 U -> F : activo, tipo = CALIBRACION, ejecutor, mes
-U -> F : clic "Programar / mover"
+U -> F : clic "Programar"
 activate F
 F -> C : programar()
 deactivate F
@@ -64,7 +67,7 @@ else reglas cumplidas
   DA -> EM : SELECT COUNT(p) … PREVENTIVO, INTERNO, mes
   DA --> SV : cargaExistente
   SV -> R : advertenciaSaturacion(cargaExistente, mes, tipo, ejecutor)
-  R --> SV : texto si PREVENTIVO+INTERNO y carga >= 4, si no null
+  R --> SV : texto si PREVENTIVO+INTERNO y carga >= 4 (sugiere\nmeses con menos carga: mesesSugeridos), si no null
   alt existente == null
     SV -> SV : p = new ProgramaAnual(); estado = PROGRAMADO;\nregistradoPor = u; fechaRegistro = now
     SV -> DA : createAndFlush(p)
@@ -72,17 +75,17 @@ else reglas cumplidas
     EM -> DB : INSERT INTO programa_anual
     SV -> BS : registrar(…, "PROGRAMAR", "programa_anual", p.id, …\n[+ "(mes saturado: n)"])
   else existente (mover)
-    SV -> SV : p.setMes(mes); p.setEjecutor(ejecutor);\nsi cambió el mes → estado = REPROGRAMADO
+    SV -> SV : p.setMes(mes); p.setEjecutor(ejecutor);\nsi cambió el mes → estado = REPROGRAMADO;\nsi tiene solicitud con fecha programada,\nla fecha se mueve conservando el día
     SV -> BS : registrar(…, "REPROGRAMAR", "programa_anual", p.id,\n"mesAnterior → mes, ejecutor …")
   end
   BS -> EM : persist(Bitacora)
   SV --> C : new ResultadoProgramacion(p, advertencia, movido)
   deactivate SV
-  C -> C : FacesUtil.info("Se programó / Se movió …")
+  C -> C : FacesUtil.info("Listo: se programó / se movió …")
   opt r.isConAdvertencia()
     C -> C : FacesUtil.advertencia(r.getAdvertencia())\n(no bloquea: invita a negociar otro mes)
   end
-  C -> C : cargar() (refresca cuadrícula y carga por mes)
+  C -> C : cerrarPanel(); cargar() (refresca cuadrícula y carga por mes)
   C --> P : misma vista (void) con mensajes
   deactivate C
 end

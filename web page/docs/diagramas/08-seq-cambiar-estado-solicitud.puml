@@ -5,16 +5,16 @@ skinparam SequenceMessageAlign left
 autonumber
 hide footbox
 
-title Secuencia: cambiar estado de una solicitud (transiciones y bloqueo de calidad)
+title Secuencia: cambiar estado de una solicitud (transiciones, validación de Calidad y bloqueo de calidad)
 
 mainframe **sd** Cambiar estado de solicitud
 
 actor ":EncargadoMant" as U
 participant "<<page>>\nsolicitudes/detalle.xhtml" as P
 participant "<<input form>>\n:frmEstado" as F
-participant "<<controller>>\n:SolicitudBean" as C
+participant "<<controller>>\n:SolicitudDetalleBean" as C
 participant "<<service>>\n:SolicitudService" as SV
-participant "<<rules>>\nSolicitudReglas" as R
+participant "<<rules>>\nSolicitudReglas\nCalidadReglas" as R
 participant "<<data access>>\n:UsuarioFacade\n:SolicitudFacade" as DA
 participant "<<entity>>\ns:SolicitudMantenimiento" as S
 participant "<<entity>>\na:Activo" as A
@@ -26,7 +26,12 @@ U -> P : navigate (folio en la cola → detalle?id=…)
 activate P
 P -> C : f:viewParam id; f:viewAction cargar()
 C -> SV : obtener(id)
-C -> BS : listarPorEntidad("solicitudes_mantenimiento", id)
+alt rol TECNICO y no es el técnico asignado (SolicitudReglas.puedeVer)
+  C --> U : redirect a la lista: "Solo puedes ver las\nsolicitudes que tienes asignadas."
+end
+opt puedeVerHistorial(rol) (todos menos TECNICO)
+  C -> BS : listarPorEntidad("solicitudes_mantenimiento", id)
+end
 P -> C : isPuedeCambiarEstado(); getSiguientesEstados()
 alt gestor o técnico asignado
   C -> R : siguientes(estadoActual)
@@ -60,6 +65,10 @@ else permitido
     SV --> C : ReglaNegocioException (rollback)
     C -> C : FacesUtil.error(e)
     C --> P : null (misma vista)
+  else nuevo == CONCLUIDO y CalidadReglas.requiereValidacion(\na.impactaCalidad, s.isValidadaCalidad())
+    SV --> C : throw ReglaNegocioException("Falta la validación\nde Calidad: …") (ver sd Validar calidad)
+    C -> C : FacesUtil.error(e)
+    C --> P : null (misma vista)
   else transición válida
     SV -> S : setEstado(nuevo)
     opt nuevo == EN_PROCESO
@@ -68,7 +77,7 @@ else permitido
     opt nuevo == CONCLUIDO o CANCELADO
       SV -> S : setFechaCierre(now)
     end
-    SV -> BS : registrar(…, "CAMBIO_ESTADO", "solicitudes_mantenimiento",\ns.id, "SM-…: PENDIENTE → EN_PROCESO")
+    SV -> BS : registrar(…, "CAMBIO_ESTADO", "solicitudes_mantenimiento",\ns.id, "7EB6738C: PENDIENTE → EN_PROCESO")
     BS -> EM : persist(Bitacora)
     SV -> S : getActivo()
     SV -> DA : solicitudFacade.hayOtraEnCurso(a.id, s.id)

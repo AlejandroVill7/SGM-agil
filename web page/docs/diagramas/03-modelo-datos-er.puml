@@ -68,6 +68,7 @@ entity "programa_anual" as programa_anual {
   justificacion_desfase : VARCHAR(500) NULL
   FK(registrado_por) : BIGINT NOT NULL
   fecha_registro : TIMESTAMP NOT NULL = now
+  FK(solicitud_id) : BIGINT NULL UQ  ON DELETE SET NULL
   ..
   UQ (activo_id, anio, tipo)
   CHECK ck_programa_desfase
@@ -76,9 +77,7 @@ entity "programa_anual" as programa_anual {
 entity "solicitudes_mantenimiento" as solicitudes {
   PK(id) : BIGINT IDENTITY
   --
-  folio : VARCHAR(12) NOT NULL UQ  CHECK SM-9999-9999
-  anio : INTEGER NOT NULL
-  consecutivo : INTEGER NOT NULL
+  folio : VARCHAR(36) NOT NULL UQ  CHECK UUID
   tipo : VARCHAR(15) NOT NULL  CHECK
   FK(activo_id) : BIGINT NOT NULL
   FK(departamento_id) : BIGINT NOT NULL
@@ -95,9 +94,15 @@ entity "solicitudes_mantenimiento" as solicitudes {
   fecha_inicio : TIMESTAMP NULL
   fecha_cierre : TIMESTAMP NULL
   trabajo_realizado : VARCHAR(2000) NULL
+  fecha_programada : DATE NULL
+  FK(calidad_validada_por) : BIGINT NULL
+  calidad_fecha : TIMESTAMP NULL
+  calidad_firma : CHAR(64) NULL  <i>sello SHA-256</i>
+  calidad_observaciones : VARCHAR(500) NULL
+  calidad_firma_imagen : BYTEA NULL  <i>PNG de la firma</i>
   ..
-  UQ (anio, consecutivo)
-  CHECK ck_solicitudes_excepcion, ck_solicitudes_concluida
+  CHECK ck_solicitudes_excepcion, ck_solicitudes_concluida,
+  ck_solicitudes_calidad (validada_por, fecha y firma: todas o ninguna)
 }
 
 entity "evidencias_mantenimiento" as evidencias {
@@ -135,13 +140,15 @@ usuarios ||--o{ programa_anual : registrado_por
 usuarios ||--o{ solicitudes : solicitante_id
 usuarios |o--o{ solicitudes : tecnico_id
 usuarios |o--o{ solicitudes : autorizada_por
+usuarios |o--o{ solicitudes : calidad_validada_por
+solicitudes |o--o| programa_anual : solicitud_id
 solicitudes ||--o{ evidencias : solicitud_id
 usuarios ||--o{ evidencias : subido_por
 usuarios |o--o{ bitacora : usuario_id
 
 legend bottom
   Notación pata de gallo: || exactamente uno · |o cero o uno · o{ cero o muchos. En las FK que admiten NULL
-  (tecnico_id, autorizada_por, usuario_id) el lado padre es opcional. CHECK = restricción de dominio (enums como VARCHAR).
+  (tecnico_id, autorizada_por, calidad_validada_por, solicitud_id, usuario_id) el lado padre es opcional. CHECK = restricción de dominio (enums como VARCHAR).
   Índices: ix_usuarios_departamento/rol, ix_activos_departamento/inventario/serie/nombre, ix_programa_anio_mes,
   ix_solicitudes_estado/activo/departamento/solicitante/tecnico, ix_evidencias_solicitud, ix_bitacora_fecha/entidad.
 endlegend

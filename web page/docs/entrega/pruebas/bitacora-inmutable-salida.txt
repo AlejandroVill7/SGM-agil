@@ -1,24 +1,23 @@
-$ psql -h localhost -U sigma -d sigma_sgm -f bitacora-inmutable.sql
 -- Últimos 3 eventos de la bitácora
- id |      fecha       |      accion      |    entidad     | entidad_id 
-----+------------------+------------------+----------------+------------
- 26 | 2026-12-02 09:46 | LOGIN            | sesion         |          4
- 25 | 2026-12-02 09:46 | MARCAR_REALIZADO | programa_anual |         14
- 24 | 2026-12-02 09:45 | PROGRAMAR        | programa_anual |         14
+ id |      fecha       |     accion      |          entidad          | entidad_id 
+----+------------------+-----------------+---------------------------+------------
+ 57 | 2026-12-04 12:12 | LOGIN           | sesion                    |          1
+ 56 | 2026-12-04 12:12 | ELIMINAR        | solicitudes_mantenimiento |          9
+ 55 | 2026-12-04 12:12 | SUBIR_EVIDENCIA | solicitudes_mantenimiento |          2
 (3 filas)
 
 -- Intento de modificar un evento
-psql:bitacora-inmutable.sql:4: ERROR:  La bitácora de auditoría es inmutable: no se permite UPDATE sobre bitacora_auditoria
+psql:docs/entrega/pruebas/bitacora-inmutable.sql:4: ERROR:  La bitácora de auditoría es inmutable: no se permite UPDATE sobre bitacora_auditoria
 CONTEXTO:  función PL/pgSQL fn_bitacora_inmutable() en la línea 3 en RAISE
 -- Intento de borrar un evento
-psql:bitacora-inmutable.sql:6: ERROR:  La bitácora de auditoría es inmutable: no se permite DELETE sobre bitacora_auditoria
+psql:docs/entrega/pruebas/bitacora-inmutable.sql:6: ERROR:  La bitácora de auditoría es inmutable: no se permite DELETE sobre bitacora_auditoria
 CONTEXTO:  función PL/pgSQL fn_bitacora_inmutable() en la línea 3 en RAISE
 -- Intento de vaciar la tabla
-psql:bitacora-inmutable.sql:8: ERROR:  La bitácora de auditoría es inmutable: no se permite TRUNCATE sobre bitacora_auditoria
+psql:docs/entrega/pruebas/bitacora-inmutable.sql:8: ERROR:  La bitácora de auditoría es inmutable: no se permite TRUNCATE sobre bitacora_auditoria
 CONTEXTO:  función PL/pgSQL fn_bitacora_inmutable() en la línea 3 en RAISE
 -- El evento sigue intacto
- id | accion |                        detalle                         
-----+--------+--------------------------------------------------------
- 26 | LOGIN  | Inicio de sesión de Q.F.B. Ana Martínez Cruz (CALIDAD)
+ id | accion |                          detalle                          
+----+--------+-----------------------------------------------------------
+ 57 | LOGIN  | Inicio de sesión de Mtra. Laura Ríos Gutiérrez (GERENCIA)
 (1 fila)
 

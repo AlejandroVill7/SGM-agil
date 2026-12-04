@@ -12,7 +12,7 @@ mainframe **sd** Cambiar prioridad
 actor ":Gerencia" as U
 participant "<<page>>\nsolicitudes/detalle.xhtml" as P
 participant "<<input form>>\n:frmPrioridad" as F
-participant "<<controller>>\n:SolicitudBean" as C
+participant "<<controller>>\n:SolicitudDetalleBean" as C
 participant "<<service>>\n:SolicitudService" as SV
 participant "<<rules>>\nSolicitudReglas\nFilaReglas" as R
 participant "<<data access>>\n:UsuarioFacade\n:SolicitudFacade" as DA
@@ -50,7 +50,7 @@ else solicitud abierta
     C --> P : null (misma vista)
   else válido
     SV -> SV : s.setPrioridad(nueva)
-    SV -> BS : registrar(usuarioId, "CAMBIO_PRIORIDAD", "solicitudes_mantenimiento", s.id,\n"SM-…: <nombre> cambió prioridad MEDIA → ALTA. Motivo: …")
+    SV -> BS : registrar(usuarioId, "CAMBIO_PRIORIDAD", "solicitudes_mantenimiento", s.id,\n"B9317CFB: <nombre> cambió prioridad MEDIA → ALTA. Motivo: …")
     BS -> EM : persist(Bitacora)
     SV --> C : s
     deactivate SV

@@ -15,40 +15,43 @@ title Modelo de acceso (UWE, cf. Fig. 3-8) — SIGMA-SGM
 
 
 class "Indice\n<size:8><color:#6B1E36>index.xhtml</color></size>" as IDX <<navigation class>> #FFFFFF
-class "MenuPrincipal\n<size:8><color:#6B1E36>index.xhtml: tarjetaModulo</color></size>\n<size:8><color:#6B1E36>componentes/menu.xhtml</color></size>" as MP <<menu>>
+class "MenuPrincipal\n<size:8><color:#6B1E36>componentes/menu.xhtml (barra lateral)</color></size>\n<size:8><color:#6B1E36>index.xhtml: tarjetaModulo</color></size>" as MP <<menu>>
+class "PanelGerencia\n<size:8><color:#6B1E36>index.xhtml [GERENCIA]: indicadores,</color></size>\n<size:8><color:#6B1E36>dona de activos y barras (PanelBean)</color></size>" as PG <<index>>
 
-class "BuscarActivo\n<size:8><color:#6B1E36>activos/lista.xhtml: frmBuscar</color></size>\n<size:8><color:#6B1E36>código · inventario · serie · nombre</color></size>\n<size:8><color:#6B1E36>tipo, departamento</color></size>" as Q_ACT <<query>>
+class "BuscarActivo\n<size:8><color:#6B1E36>activos/lista.xhtml: frmBuscar</color></size>\n<size:8><color:#6B1E36>código · inventario · serie · nombre</color></size>\n<size:8><color:#6B1E36>tipo, departamento (se aplica solo, f:ajax)</color></size>" as Q_ACT <<query>>
 class "ListaActivos\n<size:8><color:#6B1E36>activos/lista.xhtml: tblActivos</color></size>" as I_ACT <<index>>
 class "Activo\n<size:8><color:#6B1E36>activos/form.xhtml?id=…</color></size>" as ACT <<navigation class>> #FFFFFF
 class "MenuActivo\n<size:8><color:#6B1E36>columna Acciones: Editar · Solicitar</color></size>" as M_ACT <<menu>>
 
-class "FiltrarSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>estado · prioridad · depto · soloAbiertas</color></size>" as Q_SOL <<query>>
-class "ColaSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: tblSolicitudes</color></size>\n<size:8><color:#6B1E36>orden = posición en fila</color></size>" as I_SOL <<index>>
-class "MisSolicitudes\n<size:8><color:#6B1E36>index.xhtml: tblMias</color></size>" as I_MIS <<index>>
+class "FiltrarSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>folio · estado · prioridad · depto</color></size>\n<size:8><color:#6B1E36>(se aplica solo, f:ajax; botón Limpiar)</color></size>" as Q_SOL <<query>>
+class "ColaSolicitudes\n<size:8><color:#6B1E36>solicitudes/lista.xhtml: tblSolicitudes</color></size>\n<size:8><color:#6B1E36>orden = recientes | antiguas (frmVista)</color></size>\n<size:8><color:#6B1E36>TECNICO: solo las asignadas</color></size>" as I_SOL <<index>>
+class "MisSolicitudes\n<size:8><color:#6B1E36>index.xhtml: tblMias (no GERENCIA)</color></size>" as I_MIS <<index>>
 class "SolicitudMantenimiento\n<size:8><color:#6B1E36>solicitudes/detalle.xhtml?id=…</color></size>" as SOL <<navigation class>> #FFFFFF
-class "MenuSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: frmEstado · frmTecnico ·</color></size>\n<size:8><color:#6B1E36>frmPrioridad · frmEjecutor</color></size>" as M_SOL <<menu>>
-class "HistorialSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: tblHistorial</color></size>" as I_HIS <<index>>
+class "MenuSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: frmEstado · frmTecnico ·</color></size>\n<size:8><color:#6B1E36>frmPrioridad · frmEjecutor · frmFecha ·</color></size>\n<size:8><color:#6B1E36>frmSubirFotos · Firmar validación (?firmar=true) ·</color></size>\n<size:8><color:#6B1E36>Editar (?editar=) · Ver PDF (solicitud-pdf?id=)</color></size>" as M_SOL <<menu>>
+class "HistorialSolicitud\n<size:8><color:#6B1E36>detalle.xhtml: tblHistorial (no TECNICO)</color></size>" as I_HIS <<index>>
 
-class "SolicitarDesdeActivo\n<size:8><color:#6B1E36>activos/lista → solicitudes/nueva?activoId=…</color></size>\n<size:8><color:#6B1E36>→ solicitudes/detalle?id=…</color></size>" as GT <<guided tour>>
+class "SolicitarDesdeActivo\n<size:8><color:#6B1E36>activos/lista → solicitudes/lista?nueva=true&activoId=…</color></size>\n<size:8><color:#6B1E36>(panel deslizable) → solicitudes/lista</color></size>" as GT <<guided tour>>
 
-class "FiltrarCalendario\n<size:8><color:#6B1E36>calendario.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>año · departamento · tipo</color></size>" as Q_CAL <<query>>
+class "FiltrarCalendario\n<size:8><color:#6B1E36>calendario.xhtml: frmFiltros</color></size>\n<size:8><color:#6B1E36>año · departamento · tipo (se aplica solo)</color></size>" as Q_CAL <<query>>
 class "CalendarioAnual\n<size:8><color:#6B1E36>calendario.xhtml: tblCalendario</color></size>\n<size:8><color:#6B1E36>filas = activos, columnas = meses</color></size>" as I_CAL <<index>>
-class "ProgramaAnual\n<size:8><color:#6B1E36>panel frmRealizado</color></size>" as PRO <<navigation class>> #FFFFFF
+class "ProgramaAnual\n<size:8><color:#6B1E36>calendario.xhtml?programa=…: frmPanel</color></size>\n<size:8><color:#6B1E36>(marcar realizado · mover)</color></size>" as PRO <<navigation class>> #FFFFFF
 
 class "ListaDepartamentos\n<size:8><color:#6B1E36>departamentos/lista.xhtml: tblDeps</color></size>" as I_DEP <<index>>
 class "Departamento" as DEP <<navigation class>> #FFFFFF
 
-class "ListaUsuarios\n<size:8><color:#6B1E36>usuarios/lista.xhtml: tblUsuarios</color></size>\n<size:8><color:#6B1E36>orden = nombre (listarOrdenados), sin filtro</color></size>" as I_USR <<index>>
+class "ListaUsuarios\n<size:8><color:#6B1E36>usuarios/lista.xhtml: tblUsuarios</color></size>\n<size:8><color:#6B1E36>orden = nombre; clic en el correo lo copia</color></size>" as I_USR
+class "FiltrarUsuarios\n<size:8><color:#6B1E36>usuarios/lista.xhtml: frmFiltrosUsuarios</color></size>\n<size:8><color:#6B1E36>nombre o No. empleado · depto · rol · situación</color></size>\n<size:8><color:#6B1E36>(se aplica solo; Limpiar filtros)</color></size>" as Q_USR <<query>> <<index>>
 class "Usuario\n<size:8><color:#6B1E36>usuarios/form.xhtml?id=…</color></size>" as USR <<navigation class>> #FFFFFF
 class "MenuUsuario\n<size:8><color:#6B1E36>columna Acciones: Editar ·</color></size>\n<size:8><color:#6B1E36>Activar/Desactivar [not esUnoMismo(u)]</color></size>" as M_USR <<menu>>
-class "MenuSesion\n<size:8><color:#6B1E36>componentes/encabezado.xhtml: frmSesion</color></size>\n<size:8><color:#6B1E36>Mi contraseña · Cerrar sesión</color></size>" as M_SES <<menu>>
+class "MenuSesion\n<size:8><color:#6B1E36>componentes/usuario.xhtml: frmSesion</color></size>\n<size:8><color:#6B1E36>Mi contraseña · Cerrar sesión</color></size>" as M_SES <<menu>>
 class "CambiarContrasena\n<size:8><color:#6B1E36>cuenta/contrasena.xhtml: frmMiContrasena</color></size>" as P_PWD <<process class>>
 
 class "FiltrarBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: frmFiltro</color></size>\n<size:8><color:#6B1E36>entidad · texto</color></size>" as Q_BIT <<query>>
-class "RegistrosBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: tblBitacora</color></size>" as I_BIT <<index>>
+class "RegistrosBitacora\n<size:8><color:#6B1E36>auditoria/bitacora.xhtml: tblBitacora</color></size>\n<size:8><color:#6B1E36>páginas de 25: frmPaginas (Anterior · Siguiente)</color></size>" as I_BIT <<index>>
 class "Bitacora" as BIT <<navigation class>> #FFFFFF
 
 IDX *-- MP
+IDX *-- PG
 MP --> Q_ACT : activos
 Q_ACT --> I_ACT
 I_ACT --> "*" ACT
@@ -67,12 +70,14 @@ I_HIS --> "*" BIT
 
 MP --> Q_CAL : calendario
 Q_CAL --> I_CAL
-I_CAL --> "*" PRO : seleccionar(pr)
+I_CAL --> "*" PRO : ?programa=id
+I_CAL --> "*" SOL : clic en la marca\nverSolicitud(pr)
 
-MP --> I_DEP : departamentos
+MP --> I_DEP : departamentos\n{no TECNICO}
 I_DEP --> "*" DEP
 
-MP --> I_USR : usuarios\n{GERENCIA}
+MP --> Q_USR : usuarios\n{GERENCIA}
+Q_USR --> I_USR
 I_USR --> "*" USR
 I_USR *-- M_USR
 M_USR --> USR : editar (id)
@@ -85,12 +90,12 @@ Q_BIT --> I_BIT
 I_BIT --> "*" BIT
 
 note right of IDX
-  «landmark»: menu.xhtml se incluye en la plantilla,
+  «landmark»: menu.xhtml (barra lateral) se incluye en la plantilla,
   así que el menú está disponible desde todas las páginas
   autenticadas, y marca con la clase "activo" la opción de la
-  página actual. "Nueva solicitud", "Usuarios" [GERENCIA] y
-  "Bitácora" dependen del rol (rendered). El encabezado
-  (MenuSesion) también está en todas las páginas autenticadas.
+  página actual. "Departamentos" [no TECNICO], "Usuarios" [GERENCIA] y
+  "Bitácora" [GERENCIA, CALIDAD] dependen del rol (rendered).
+  MenuSesion (pie de la barra) también está en todas.
 end note
 
 legend bottom

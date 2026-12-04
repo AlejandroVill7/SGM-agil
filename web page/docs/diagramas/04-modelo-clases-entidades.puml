@@ -107,9 +107,7 @@ package "sgm.calendario.modelo" {
 package "sgm.solicitudes.modelo" {
   class SolicitudMantenimiento <<entity>> {
     - id : Long
-    - folio : String {unique}
-    - anio : int
-    - consecutivo : int
+    - folio : String {unique} (UUID)
     - tipo : TipoSolicitud
     - descripcion : String
     - prioridad : Prioridad
@@ -120,7 +118,14 @@ package "sgm.solicitudes.modelo" {
     - fechaSolicitud : LocalDateTime
     - fechaInicio, fechaCierre : LocalDateTime [0..1]
     - trabajoRealizado : String [0..1]
+    - fechaProgramada : LocalDate [0..1]
+    - calidadFecha : LocalDateTime [0..1]
+    - calidadFirma : String [0..1]
+    - calidadObservaciones : String [0..1]
+    - calidadFirmaImagen : byte[] [0..1]
     + isAbierta() : boolean
+    + isValidadaCalidad() : boolean
+    + getFolioCorto() : String
   }
   class EvidenciaMantenimiento <<entity>> {
     - id : Long
@@ -163,6 +168,8 @@ SolicitudMantenimiento "*" --> "1" Departamento : departamento
 SolicitudMantenimiento "*" --> "1" Usuario : solicitante
 SolicitudMantenimiento "*" --> "0..1" Usuario : tecnico
 SolicitudMantenimiento "*" --> "0..1" Usuario : autorizadaPor
+SolicitudMantenimiento "*" --> "0..1" Usuario : calidadValidadaPor
+ProgramaAnual "0..1" --> "0..1" SolicitudMantenimiento : solicitud
 EvidenciaMantenimiento "*" --> "1" SolicitudMantenimiento : solicitud
 EvidenciaMantenimiento "*" --> "1" Usuario : subidoPor
 Bitacora "*" --> "0..1" Usuario : usuario
@@ -174,9 +181,13 @@ note bottom of Bitacora
   UnsupportedOperationException)
 end note
 note top of SolicitudMantenimiento
-  inv: folio = 'SM-' + anio + '-' + consecutivo(4 díg.)
+  inv: folio es un UUID; folioCorto = primeros 8 en mayúsculas
   inv: excepcionGarantia implies motivoExcepcion <> null
   inv: estado = CONCLUIDO implies trabajoRealizado <> null
+  inv: estado = CONCLUIDO and activo.impactaCalidad
+       implies isValidadaCalidad()
+  inv: calidadValidadaPor, calidadFecha y calidadFirma
+       son todas nulas o todas no nulas
 end note
 note bottom of ProgramaAnual
   inv: mesReal <> null and mesReal <> mes
@@ -185,7 +196,8 @@ note bottom of ProgramaAnual
 end note
 
 legend bottom
-  Todas las asociaciones son @ManyToOne unidireccionales (@JoinColumn). Los enums se guardan con @Enumerated(STRING)
+  Las asociaciones son @ManyToOne unidireccionales (@JoinColumn), salvo ProgramaAnual → solicitud, que es @OneToOne
+  (solicitud_id único). Los enums se guardan con @Enumerated(STRING)
   y exponen getEtiqueta()/getClave(). Getters y setters omitidos. El tipo de cada atributo enum remite a la enumeración de su paquete.
 endlegend
 @enduml

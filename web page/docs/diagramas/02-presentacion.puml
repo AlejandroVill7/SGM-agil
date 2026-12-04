@@ -14,7 +14,7 @@ skinparam rectangle {
   BorderColor #777777
 }
 
-title Modelo de presentación (UWE, cf. Fig. 3-9) — login, índice y lista de activos
+title Modelo de presentación (UWE, cf. Fig. 3-9) — login, inicio (panel de gerencia) y lista de activos
 
 rectangle "login.xhtml" <<page>> as PG_LOGIN {
   rectangle "Login (section.login)" <<presentation unit>> as PU_LOGIN {
@@ -39,51 +39,45 @@ rectangle "login.xhtml" <<page>> as PG_LOGIN {
 }
 
 rectangle "index.xhtml" <<page>> as PG_IDX {
-  rectangle "Encabezado" <<presentation unit>> as PU_ENC {
-    rectangle "Logo SGM\n(img.logo, logo-sgm-600.png)" <<image>> as E1
-    rectangle "SIGMA-SGM · Gestión de\nMantenimiento y Calibración\n· CE Oaxaca → /index" <<anchor>> as E2
-    rectangle "Nombre · rol · departamento\n(sesionBean)" <<text>> as E3
+  rectangle "BarraLateral (aside.lateral)" <<presentation unit>> as PU_LAT {
+    rectangle "Logo SGM + SIGMA-SGM → /index\n(encabezado.xhtml)" <<anchor>> as E1
+    rectangle "Mantenimiento: Solicitudes · Calendario anual\nInventario: Activos · Departamentos [no TECNICO]\nControl: Usuarios [GERENCIA] · Bitácora\n[GERENCIA, CALIDAD] · Contacto (menu.xhtml;\nclase «activo» en la página actual)" <<anchor collection>> as N1
+    rectangle "Nombre · rol · departamento\n(usuario.xhtml, sesionBean)" <<text>> as E3
     rectangle "Mi contraseña →\n/vistas/cuenta/contrasena" <<anchor>> as E5
     rectangle "Cerrar sesión\n(sesionBean.cerrarSesion)" <<button>> as E4
-    E1 -[hidden]right-> E2
-    E1 -[hidden]down-> E3
-    E3 -[hidden]right-> E5
+    E1 -[hidden]down-> N1
+    N1 -[hidden]down-> E3
+    E3 -[hidden]down-> E5
     E5 -[hidden]right-> E4
   }
-  rectangle "Menu" <<presentation unit>> as PU_MENU {
-    rectangle "Índice · Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Usuarios ·\nBitácora · Contacto (componentes/menu.xhtml,\nsegún rol; clase «activo» en la página actual)" <<anchor collection>> as N1
+  rectangle "PanelGerencia [gerencia and panelBean.listo]" <<presentation unit>> as PU_PAN {
+    rectangle "Indicadores ×4: activos operativos %,\nsolicitudes abiertas, esperan a Calidad,\nprograma anual % (panelBean)" <<text>> as G1
+    rectangle "Dona «Situación de los activos»\n(conic-gradient: donaActivos)" <<image>> as G2
+    rectangle "Barras: solicitudes por estado ·\nabiertas por departamento · avance\ndel programa anual (width en %)" <<image>> as G3
+    G1 -[hidden]down-> G2
+    G2 -[hidden]down-> G3
   }
-  rectangle "TarjetasModulo" <<presentation unit>> as PU_TAR {
-    rectangle "Activos · Solicitudes · Nueva solicitud ·\nCalendario anual · Departamentos · Usuarios ·\nBitácora (sgm:tarjetaModulo, según rol)" <<anchor collection>> as T1
-  }
-  rectangle "SolicitudesPorEstado" <<presentation unit>> as PU_CONT {
+  rectangle "InicioOtrosRoles [not gerencia]" <<presentation unit>> as PU_OTR {
+    rectangle "Tarjetas: Activos · Solicitudes · Calendario ·\nDepartamentos [no TECNICO] (sgm:tarjetaModulo)" <<anchor collection>> as T1
     rectangle "Conteo por estado ×5\n(indiceBean.conteo(e))" <<text>> as C1
+    rectangle "Mis solicitudes: folios → detalle?id=…\n(tblMias; TECNICO: solo asignadas)" <<anchor collection>> as M1
+    T1 -[hidden]down-> C1
+    C1 -[hidden]down-> M1
   }
-  rectangle "MisSolicitudes" <<presentation unit>> as PU_MIS {
-    rectangle "Folios → detalle?id=…\n(tblMias)" <<anchor collection>> as M1
-    rectangle "Activo · Prioridad · Estado\n(badgePrioridad, badgeEstado)" <<text>> as M2
-    rectangle "Posición en fila «n de N»" <<text>> as M3
-    M1 -[hidden]down-> M2
-    M2 -[hidden]down-> M3
-  }
-  PU_ENC -[hidden]down-> PU_MENU
-  PU_MENU -[hidden]down-> PU_TAR
-  PU_TAR -[hidden]down-> PU_CONT
-  PU_CONT -[hidden]down-> PU_MIS
+  PU_LAT -[hidden]right-> PU_PAN
+  PU_PAN -[hidden]down-> PU_OTR
 }
 
 rectangle "vistas/activos/lista.xhtml" <<page>> as PG_ACT {
   rectangle "BuscarActivo" <<presentation unit>> as PU_BUS {
-    rectangle "frmBuscar" <<input form>> as B_F {
+    rectangle "frmBuscar (f:ajax: se aplica solo)" <<input form>> as B_F {
       rectangle "Buscar: código, inventario,\nserie o nombre (texto)" <<text input>> as B1
       rectangle "Tipo (tipo)" <<selection>> as B2
       rectangle "Departamento\n(departamentoFiltro)" <<selection>> as B3
-      rectangle "Buscar\n(activoBean.buscar)" <<button>> as B4
       rectangle "Limpiar\n(activoBean.limpiar)" <<button>> as B5
       B1 -[hidden]down-> B2
       B2 -[hidden]down-> B3
-      B3 -[hidden]down-> B4
-      B4 -[hidden]right-> B5
+      B3 -[hidden]down-> B5
     }
   }
   rectangle "ListaActivos" <<presentation unit>> as PU_LIS {
@@ -104,8 +98,9 @@ PG_IDX -[hidden]right-> PG_ACT
 legend bottom
   «page» → «presentation unit» → elementos de presentación («text», «image», «anchor», «anchor collection»,
   «input form», «button»; «text input» y «selection» detallan los campos de un «input form»).
-  Las páginas autenticadas heredan de template.xhtml las unidades Encabezado y Menú (se muestran solo en index.xhtml).
-  login.xhtml también usa la plantilla, pero sigma.css oculta div#top (body:has(section.login) #top): ahí la marca es LoginMarca.
+  Las páginas autenticadas heredan de template.xhtml la BarraLateral (se muestra solo en index.xhtml).
+  login.xhtml también usa la plantilla, pero sigma.css oculta la barra lateral en esa página: ahí la marca es LoginMarca.
+  En la lista de activos los filtros se aplican al escribir o elegir (f:ajax); solo queda el botón Limpiar.
   Entre paréntesis: la propiedad EL o la acción del bean que respalda cada elemento.
 endlegend
 @enduml

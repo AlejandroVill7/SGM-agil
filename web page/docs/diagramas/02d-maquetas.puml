@@ -1,6 +1,6 @@
 @startsalt 02d-maquetas
 !include _estilo.iuml
-title Maquetas (wireframes) de login.xhtml, index.xhtml y calendario.xhtml
+title Maquetas (wireframes) de login.xhtml, index.xhtml (barra lateral) y calendario.xhtml
 {
 {
 {^"login.xhtml — Iniciar sesión (sin encabezado ni menú)"
@@ -21,32 +21,50 @@ title Maquetas (wireframes) de login.xhtml, index.xhtml y calendario.xhtml
   Usuarios de prueba: E1001 (Gerencia), …
   Contraseña: Sigma2026!
 } | . |
-{^"index.xhtml — Índice de módulos"
-  {+ <b>[ logo SGM ]</b> | <b>SIGMA-SGM</b> · Gestión de Mantenimiento y Calibración · CE Oaxaca | . | Ing. Roberto Santiago López · Encargado de mantenimiento | [Mi contraseña] | [Cerrar sesión] }
-  { <b>[Índice]</b> | <u>Activos</u> | <u>Solicitudes</u> | <u>Nueva solicitud</u> | <u>Calendario anual</u> | <u>Departamentos</u> | <u>Contacto</u> }
-  <b>Índice de módulos</b>
+{^"index.xhtml — Inicio (Encargado de mantenimiento)"
   {
-    {+ ⚙ <b>Activos</b> | Equipos, inmuebles y sistemas } |
-    {+ ☰ <b>Solicitudes</b> | Cola con posición en fila } |
-    {+ + <b>Nueva solicitud</b> | Folio SM-AAAA-NNNN }
-    {+ ▦ <b>Calendario anual</b> | Preventivos y calibraciones } |
-    {+ ▤ <b>Departamentos</b> | Catálogo } |
-    .
+    {+
+      <b>[ logo SGM ]</b>
+      <b>SIGMA-SGM</b>
+      --
+      ▾ MANTENIMIENTO
+      <u>Solicitudes</u>
+      <u>Calendario anual</u>
+      ▾ INVENTARIO
+      <u>Activos</u>
+      <u>Departamentos</u>
+      --
+      <u>Contacto</u>
+      --
+      Ing. Roberto Santiago López
+      Encargado de mantenimiento
+      [Mi contraseña] | [Cerrar sesión]
+    } |
+    {
+      <b>Inicio</b>
+      {
+        {+ ☰ <b>Solicitudes</b> | Cola y estados } |
+        {+ ▦ <b>Calendario anual</b> | Preventivos y calibraciones }
+        {+ ⚙ <b>Activos</b> | Equipos, inmuebles y sistemas } |
+        {+ ▤ <b>Departamentos</b> | Catálogo }
+      }
+      <b>Solicitudes por estado</b>
+      {# 3 Pendiente | 1 En proceso | 1 Espera proveedor | 1 Concluido | 1 Cancelado }
+      <b>Mis solicitudes</b>
+      {# Folio | Activo | Prioridad | Estado
+         <u>DB41F20E</u> | PRE-TRI-01 - Trituradora | Baja | Cancelado
+         <u>C8059612</u> | MSA-COM-02 - Compresor | Media | Espera proveedor
+         <u>B9317CFB</u> | PRE-MUF-01 - Mufla | Media | Pendiente
+         <u>688FC950</u> | MSA-AIR-01 - Aire comprimido | Baja | Concluido }
+      <i>Usuarios y Bitácora no aparecen para este rol; Gerencia ve en su lugar el panel con indicadores y gráficas.</i>
+    }
   }
-  <b>Solicitudes por estado</b>
-  {# 3 Pendiente | 1 En proceso | 1 Espera proveedor | 1 Concluido | 1 Cancelado }
-  <b>Mis solicitudes</b>
-  {# Folio | Activo | Prioridad | Estado | Posición en fila
-     <u>SM-2026-0006</u> | PRE-TRI-01 - Trituradora | Baja | Cancelado | —
-     <u>SM-2026-0005</u> | MSA-COM-02 - Compresor | Media | Espera proveedor | 4 de 5
-     <u>SM-2026-0003</u> | PRE-MUF-01 - Mufla | Media | Pendiente | 3 de 5
-     <u>SM-2026-0001</u> | MSA-AIR-01 - Aire comprimido | Baja | Concluido | — }
-  <i>[Índice] = pestaña con clase "activo"; "Usuarios" y "Bitácora" no aparecen para este rol.</i>
 }
 }
 .
 {^"calendario.xhtml — Calendario anual 2026"
-  { Año | ^2026^ | Departamento | ^Todos^ | Tipo | ^Todos^ | [Ver] }
+  { <b>Calendario anual 2026</b> | . | . | . | . | . | [+ Programar] }
+  { Año | ^2026^ | Departamento | ^Todos^ | Tipo | ^Todos^ | [Limpiar] }
   {# Activo | Ene | Feb | Mar | Abr | May | Jun | Jul | Ago | Sep | Oct | Nov | Dic
      MIN-DRX-01 | . | . | P ✓ | Ce ✓ | . | . | . | . | . | . | . | .
      QUI-ICP-01 | . | Pe ✓ | . | . | . | Ce ✓ →Jul | . | . | . | . | . | .
@@ -54,18 +72,19 @@ title Maquetas (wireframes) de login.xhtml, index.xhtml y calendario.xhtml
      MSA-AIR-01 | . | . | . | . | . | . | . | . | P ↻ | . | . | .
      <b>Carga por mes</b> | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | <b>5 ⚠</b> | 0 | 0 | 0 }
   {
-    {^"Programar o mover"
+    {^"Panel «+ Programar»"
       Activo | ^Selecciona…^
       Tipo | ^Preventivo^
       Ejecutor | ^Interno^
       Mes | ^Selecciona…^
-      [Programar / mover] | .
+      [Cancelar] | [Programar]
     } |
-    {^"Marcar realizado"
+    {^"Panel de una marca (?programa=id)"
       Preventivo de MSA-AIR-01, programado en Septiembre
       Mes real | ^Septiembre^
       Justificación | "                    "
-      [Marcar realizado] | [Cerrar]
+      [Marcar como realizado] | [Mover a ese mes]
+      [Ver solicitud] | [Cerrar]
     }
   }
 }

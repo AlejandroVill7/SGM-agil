@@ -11,8 +11,8 @@ mainframe **sd** Marcar realizado
 
 actor ":EncargadoMant" as U
 participant "<<page>>\ncalendario/calendario.xhtml" as P
-participant "<<anchor collection>>\n:Chips" as CH
-participant "<<input form>>\n:frmRealizado" as F
+participant "<<anchor>>\nMarcar realizado o mover\n(detalle de la solicitud)" as CH
+participant "<<input form>>\n:frmPanel" as F
 participant "<<controller>>\n:CalendarioBean" as C
 participant "<<service>>\n:ProgramaAnualService" as SV
 participant "<<rules>>\nCalendarioReglas" as R
@@ -22,18 +22,20 @@ participant "<<service>>\n:BitacoraService" as BS
 participant "<<entity manager>>\n:EntityManager" as EM
 database "PostgreSQL" as DB
 
-U -> CH : clic en el chip "P ↻" (rendered si puedeEditar(pr))
+U -> CH : clic "Marcar realizado o mover en el calendario"\n(en el detalle de la solicitud ligada a la marca)
 activate CH
-CH -> C : seleccionar(pr)
+CH -> P : GET calendario.xhtml?programa=id
 deactivate CH
+P -> C : f:viewParam programa; viewAction abrirPrograma()
 activate C
-C -> C : seleccionado = pr; mesReal = pr.mes;\njustificacion = null
-C --> P : misma vista: aparece panel "Marcar realizado"
+C -> SV : obtener(programaParam)
+C -> C : anio = p.anio; cargar();\nsi puedeEditar(p): seleccionar(p)\n(seleccionado = p; mesReal = p.mes; justificacion = null)
+C --> P : panel lateral con el detalle de la marca,\n"Marcar como realizado" y "Mover a ese mes"
 deactivate C
 P --> U : show
 
 U -> F : mes real = Octubre; justificación
-U -> F : clic "Marcar realizado"
+U -> F : clic "Marcar como realizado"
 activate F
 F -> C : marcarRealizado()
 deactivate F
@@ -47,8 +49,8 @@ EM -> DB : SELECT … FROM programa_anual
 DA --> SV : p
 SV -> SV : verificarPermiso(u, p.activo)
 SV -> R : validarDesfase(p.mes, mesReal, justificacion)
-alt registro inexistente, sin permiso, ya REALIZADO,\nmes real fuera de 1..12 o mesReal != mes sin justificación
-  R --> SV : throw ReglaNegocioException("Se realizó en Octubre pero estaba\nprogramado en Septiembre: captura la justificación del desfase.")
+alt registro inexistente, sin permiso, ya REALIZADO, mes real que todavía\nno llega o mesReal != mes sin justificación
+  R --> SV : throw ReglaNegocioException("Se hizo en Octubre pero estaba programado\nen Septiembre: escribe por qué cambió de mes (justificación del desfase).")
   SV --> C : ReglaNegocioException (rollback)
   C -> C : FacesUtil.error(e)
   C --> P : misma vista (panel sigue abierto)
@@ -61,8 +63,8 @@ else válido
   deactivate SV
   EM -> DB : commit JTA: UPDATE programa_anual (CHECK ck_programa_desfase);\nINSERT INTO bitacora_auditoria
   C -> PA : isConDesfase()
-  C -> C : FacesUtil.info("… marcado como realizado con desfase justificado.")
-  C -> C : seleccionado = null; cargar()
+  C -> C : FacesUtil.info("Listo: preventivo de … realizado en Octubre\n(con desfase justificado).")
+  C -> C : cerrarPanel(); cargar()
   C --> P : misma vista: chip "P ✓ →Oct"
   deactivate C
 end

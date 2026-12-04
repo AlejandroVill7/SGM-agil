@@ -1,0 +1,75 @@
+@startuml 17-seq-validar-calidad
+!include _estilo.iuml
+skinparam ParticipantFontSize 10
+skinparam SequenceMessageAlign left
+autonumber
+hide footbox
+
+title Secuencia: validar calidad con firma dibujada (antes de concluir)
+
+mainframe **sd** Validar calidad
+
+actor ":Calidad" as U
+participant "<<page>>\nsolicitudes/detalle.xhtml" as P
+participant "<<input form>>\n:frmFirma\n(modalFirmaCalidad.xhtml\n+ firma.js)" as F
+participant "<<controller>>\n:SolicitudDetalleBean\n(@ViewScoped)" as C
+participant "<<service>>\n:SolicitudService" as SV
+participant "<<rules>>\nCalidadReglas" as R
+participant "<<data access>>\n:UsuarioFacade\n:SolicitudFacade" as DA
+participant "<<entity>>\ns:SolicitudMantenimiento" as S
+participant "<<service>>\n:BitacoraService" as BS
+database "PostgreSQL" as DB
+
+U -> P : navigate (detalle?id=… de una solicitud\nEN_PROCESO de un activo que impacta calidad)
+activate P
+P -> C : isPuedeValidarCalidad()
+C -> R : puedeValidar(rol, impactaCalidad, estado, yaValidada)
+R --> C : true solo si rol = CALIDAD, impacta calidad,\nEN_PROCESO o ESPERA_PROVEEDOR y aún no validada
+P --> U : show (insignia "Pendiente de calidad" y\npanel con el botón "Firmar validación")
+deactivate P
+
+U -> P : clic "Firmar validación" (?firmar=true)
+P -> C : f:viewParam firmar; isFirmando()
+P --> U : show pop-up con el recuadro (canvas)
+U -> F : dibuja la firma con el mouse o el dedo\n(pointerdown / pointermove / pointerup)
+opt clic "↺ Volver a intentar"
+  F -> F : limpia el canvas y el campo oculto
+end
+U -> F : observaciones (opcional); clic "✓ Firmar"
+activate F
+F -> F : firma.js: canvas.toDataURL("image/png")\n→ h:inputHidden firmaPng
+F -> C : validarCalidad()
+deactivate F
+activate C
+C -> SV : validarCalidad(id, firmaPng, observaciones, usuarioId)
+activate SV
+SV -> DA : UsuarioVigente.requerir(usuarioFacade, usuarioId)
+SV -> DA : requerir(id) → solicitudFacade.find(id)
+SV -> R : puedeValidar(rol, impactaCalidad, estado, yaValidada)
+alt no puede validar, firma vacía o no es PNG, observaciones > 500
+  R --> SV : false / throw ReglaNegocioException
+  SV --> C : ReglaNegocioException (rollback)
+  C -> C : FacesUtil.error(e); firmaPng = null
+  C --> P : null (el recuadro vuelve en blanco)
+else válida
+  SV -> R : decodificarFirma(firmaPng)
+  R --> SV : byte[] imagen (PNG)
+  SV -> R : firmar(folio, numEmpleado, fecha (segundos),\nobservaciones, imagen)
+  R --> SV : sello SHA-256 (64 hex)
+  SV -> S : setCalidadValidadaPor(u); setCalidadFecha(fecha);\nsetCalidadFirma(sello); setCalidadFirmaImagen(imagen);\nsetCalidadObservaciones(notas)
+  SV -> R : firmaCorta(sello)
+  SV -> BS : registrar(…, "VALIDACION_CALIDAD", "solicitudes_mantenimiento",\ns.id, "7EB6738C: validada por … · sello 5432 e53e 22f5 7d77")
+  SV --> C : s
+  deactivate SV
+  SV -> DB : commit JTA: UPDATE solicitudes_mantenimiento\n(CHECK ck_solicitudes_calidad), INSERT bitacora_auditoria
+  C -> C : recargar("Validación de calidad firmada.")
+  C --> U : "/vistas/solicitudes/detalle?faces-redirect=true&id=…"
+  deactivate C
+  U -> P : GET detalle
+  P --> U : "✓ Validado por calidad": imagen de la firma\n(getFirmaCalidadImagen, data URL), nombre, fecha,\nobservaciones y sello corto
+end
+note over U, DB
+  Después de la validación, Concluir ya no se rechaza (sd Cambiar estado de solicitud).
+  El PDF de la solicitud (SolicitudPdfServlet → SolicitudPdf) dibuja la misma firma en el bloque de Calidad.
+end note
+@enduml

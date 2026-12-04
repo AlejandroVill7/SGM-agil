@@ -6,6 +6,7 @@ deps:
       [get] Destination already exists (skipping): /home/alejandro-villegas/orca/workspaces/sgm/monkfish/web page/lib/jakarta.jakartaee-api-10.0.0.jar
       [get] Destination already exists (skipping): /home/alejandro-villegas/orca/workspaces/sgm/monkfish/web page/lib/postgresql-42.7.4.jar
       [get] Destination already exists (skipping): /home/alejandro-villegas/orca/workspaces/sgm/monkfish/web page/lib/junit-platform-console-standalone-1.10.2.jar
+      [get] Destination already exists (skipping): /home/alejandro-villegas/orca/workspaces/sgm/monkfish/web page/lib/openpdf-2.4.1.jar
 
 compile:
 
@@ -14,17 +15,6 @@ compile-test:
 test:
      [java] ╷
      [java] ├─ JUnit Jupiter ✔
-     [java] │  ├─ Alta de usuarios ✔
-     [java] │  │  ├─ Contraseña de 8 o más caracteres que coincide con la confirmación ✔
-     [java] │  │  ├─ Acepta correos con forma usuario@dominio ✔
-     [java] │  │  ├─ Rechaza contraseña corta o distinta de la confirmación ✔
-     [java] │  │  └─ Rechaza correos vacíos o mal formados ✔
-     [java] │  ├─ Garantía / póliza ✔
-     [java] │  │  ├─ Con garantía, EXTERNO siempre se acepta ✔
-     [java] │  │  ├─ Con garantía o póliza, INTERNO sin excepción se rechaza ✔
-     [java] │  │  ├─ Sin garantía ni póliza, INTERNO se acepta sin excepción ✔
-     [java] │  │  ├─ La garantía vence después de su fecha de fin ✔
-     [java] │  │  └─ Solo Gerencia o Encargado autorizan la excepción, y con motivo ✔
      [java] │  ├─ Transiciones, bloqueo de calidad y prioridad ✔
      [java] │  │  ├─ transicionesInvalidas(EstadoSolicitud, EstadoSolicitud) ✔
      [java] │  │  │  ├─ PENDIENTE → CONCLUIDO se rechaza ✔
@@ -33,6 +23,8 @@ test:
      [java] │  │  │  ├─ CONCLUIDO → EN_PROCESO se rechaza ✔
      [java] │  │  │  ├─ CANCELADO → PENDIENTE se rechaza ✔
      [java] │  │  │  └─ EN_PROCESO → PENDIENTE se rechaza ✔
+     [java] │  │  ├─ Editar: solo Pendiente, y solo el solicitante o un gestor ✔
+     [java] │  │  ├─ El Técnico solo ve las solicitudes que tiene asignadas; los demás roles ven toda... ✔
      [java] │  │  ├─ Los estados finales no tienen salida ✔
      [java] │  │  ├─ transicionesValidas(EstadoSolicitud, EstadoSolicitud) ✔
      [java] │  │  │  ├─ PENDIENTE → EN_PROCESO es válida ✔
@@ -46,54 +38,99 @@ test:
      [java] │  │  ├─ Activo que impacta calidad: EN_PROCESO bloquea, CONCLUIDO/CANCELADO libera ✔
      [java] │  │  ├─ Solo Gerencia cambia prioridad, con motivo y a un valor distinto ✔
      [java] │  │  ├─ No se libera el activo si otra solicitud suya sigue en curso ✔
+     [java] │  │  ├─ Eliminar: solo Gerencia y el Encargado de mantenimiento ✔
+     [java] │  │  ├─ El Técnico no ve el historial de la solicitud ✔
      [java] │  │  ├─ Activo que no impacta calidad no cambia de estado ✔
      [java] │  │  └─ Concluir exige trabajo realizado ✔
      [java] │  ├─ Estado del activo en el formulario ✔
      [java] │  │  ├─ El bloqueo por calidad no se pone ni se quita a mano ✔
      [java] │  │  └─ Se puede cambiar entre Operativo, En reparación y Fuera de servicio ✔
-     [java] │  ├─ Restricción de páginas por rol ✔
-     [java] │  │  ├─ Calidad no registra solicitudes ni edita activos; todos consultan el calendario ✔
-     [java] │  │  ├─ Usuarios solo para Gerencia ✔
-     [java] │  │  ├─ Bitácora solo para Gerencia y Calidad ✔
-     [java] │  │  └─ Login, error y recursos son públicos ✔
-     [java] │  ├─ Fila visible de mantenimiento ✔
-     [java] │  │  ├─ Ordena por prioridad ALTA > MEDIA > BAJA y luego por folio ✔
-     [java] │  │  ├─ Asigna posiciones 1..n ✔
-     [java] │  │  └─ Un folio de año anterior va antes a igual prioridad; la lista original no se mod... ✔
+     [java] │  ├─ PDF de la solicitud ✔
+     [java] │  │  ├─ Para el Técnico (historial null) el PDF sale sin la sección de historial ✔
+     [java] │  │  ├─ incluyeFirmaDigitalDeCalidad() ✔
+     [java] │  │  ├─ dibujaLaFirmaDeCalidadCuandoHayImagen() ✔
+     [java] │  │  ├─ Sin historial, sin evidencias, sin técnico ni logo también se genera ✔
+     [java] │  │  ├─ Genera un PDF con encabezado, datos, activo, historial, evidencias y firmas ✔
+     [java] │  │  ├─ Los caracteres fuera de Cp1252 no se pierden: la flecha de la bitácora sale como... ✔
+     [java] │  │  └─ Un historial largo ocupa varias páginas y cada una lleva su número ✔
+     [java] │  ├─ Panel de Gerencia ✔
+     [java] │  │  ├─ Porcentaje redondeado y 0 cuando no hay total ✔
+     [java] │  │  ├─ La dona arma un conic-gradient acumulado; sin datos es un círculo gris ✔
+     [java] │  │  └─ Situación del activo: gana fuera de servicio, luego calidad, mantenimiento, espe... ✔
      [java] │  ├─ Hash de contraseñas PBKDF2 ✔
      [java] │  │  ├─ Verifica la contraseña correcta y rechaza una incorrecta ✔
      [java] │  │  ├─ Sales distintas producen hashes distintos; el hash es determinista ✔
      [java] │  │  └─ Coincide con un hash de la semilla SQL (usuario E1001) ✔
-     [java] │  ├─ Folio SM-AAAA-NNNN ✔
-     [java] │  │  ├─ Rechaza consecutivos fuera de rango y agotamiento de folios ✔
-     [java] │  │  ├─ Formatea año y consecutivo con ceros a la izquierda ✔
-     [java] │  │  ├─ El primer folio del año es 1 y luego máximo + 1 ✔
-     [java] │  │  └─ Valida y descompone folios ✔
-     [java] │  └─ Calendario anual ✔
-     [java] │     ├─ Advierte (no bloquea) al programar un preventivo interno en mes saturado ✔
-     [java] │     ├─ Carga por mes cuenta solo preventivos internos ✔
-     [java] │     ├─ La calibración no puede ir antes del mantenimiento preventivo ✔
-     [java] │     ├─ Saturado a partir del umbral (4) ✔
-     [java] │     ├─ Nombres de mes y validación de rango ✔
-     [java] │     ├─ Permisos de edición: Jefe solo su departamento, Encargado cualquiera, resto cons... ✔
-     [java] │     └─ Desfase: mes real distinto exige justificación ✔
+     [java] │  ├─ Folio UUID ✔
+     [java] │  │  ├─ Valida el formato ✔
+     [java] │  │  ├─ La forma corta son los primeros 8 caracteres en mayúsculas ✔
+     [java] │  │  └─ Genera UUID válidos y distintos ✔
+     [java] │  ├─ Calendario anual ✔
+     [java] │  │  ├─ Advierte (no bloquea) al programar un preventivo interno en mes saturado ✔
+     [java] │  │  ├─ Carga por mes cuenta solo preventivos internos ✔
+     [java] │  │  ├─ La fecha programada debe caer en el año de la marca ✔
+     [java] │  │  ├─ La calibración no puede ir antes del mantenimiento preventivo ✔
+     [java] │  │  ├─ La advertencia de saturación dice cuántos quedan y sugiere meses con menos carga ✔
+     [java] │  │  ├─ Al mover de mes la fecha conserva el día (o el último día del mes) ✔
+     [java] │  │  ├─ Meses con menos carga: excluye el mes elegido y los saturados ✔
+     [java] │  │  ├─ No se marca como realizado en un mes que todavía no llega ✔
+     [java] │  │  ├─ Saturado a partir del umbral (4) ✔
+     [java] │  │  ├─ Nombres de mes y validación de rango ✔
+     [java] │  │  ├─ Permisos de edición: Jefe solo su departamento, Encargado cualquiera, resto cons... ✔
+     [java] │  │  └─ Desfase: mes real distinto exige justificación ✔
+     [java] │  ├─ Alta de usuarios ✔
+     [java] │  │  ├─ Contraseña de 8 o más caracteres que coincide con la confirmación ✔
+     [java] │  │  ├─ Acepta correos con forma usuario@dominio ✔
+     [java] │  │  ├─ Rechaza contraseña corta o distinta de la confirmación ✔
+     [java] │  │  ├─ buscaSinAcentosNiMayusculasYPorEmpleado() ✔
+     [java] │  │  ├─ Rechaza correos vacíos o mal formados ✔
+     [java] │  │  └─ combinaDepartamentoRolYSituacion() ✔
+     [java] │  ├─ Garantía / póliza ✔
+     [java] │  │  ├─ Con garantía, EXTERNO siempre se acepta ✔
+     [java] │  │  ├─ Con garantía o póliza, INTERNO sin excepción se rechaza ✔
+     [java] │  │  ├─ Sin garantía ni póliza, INTERNO se acepta sin excepción ✔
+     [java] │  │  ├─ La garantía vence después de su fecha de fin ✔
+     [java] │  │  └─ Solo Gerencia o Encargado autorizan la excepción, y con motivo ✔
+     [java] │  ├─ Restricción de páginas por rol ✔
+     [java] │  │  ├─ departamentosParaTodosMenosElTecnico() ✔
+     [java] │  │  ├─ Técnico no edita activos; todos consultan el calendario ✔
+     [java] │  │  ├─ Usuarios solo para Gerencia ✔
+     [java] │  │  ├─ Bitácora solo para Gerencia y Calidad ✔
+     [java] │  │  └─ Login, error y recursos son públicos ✔
+     [java] │  ├─ Fila visible de mantenimiento ✔
+     [java] │  │  ├─ Ordena por prioridad ALTA > MEDIA > BAJA y luego la más antigua primero ✔
+     [java] │  │  ├─ Asigna posiciones 1..n ✔
+     [java] │  │  └─ A igual prioridad y fecha desempata el folio; la lista original no se modifica ✔
+     [java] │  ├─ Evidencias fotográficas ✔
+     [java] │  │  ├─ Tamaño legible ✔
+     [java] │  │  ├─ Suben fotos el solicitante, el técnico asignado y los gestores; no Calidad ni en... ✔
+     [java] │  │  ├─ Rechaza archivos vacíos, que no son foto o de más de 10 MB ✔
+     [java] │  │  ├─ Reconoce JPG, PNG y WEBP por su contenido ✔
+     [java] │  │  └─ Quitan una foto quien la subió y los gestores ✔
+     [java] │  └─ CalidadReglasTest ✔
+     [java] │     ├─ permisosPorRolEstadoYValidacion() ✔
+     [java] │     ├─ requiereValidacionAntesDeConcluir() ✔
+     [java] │     ├─ firmaDeterministaYTodosLosDatosParticipan() ✔
+     [java] │     ├─ decodificaUnPngValido() ✔
+     [java] │     ├─ firmaCortaAgrupada() ✔
+     [java] │     └─ rechazaFirmasVaciasOInvalidas() ✔
      [java] ├─ JUnit Vintage ✔
      [java] └─ JUnit Platform Suite ✔
      [java] 
-     [java] Test run finished after 1025 ms
-     [java] [        14 containers found      ]
+     [java] Test run finished after 957 ms
+     [java] [        18 containers found      ]
      [java] [         0 containers skipped    ]
-     [java] [        14 containers started    ]
+     [java] [        18 containers started    ]
      [java] [         0 containers aborted    ]
-     [java] [        14 containers successful ]
+     [java] [        18 containers successful ]
      [java] [         0 containers failed     ]
-     [java] [        52 tests found           ]
+     [java] [        84 tests found           ]
      [java] [         0 tests skipped         ]
-     [java] [        52 tests started         ]
+     [java] [        84 tests started         ]
      [java] [         0 tests aborted         ]
-     [java] [        52 tests successful      ]
+     [java] [        84 tests successful      ]
      [java] [         0 tests failed          ]
      [java] 
 
 BUILD SUCCESSFUL
-Total time: 2 seconds
+Total time: 1 second

@@ -15,13 +15,25 @@ skinparam rectangle {
 title Modelo de presentación (UWE, cf. Fig. 3-9) — usuarios y cambio de contraseña
 
 rectangle "vistas/usuarios/lista.xhtml  [GERENCIA]" <<page>> as PG_UL {
+  rectangle "FiltrosUsuarios" <<presentation unit>> as PU_UF0 {
+    rectangle "frmFiltrosUsuarios (f:ajax, sin botón de aplicar)" <<input form>> as F_UF0 {
+      rectangle "Nombre o número de empleado\n(keyup, 350 ms; sin acentos)" <<text input>> as FU1
+      rectangle "Departamento · Rol · Situación\n(change)" <<selection>> as FU2
+      rectangle "Limpiar filtros\n(limpiarFiltros)" <<button>> as FU3
+      FU1 -[hidden]right-> FU2
+      FU2 -[hidden]right-> FU3
+    }
+  }
   rectangle "ListaUsuarios" <<presentation unit>> as PU_UL {
-    rectangle "Usuarios" <<text>> as U0
-    rectangle "No. empleado · Nombre · Correo · Rol ·\nDepartamento · Situación (badge)\n(frmUsuarios: tblUsuarios)" <<text>> as U1
+    rectangle "Usuarios · «X de Y usuarios»" <<text>> as U0
+    rectangle "No. empleado · Nombre · Rol ·\nDepartamento · Situación (badge)\n(frmUsuarios: tblUsuarios)" <<text>> as U1
+    rectangle "Correo ⧉ (button.copiar-correo,\ncopiar.js → portapapeles, «✓ Copiado»)" <<button>> as U3
     rectangle "Editar → form?id=… ·\nActivar/Desactivar (cambiarActivo(u))\n[not esUnoMismo(u)]" <<anchor collection>> as U2
     U0 -[hidden]down-> U1
-    U1 -[hidden]down-> U2
+    U1 -[hidden]down-> U3
+    U3 -[hidden]down-> U2
   }
+  PU_UF0 -[hidden]down-> PU_UL
   rectangle "AgregarUsuario" <<presentation unit>> as PU_UA {
     rectangle "Indicaciones: entra con número\nde empleado o correo; contraseña\nde al menos 8 caracteres" <<text>> as A0
     rectangle "frmNuevoUsuario" <<input form>> as F_UA {

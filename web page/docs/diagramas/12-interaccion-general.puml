@@ -8,18 +8,19 @@ hide empty members
 
 title Diagrama de comunicación: flujo principal de extremo a extremo
 
-object ":Usuario\n(JefeDepto → EncargadoMant)" as U <<actor>>
+object ":Usuario\n(JefeDepto → Calidad → EncargadoMant)" as U <<actor>>
 object ":AuthFilter" as AF <<filter>>
 object "login.xhtml" as PL <<page>>
 object "index.xhtml" as PI <<page>>
-object "solicitudes/nueva.xhtml" as PN <<page>>
+object "solicitudes/lista.xhtml\n?nueva=true" as PN <<page>>
 object "solicitudes/detalle.xhtml" as PD <<page>>
 object "calendario.xhtml" as PC <<page>>
 object "cuenta/contrasena.xhtml" as PW <<page>>
 object ":LoginBean" as LB <<controller>>
 object ":SesionBean" as SB <<controller>>
 object ":IndiceBean" as IB <<controller>>
-object ":SolicitudBean" as SOB <<controller>>
+object ":SolicitudFormBean" as SOB <<controller>>
+object ":SolicitudDetalleBean" as SDB <<controller>>
 object ":CalendarioBean" as CB <<controller>>
 object ":ContrasenaBean" as CTB <<controller>>
 object ":AuthService" as AS <<service>>
@@ -27,12 +28,13 @@ object ":SolicitudService" as SS <<service>>
 object ":ProgramaAnualService" as PS <<service>>
 object ":UsuarioService" as US <<service>>
 object ":BitacoraService" as BS <<service>>
+object "CalidadReglas" as CR <<rules>>
 object ":UsuarioFacade" as UF <<data access>>
 object ":SolicitudFacade" as SF <<data access>>
 object ":ProgramaAnualFacade" as PF <<data access>>
 object ":EntityManager\n(sigmaPU → jdbc/sigmaSGM)" as EM <<entity manager>>
 
-U -- AF : "1: GET /login.xhtml\n3: GET /index.xhtml\n4: GET nueva.xhtml\n6: GET calendario.xhtml\n7: GET cuenta/contrasena.xhtml →"
+U -- AF : "1: GET /login.xhtml\n3: GET /index.xhtml\n4: GET lista.xhtml?nueva=true\n7: GET calendario.xhtml\n8: GET cuenta/contrasena.xhtml →"
 AF -- PL : "1.1: doFilter (pública) →"
 U -- PL : "2: submit frmLogin →"
 PL -- LB : "2.1: entrar() →"
@@ -42,25 +44,26 @@ AS -- BS : "2.1.1.2: registrar(LOGIN) →"
 LB -- SB : "2.1.2: iniciar(u) →"
 AF -- PI : "3.1: doFilter (rol en sesión) →"
 PI -- IB : "3.2: init() →"
-IB -- SS : "3.2.1: conteoPorEstado()\n3.2.2: posicionesEnFila()\n3.2.3: deUsuario(id) →"
+IB -- SS : "3.2.1: conteoPorEstado()\n3.2.2: deUsuario(id) →"
 AF -- PN : "4.1: doFilter (rol permitido) →"
-PN -- SOB : "4.2: registrar() →"
-SOB -- SS : "4.2.1: crear(…) →\n4.2.2: posicionesEnFila()\n5.1: cambiarEstado(…) →"
-SS -- SF : "4.2.1.1: bloquearYObtenerMaxConsecutivo(anio)\n4.2.1.2: createAndFlush(s)\n5.1.1: hayOtraEnCurso(activoId, id) →"
-SS -- BS : "4.2.1.3: registrar(ALTA) →"
-SOB -- PD : "4.3: redirect detalle?id=… →"
-PD -- SOB : "5: cambiarEstado() [EncargadoMant] →"
-AF -- PC : "6.1: doFilter →"
-PC -- CB : "6.2: programar() →"
-CB -- PS : "6.2.1: programar(…) →"
-PS -- PF : "6.2.1.1: buscar(…), cargaPreventivaInterna(…)\n6.2.1.2: createAndFlush(p) →"
-PS -- BS : "6.2.1.3: registrar(PROGRAMAR) →"
-AF -- PW : "7.1: doFilter (cualquier rol) →"
-U -- PW : "8: submit frmMiContrasena →"
-PW -- CTB : "8.1: cambiar() →"
-CTB -- US : "8.1.1: cambiarPropiaContrasena(id, actual, nueva, conf.) →"
-US -- UF : "8.1.1.1: find(id) [UsuarioVigente] →"
-US -- BS : "8.1.1.2: registrar(CAMBIO_CONTRASENA) →"
+PN -- SOB : "4.2: guardar() →"
+SOB -- SS : "4.2.1: crear(…) [FolioReglas.nuevo(): UUID]\n4.2.2: posicionesEnFila() →"
+SS -- SF : "4.2.1.1: createAndFlush(s)\n6.1.1: hayOtraEnCurso(activoId, id) →"
+SS -- BS : "4.2.1.2: registrar(ALTA)\n5.1.2: registrar(VALIDACION_CALIDAD) →"
+PD -- SDB : "5: validarCalidad() [Calidad, firma dibujada]\n6: cambiarEstado(CONCLUIDO) [EncargadoMant] →"
+SDB -- SS : "5.1: validarCalidad(id, firmaPng, obs., usuarioId)\n6.1: cambiarEstado(…) →"
+SS -- CR : "5.1.1: puedeValidar(…), decodificarFirma(png), firmar(…)\n6.1.2: requiereValidacion(impactaCalidad, validada) →"
+AF -- PC : "7.1: doFilter →"
+PC -- CB : "7.2: programar() →"
+CB -- PS : "7.2.1: programar(…) →"
+PS -- PF : "7.2.1.1: buscar(…), cargaPreventivaInterna(…)\n7.2.1.2: createAndFlush(p) →"
+PS -- BS : "7.2.1.3: registrar(PROGRAMAR) →"
+AF -- PW : "8.1: doFilter (cualquier rol) →"
+U -- PW : "9: submit frmMiContrasena →"
+PW -- CTB : "9.1: cambiar() →"
+CTB -- US : "9.1.1: cambiarPropiaContrasena(id, actual, nueva, conf.) →"
+US -- UF : "9.1.1.1: find(id) [UsuarioVigente] →"
+US -- BS : "9.1.1.2: registrar(CAMBIO_CONTRASENA) →"
 UF -- EM
 SF -- EM
 PF -- EM
@@ -69,7 +72,7 @@ BS -- EM : "persist(Bitacora) →"
 legend bottom
   Numeración decimal anidada (UML): 2.1.1 es un mensaje enviado durante la ejecución de 2.1.
   El detalle de cada mensaje y de sus alternativas de rechazo (ReglaNegocioException → FacesMessage) está en las
-  secuencias 05 (login), 07 (registrar), 08 (cambiar estado), 10 (programar) y 16 (cambiar mi contraseña).
+  secuencias 05 (login), 07 (registrar), 17 (validar calidad), 08 (cambiar estado), 10 (programar) y 16 (cambiar mi contraseña).
   El alta del usuario por Gerencia, previa a este flujo, está en la secuencia 15.
 endlegend
 @enduml

@@ -15,21 +15,54 @@ skinparam rectangle {
 title Modelo de presentación (UWE, cf. Fig. 3-9) — detalle de solicitud
 
 rectangle "vistas/solicitudes/detalle.xhtml" <<page>> as PG_DET {
-  rectangle "Solicitud" <<presentation unit>> as PU_S {
-    rectangle "Solicitud SM-AAAA-NNNN\n+ badgeEstado + badgePrioridad" <<text>> as S1
-    rectangle "Posición en la fila: n de N\n[abierta]" <<text>> as S2
-    rectangle "Tipo · Activo (estado, calidad, garantía) ·\nDepartamento · Solicitante · Ejecutor ·\nTécnico · Autorizada por · Fechas ·\nDescripción · Trabajo realizado" <<text>> as S3
+  rectangle "Encabezado" <<presentation unit>> as PU_C {
+    rectangle "Solicitud 7EB6738C\n+ badgeEstado + badgePrioridad" <<text>> as C1
+    rectangle "Registrada el … por … ·\nPosición en la fila: n de N [abierta]" <<text>> as C2
+    rectangle "Editar [puedeEditar]\n(?editar=id → panelSolicitud)" <<anchor>> as C3
+    rectangle "Eliminar [puedeEliminar]\n(?eliminar=id → modal)" <<anchor>> as C4
+    rectangle "Ver PDF\n(/solicitud-pdf?id=)" <<anchor>> as C5
+  }
+  rectangle "Datos de la solicitud" <<presentation unit>> as PU_S {
+    rectangle "Activo + «Pendiente de calidad» [pendienteCalidad]\no «✓ Validado por calidad» · Departamento · Tipo ·\nDescripción · Ejecutor · Técnico · Autorizada por ·\nFecha programada · Fechas · Trabajo realizado" <<text>> as S1
+    rectangle "Validación de calidad [validadaCalidad]:\nfirma (firmaCalidadImagen), nombre, fecha,\nobservaciones y sello corto" <<image>> as S2
+    rectangle "Marcar realizado o mover en el calendario\n(?programa=id) [viene del calendario]" <<anchor>> as S3
     S1 -[hidden]down-> S2
     S2 -[hidden]down-> S3
   }
+  rectangle "Evidencias fotográficas" <<presentation unit>> as PU_V {
+    rectangle "frmGaleria: miniaturas\n(/evidencia?id=) · Quitar" <<anchor collection>> as V1
+    rectangle "frmSubirFotos [puedeSubir]" <<input form>> as F_V {
+      rectangle "Agregar fotos\n(archivos, vista-previa.js)" <<file input>> as V2
+      rectangle "Subir fotos\n(subir)" <<button>> as V3
+    }
+  }
+  rectangle "Historial [puedeVerHistorial: no TECNICO]" <<presentation unit>> as PU_H {
+    rectangle "Fecha · Usuario · Acción · Detalle\n(tblHistorial)" <<text>> as H1
+  }
+  rectangle "Validación de calidad [puedeValidarCalidad]" <<presentation unit>> as PU_Q {
+    rectangle "Firmar validación\n(?firmar=true)" <<anchor>> as Q1
+    rectangle "frmFirma (modalFirmaCalidad.xhtml) [firmando]" <<input form>> as F_Q {
+      rectangle "Recuadro de firma\n(canvas + firma.js → firmaPng)" <<signature pad>> as Q2
+      rectangle "Observaciones (opcional)" <<text input>> as Q3
+      rectangle "↺ Volver a intentar" <<button>> as Q4
+      rectangle "✓ Firmar\n(validarCalidad)" <<button>> as Q5
+    }
+  }
+  rectangle "FechaProgramada [puedeCambiarFecha]" <<presentation unit>> as PU_F {
+    rectangle "frmFecha" <<input form>> as F_F {
+      rectangle "Fecha (type=date)" <<text input>> as F1
+      rectangle "Guardar fecha" <<button>> as F2
+    }
+  }
   rectangle "CambiarEstado [puedeCambiarEstado]" <<presentation unit>> as PU_E {
     rectangle "frmEstado" <<input form>> as F_E {
+      rectangle "Para concluir falta la validación\nde Calidad. [avisoCalidad]" <<text>> as E0
       rectangle "Nuevo estado\n(siguientesEstados)" <<selection>> as E1
       rectangle "Trabajo realizado" <<text input>> as E2
       rectangle "Aplicar\n(cambiarEstado)" <<button>> as E3
     }
   }
-  rectangle "AsignarTecnico [puedeGestionar]" <<presentation unit>> as PU_T {
+  rectangle "AsignarTecnico [puedeAsignarTecnico]" <<presentation unit>> as PU_T {
     rectangle "frmTecnico" <<input form>> as F_T {
       rectangle "Técnico (tecnicoId)" <<selection>> as T1
       rectangle "Asignar\n(asignarTecnico)" <<button>> as T2
@@ -42,7 +75,7 @@ rectangle "vistas/solicitudes/detalle.xhtml" <<page>> as PG_DET {
       rectangle "Cambiar prioridad\n(cambiarPrioridad)" <<button>> as P3
     }
   }
-  rectangle "Ejecutor [puedeGestionar]" <<presentation unit>> as PU_X {
+  rectangle "Ejecutor [puedeCambiarEjecutor]" <<presentation unit>> as PU_X {
     rectangle "frmEjecutor" <<input form>> as F_X {
       rectangle "Ejecutor (nuevoEjecutor)" <<selection>> as X1
       rectangle "Registrar excepción\nde garantía/póliza" <<checkbox>> as X2
@@ -50,20 +83,20 @@ rectangle "vistas/solicitudes/detalle.xhtml" <<page>> as PG_DET {
       rectangle "Guardar ejecutor\n(cambiarEjecutor)" <<button>> as X4
     }
   }
-  rectangle "Historial" <<presentation unit>> as PU_H {
-    rectangle "Fecha · Usuario · Acción · Detalle\n(tblHistorial)" <<text>> as H1
-    rectangle "← Volver a la cola" <<anchor>> as H2
-  }
-  PU_S -[hidden]right-> PU_E
-  PU_S -[hidden]down-> PU_H
-  PU_E -[hidden]down-> PU_P
-  PU_E -[hidden]right-> PU_T
-  PU_T -[hidden]down-> PU_X
+  PU_C -[hidden]down-> PU_S
+  PU_S -[hidden]down-> PU_V
+  PU_V -[hidden]down-> PU_H
+  PU_C -[hidden]right-> PU_Q
+  PU_Q -[hidden]down-> PU_F
+  PU_F -[hidden]down-> PU_E
+  PU_E -[hidden]down-> PU_T
+  PU_T -[hidden]down-> PU_P
+  PU_P -[hidden]down-> PU_X
 }
 
 
 legend bottom
-  [condición] = atributo rendered del «presentation unit» (SesionBean / SolicitudBean / CalendarioBean).
+  [condición] = atributo rendered del «presentation unit» (SolicitudDetalleBean / SolicitudEvidenciasBean).
   «selection», «text input» y «checkbox» detallan los campos de cada «input form»; los botones invocan acciones del controlador.
 endlegend
 @enduml

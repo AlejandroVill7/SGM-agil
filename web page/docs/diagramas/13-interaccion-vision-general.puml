@@ -33,9 +33,9 @@ if (¿quiere cambiar su contraseña?) then (sí)
   <size:9>[cualquier rol]</size>;
 else (no)
 endif
-:**sd** Consultar índice
-<size:9>index.xhtml → IndiceBean.init():</size>
-<size:9>conteoPorEstado, posicionesEnFila, deUsuario</size>;
+:**sd** Consultar inicio
+<size:9>index.xhtml: GERENCIA → PanelBean (indicadores y gráficas);</size>
+<size:9>otros roles → IndiceBean (conteoPorEstado, mis solicitudes)</size>;
 if (¿el activo ya está registrado?) then (no)
   :**ref**
   **sd** Registrar activo
@@ -51,6 +51,13 @@ repeat
   **sd** Cambiar estado de solicitud
   <size:9>(08-seq-cambiar-estado-solicitud)</size>
   <size:9>[gestor o técnico asignado]</size>;
+  if (¿el activo impacta calidad y ya está en proceso\nsin validación?) then (sí)
+    :**ref**
+    **sd** Validar calidad
+    <size:9>(17-seq-validar-calidad)</size>
+    <size:9>[CALIDAD]</size>;
+  else (no)
+  endif
   if (¿Gerencia reordena la fila?) then (sí)
     :**ref**
     **sd** Cambiar prioridad
@@ -68,7 +75,7 @@ stop
 
 legend right
   Cada nodo **ref sd** remite a un diagrama de secuencia
-  (05 a 11, 15 y 16)
+  (05 a 11, 15, 16 y 17)
   de esta entrega. Los rechazos de reglas de negocio
   (ReglaNegocioException → FacesMessage) se resuelven
   dentro de cada secuencia y devuelven al usuario a la

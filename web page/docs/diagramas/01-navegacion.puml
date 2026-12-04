@@ -30,6 +30,9 @@ class "MarcarRealizado" as P_REA <<process class>>
 class "AltaEdicionDepartamento" as P_DEP <<process class>>
 class "AdministrarUsuario" as P_USR <<process class>>
 class "CambiarContrasena" as P_PWD <<process class>>
+class "ValidarCalidad" as P_CAL <<process class>>
+class "EditarEliminarSolicitud" as P_EDI <<process class>>
+class "SubirEvidencia" as P_EVI <<process class>>
 
 P_LOGIN --> "1" IDX : <<process link>>\ninicio
 IDX --> "1" USR : <<navigation link>>\nsesion
@@ -37,9 +40,10 @@ USR --> "*" SOL : <<navigation link>>\nmisSolicitudes
 IDX --> "*" ACT : <<navigation link>>\nactivos
 IDX --> "*" SOL : <<navigation link>>\ncola
 IDX --> "*" PRO : <<navigation link>>\ncalendario {anio}
-IDX --> "*" DEP : <<navigation link>>\ndepartamentos
+IDX --> "*" DEP : <<navigation link>>\ndepartamentos\n{todos menos TECNICO}
 IDX --> "*" BIT : <<navigation link>>\nbitacora\n{GERENCIA, CALIDAD}
-SOL --> "*" BIT : <<navigation link>>\nhistorial
+SOL --> "*" BIT : <<navigation link>>\nhistorial\n{todos menos TECNICO}
+PRO --> "1" SOL : <<navigation link>>\nverSolicitud(pr)\n(la crea si no existe)
 
 IDX --> P_SOL : <<process link>>\nnuevaSolicitud
 ACT --> P_SOL : <<process link>>\nsolicitar (activoId)
@@ -47,6 +51,9 @@ P_SOL --> "1" SOL : <<navigation link>>\nsolicitudCreada
 ACT --> P_ACT : <<process link>>\nregistrar / editar
 P_ACT --> "*" ACT : <<navigation link>>\nactivos
 SOL --> P_GES : <<process link>>\ncambiarEstado, asignarTecnico,\ncambiarPrioridad, cambiarEjecutor
+SOL --> P_CAL : <<process link>>\nfirmarValidacion {CALIDAD}
+SOL --> P_EDI : <<process link>>\neditar (PENDIENTE) /\neliminar {GERENCIA, ENCARGADO_MANT}
+SOL --> P_EVI : <<process link>>\nsubirFotos / quitarFoto
 PRO --> P_PRO : <<process link>>\nprogramar
 PRO --> P_REA : <<process link>>\nseleccionar(pr)
 DEP --> P_DEP : <<process link>>\ncrear / editar / cambiarActivo
@@ -67,9 +74,14 @@ note as N1
   · GestionarSolicitud: GERENCIA y ENCARGADO_MANT; el TECNICO asignado
     cambia el estado; el solicitante cancela si está PENDIENTE;
     cambiarPrioridad solo GERENCIA.
+  · SolicitudMantenimiento: el TECNICO solo navega a las que tiene
+    asignadas (lista, calendario, detalle, PDF y fotos) y no ve el historial.
+  · ValidarCalidad: solo CALIDAD, si el activo impacta calidad y la
+    solicitud está EN_PROCESO o ESPERA_PROVEEDOR; sin ella no se concluye.
   · ProgramarMover / MarcarRealizado: ENCARGADO_MANT (cualquier activo),
     JEFE_DEPTO (su departamento); GERENCIA y CALIDAD solo consultan.
-  · AltaEdicionDepartamento: GERENCIA, ENCARGADO_MANT.
+  · Departamento: todos menos TECNICO (AuthFilter);
+    AltaEdicionDepartamento: GERENCIA, ENCARGADO_MANT.
   · usuarios / AdministrarUsuario: solo GERENCIA (AuthFilter
     /vistas/usuarios/ + UsuarioService.requerirGerencia);
     Gerencia no puede desactivarse ni quitarse el rol a sí misma.
@@ -81,7 +93,7 @@ legend bottom
   «navigation class»: nodo navegable, vista sobre una clase del modelo de contenido (Fig. 04).
   «process class»: inicio de un proceso de negocio (formulario + acción del controlador).
   «navigation link» / «process link»: asociaciones dirigidas; multiplicidad por omisión 1.
-  Indice = index.xhtml (home). Usuario: por el enlace sesion es el usuario de la sesión (SesionBean, enlace "Mi contraseña");
+  Indice = index.xhtml (home; para GERENCIA muestra el panel con indicadores y gráficas). Usuario: por el enlace sesion es el usuario de la sesión (SesionBean, enlace "Mi contraseña");
   por el enlace usuarios es la lista que administra Gerencia (vistas/usuarios/lista.xhtml y form.xhtml).
 endlegend
 @enduml

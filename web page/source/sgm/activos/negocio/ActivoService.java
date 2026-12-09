@@ -1,5 +1,6 @@
 package sgm.activos.negocio;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.List;
@@ -117,9 +118,7 @@ public class ActivoService {
         if (anio != null && (anio < 1950 || anio > Year.now().getValue())) {
             throw new ReglaNegocioException("El año de adquisición debe estar entre 1950 y el año actual.");
         }
-        if (datos.isGarantiaVigente() && datos.getFechaFinGarantia() == null) {
-            throw new ReglaNegocioException("Indica la fecha de fin de la garantía vigente.");
-        }
+        ActivoReglas.validarGarantia(datos.isGarantiaVigente(), datos.getFechaFinGarantia(), anio, LocalDate.now());
         return codigo;
     }
 }

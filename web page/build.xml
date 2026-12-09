@@ -123,7 +123,7 @@
   </target>
   <target name="-start-if-needed" unless="server.running"><antcall target="start-server"/></target>
 
-  <target name="deploy" depends="dist,check-server" description="Despliega dist/sgm.war en /sgm">
+  <target name="deploy" depends="dist,ensure-server" description="Despliega dist/sgm.war en /sgm (arranca el dominio si está apagado)">
     <exec executable="${asadmin}" failonerror="true"><env key="JAVA_HOME" path="${asadmin.java.home}"/><env key="PATH" path="${asadmin.java.home}/bin${path.separator}${env.PATH}"/><arg value="deploy"/><arg value="--force=true"/><arg value="--name=${app.name}"/><arg value="--contextroot=${app.name}"/><arg file="dist/${app.name}.war"/></exec>
   </target>
 

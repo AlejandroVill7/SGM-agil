@@ -5,6 +5,7 @@ import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.List;
 import sgm.activos.modelo.Activo;
 import sgm.activos.modelo.EstadoActivo;
@@ -127,6 +128,13 @@ public class ActivoBean implements Serializable {
     /** true si el activo del formulario está bloqueado por calidad (el combo de estado se deshabilita). */
     public boolean isBloqueado() {
         return activo != null && activo.getEstado() == EstadoActivo.BLOQUEADO;
+    }
+
+    /** Hoy en formato ISO, para los límites del campo de fecha de garantía. */
+    public String getHoy() { return LocalDate.now().toString(); }
+    /** Fecha más lejana aceptada para el fin de garantía (ver ActivoReglas.validarGarantia). */
+    public String getMaxFinGarantia() {
+        return LocalDate.now().plusYears(ActivoReglas.MAX_ANIOS_GARANTIA).toString();
     }
 
     public String getTexto() { return texto; }

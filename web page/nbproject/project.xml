@@ -22,8 +22,8 @@
 <export><type>folder</type><location>build/web/WEB-INF/classes</location><build-target>compile</build-target></export>
 <export><type>jar</type><location>dist/sgm.war</location><build-target>dist</build-target></export>
 <view><items>
-<source-folder style="packages"><label>Source Packages</label><location>source</location></source-folder>
-<source-folder style="packages"><label>Test Packages</label><location>test</location></source-folder>
+<source-folder style="tree"><label>Source Packages</label><location>source</location></source-folder>
+<source-folder style="tree"><label>Test Packages</label><location>test</location></source-folder>
 <source-folder style="tree"><label>Web Pages</label><location>web</location></source-folder>
 <source-folder style="tree"><label>Base de datos</label><location>db</location></source-folder>
 <source-folder style="tree"><label>Documentación</label><location>docs</location></source-folder>

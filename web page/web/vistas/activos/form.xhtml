@@ -65,9 +65,12 @@
                     <f:selectItems value="#{activoBean.estados}" var="e" itemLabel="#{e.etiqueta}" itemValue="#{e}"/>
                 </h:selectOneMenu>
             </sgm:campoFormulario>
-            <sgm:campoFormulario etiqueta="Fin de garantía" ayuda="Obligatoria si la garantía está vigente">
+            <sgm:campoFormulario etiqueta="Fin de garantía"
+                                 ayuda="Si la garantía está vigente: obligatoria, de hoy en adelante. Si no, solo una fecha ya pasada (o vacía).">
                 <h:inputText id="finGarantia" value="#{activoBean.activo.fechaFinGarantia}" p:type="date"
-                             label="Fin de garantía" converterMessage="Fecha inválida (aaaa-mm-dd).">
+                             label="Fin de garantía" converterMessage="Fecha inválida (aaaa-mm-dd)."
+                             p:data-garantia="frmActivo:garantia" p:data-hoy="#{activoBean.hoy}"
+                             p:data-max="#{activoBean.maxFinGarantia}">
                     <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
                 </h:inputText>
             </sgm:campoFormulario>
@@ -84,5 +87,6 @@
                 <h:link outcome="/vistas/activos/lista" value="Cancelar" styleClass="btn"/>
             </div>
         </h:form>
+        <h:outputScript name="js/fecha-garantia.js" target="body" rendered="#{not empty activoBean.activo}"/>
     </ui:define>
 </ui:composition>

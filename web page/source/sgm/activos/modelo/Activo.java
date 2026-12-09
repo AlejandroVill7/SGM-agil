@@ -91,6 +91,8 @@ public class Activo implements Serializable {
     public TipoActivo getTipo() { return tipo; }
     public void setTipo(TipoActivo tipo) { this.tipo = tipo; }
     public Departamento getDepartamento() { return departamento; }
+    /** Id del departamento, o null si no tiene. */
+    public Long getDepartamentoId() { return departamento == null ? null : departamento.getId(); }
     public void setDepartamento(Departamento departamento) { this.departamento = departamento; }
     public String getUbicacion() { return ubicacion; }
     public void setUbicacion(String ubicacion) { this.ubicacion = ubicacion; }

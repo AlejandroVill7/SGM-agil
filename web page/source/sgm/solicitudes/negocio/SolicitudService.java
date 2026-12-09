@@ -39,6 +39,8 @@ import sgm.solicitudes.modelo.TipoSolicitud;
 @Stateless
 public class SolicitudService {
 
+    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     @EJB
     private SolicitudFacade solicitudFacade;
 
@@ -139,7 +141,7 @@ public class SolicitudService {
         s.setFechaSolicitud(LocalDateTime.now());
         solicitudFacade.createAndFlush(s);
 
-        bitacora.registrar(usuarioId, "ALTA", BitacoraService.ENT_SOLICITUD, s.getId(), "Solicitud " + s.getFolioCorto()
+        anotar(usuarioId, "ALTA", s, "Solicitud " + s.getFolioCorto()
                 + " (" + tipo + ", prioridad " + prioridad + ", ejecutor " + ejecutor + ") para " + activo.getEtiqueta());
         registrarExcepcion(s, excepcion, usuarioId);
         return s;
@@ -191,7 +193,7 @@ public class SolicitudService {
         s.setExcepcionGarantia(excepcion);
         s.setMotivoExcepcion(excepcion ? motivoExcepcion.trim() : null);
 
-        bitacora.registrar(usuarioId, "EDICION", BitacoraService.ENT_SOLICITUD, s.getId(), s.getFolioCorto() + ": "
+        anotar(usuarioId, "EDICION", s, s.getFolioCorto() + ": "
                 + (cambios.isEmpty() ? "sin cambios en los datos" : String.join(", ", cambios)));
         registrarExcepcion(s, excepcionNueva, usuarioId);
         return s;
@@ -216,20 +218,10 @@ public class SolicitudService {
         SolicitudMantenimiento s = requerir(solicitudId);
         String folio = s.getFolioCorto();
 
-        // Liberar el activo como si la solicitud se cancelara
-        Activo activo = s.getActivo();
-        EstadoActivo antes = activo.getEstado();
-        EstadoActivo despues = SolicitudReglas.estadoActivoTras(EstadoSolicitud.CANCELADO, activo.isImpactaCalidad(),
-                antes, solicitudFacade.hayOtraEnCurso(activo.getId(), s.getId()));
-        if (despues != antes) {
-            activo.setEstado(despues);
-            bitacora.registrar(usuarioId, "DESBLOQUEO_CALIDAD", BitacoraService.ENT_ACTIVO, activo.getId(),
-                    activo.getEtiqueta() + ": " + antes + " → " + despues + " al eliminar la solicitud " + folio);
-        }
-
-        bitacora.registrar(usuarioId, "ELIMINAR", BitacoraService.ENT_SOLICITUD, s.getId(), "Se eliminó la solicitud "
-                + folio + " (" + s.getEstado() + ", " + s.getTipo() + ", " + activo.getEtiqueta() + "): "
-                + s.getDescripcion());
+        // El activo se libera como si la solicitud se cancelara
+        actualizarBloqueoActivo(s, EstadoSolicitud.CANCELADO, "al eliminar la solicitud " + folio, usuarioId);
+        anotar(usuarioId, "ELIMINAR", s, "Se eliminó la solicitud " + folio + " (" + s.getEstado() + ", "
+                + s.getTipo() + ", " + s.getActivo().getEtiqueta() + "): " + s.getDescripcion());
         programaService.desligarSolicitud(s.getId());          // su marca del calendario queda sin solicitud
         List<String> archivos = evidenciaFacade.rutasDeSolicitud(s.getId());
         solicitudFacade.eliminarEvidencias(s.getId());
@@ -249,9 +241,8 @@ public class SolicitudService {
         SolicitudMantenimiento s = requerir(solicitudId);
         boolean gestor = SolicitudReglas.esGestor(u.getRol());
         boolean tecnicoAsignado = u.getRol() == Rol.TECNICO && u.equals(s.getTecnico());
-        boolean solicitanteCancela = u.equals(s.getSolicitante()) && nuevo == EstadoSolicitud.CANCELADO
-                && s.getEstado() == EstadoSolicitud.PENDIENTE;
-        if (!gestor && !tecnicoAsignado && !solicitanteCancela) {
+        if (!SolicitudReglas.puedeCambiarEstado(u.getRol(), tecnicoAsignado, u.equals(s.getSolicitante()),
+                s.getEstado(), nuevo)) {
             throw new ReglaNegocioException("No tienes permiso para cambiar el estado de esta solicitud.");
         }
         EstadoSolicitud anterior = s.getEstado();
@@ -276,19 +267,8 @@ public class SolicitudService {
         if (!Texto.vacio(trabajoRealizado)) {
             s.setTrabajoRealizado(trabajoRealizado.trim());
         }
-        bitacora.registrar(usuarioId, "CAMBIO_ESTADO", BitacoraService.ENT_SOLICITUD, s.getId(),
-                s.getFolioCorto() + ": " + anterior + " → " + nuevo);
-
-        Activo activo = s.getActivo();
-        EstadoActivo antes = activo.getEstado();
-        boolean otraEnCurso = solicitudFacade.hayOtraEnCurso(activo.getId(), s.getId());
-        EstadoActivo despues = SolicitudReglas.estadoActivoTras(nuevo, activo.isImpactaCalidad(), antes, otraEnCurso);
-        if (despues != antes) {
-            activo.setEstado(despues);
-            bitacora.registrar(usuarioId, despues == EstadoActivo.BLOQUEADO ? "BLOQUEO_CALIDAD" : "DESBLOQUEO_CALIDAD",
-                    BitacoraService.ENT_ACTIVO, activo.getId(), activo.getEtiqueta() + ": " + antes + " → " + despues
-                    + " por solicitud " + s.getFolioCorto());
-        }
+        anotar(usuarioId, "CAMBIO_ESTADO", s, s.getFolioCorto() + ": " + anterior + " → " + nuevo);
+        actualizarBloqueoActivo(s, nuevo, "por solicitud " + s.getFolioCorto(), usuarioId);
         return s;
     }
 
@@ -311,7 +291,7 @@ public class SolicitudService {
         s.setCalidadFirma(sello);
         s.setCalidadFirmaImagen(imagen);
         s.setCalidadObservaciones(notas);
-        bitacora.registrar(usuarioId, "VALIDACION_CALIDAD", BitacoraService.ENT_SOLICITUD, s.getId(),
+        anotar(usuarioId, "VALIDACION_CALIDAD", s,
                 s.getFolioCorto() + ": validada por " + u.getNombre() + " · sello " + CalidadReglas.firmaCorta(sello));
         return s;
     }
@@ -328,7 +308,7 @@ public class SolicitudService {
         }
         String antes = s.getTecnico() == null ? "(sin asignar)" : s.getTecnico().getNombre();
         s.setTecnico(tecnico);
-        bitacora.registrar(usuarioId, "ASIGNAR_TECNICO", BitacoraService.ENT_SOLICITUD, s.getId(),
+        anotar(usuarioId, "ASIGNAR_TECNICO", s,
                 s.getFolioCorto() + ": técnico " + antes + " → " + tecnico.getNombre());
         return s;
     }
@@ -339,7 +319,7 @@ public class SolicitudService {
         Prioridad anterior = s.getPrioridad();
         SolicitudReglas.validarCambioPrioridad(u.getRol(), anterior, nueva, motivo);
         s.setPrioridad(nueva);
-        bitacora.registrar(usuarioId, "CAMBIO_PRIORIDAD", BitacoraService.ENT_SOLICITUD, s.getId(),
+        anotar(usuarioId, "CAMBIO_PRIORIDAD", s,
                 s.getFolioCorto() + ": " + u.getNombre() + " cambió prioridad " + anterior + " → " + nueva
                 + ". Motivo: " + motivo.trim());
         return s;
@@ -364,7 +344,7 @@ public class SolicitudService {
         s.setEjecutor(ejecutor);
         s.setExcepcionGarantia(aplicada);
         s.setMotivoExcepcion(aplicada ? motivo.trim() : null);
-        bitacora.registrar(usuarioId, "CAMBIO_EJECUTOR", BitacoraService.ENT_SOLICITUD, s.getId(),
+        anotar(usuarioId, "CAMBIO_EJECUTOR", s,
                 s.getFolioCorto() + ": ejecutor " + anterior + " → " + ejecutor);
         registrarExcepcion(s, aplicada, usuarioId);
         return s;
@@ -382,7 +362,7 @@ public class SolicitudService {
     public String cambiarFechaProgramada(Long solicitudId, LocalDate fecha, Long usuarioId) {
         Usuario u = UsuarioVigente.requerir(usuarioFacade, usuarioId);
         SolicitudMantenimiento s = requerirAbierta(solicitudId);
-        Long depU = u.getDepartamento() == null ? null : u.getDepartamento().getId();
+        Long depU = u.getDepartamentoId();
         if (!CalendarioReglas.puedeEditar(u.getRol(), depU, s.getActivo().getDepartamento().getId())) {
             throw new ReglaNegocioException(u.getRol() == Rol.JEFE_DEPTO
                     ? "Solo puedes cambiar la fecha de solicitudes de activos de tu departamento."
@@ -411,13 +391,11 @@ public class SolicitudService {
             }
         }
         s.setFechaProgramada(fecha);
-        bitacora.registrar(usuarioId, "CAMBIO_FECHA", BitacoraService.ENT_SOLICITUD, s.getId(), s.getFolioCorto()
+        anotar(usuarioId, "CAMBIO_FECHA", s, s.getFolioCorto()
                 + ": fecha programada " + (anterior == null ? "(sin fecha)" : anterior.format(FMT_FECHA)) + " → "
                 + fecha.format(FMT_FECHA) + calendario);
         return advertencia;
     }
-
-    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // =========================================================================
     // Apoyo
@@ -463,9 +441,32 @@ public class SolicitudService {
                 activo.isPolizaActiva(), ejecutor, excepcion, motivo, rol);
     }
 
+    /**
+     * Bloqueo por calidad: aplica al activo el estado que le toca tras el cambio de la solicitud
+     * (SolicitudReglas.estadoActivoTras) y, si cambió, lo anota en la bitácora del activo.
+     */
+    private void actualizarBloqueoActivo(SolicitudMantenimiento s, EstadoSolicitud nuevoEstado, String motivo,
+            Long usuarioId) {
+        Activo activo = s.getActivo();
+        EstadoActivo antes = activo.getEstado();
+        boolean otraEnCurso = solicitudFacade.hayOtraEnCurso(activo.getId(), s.getId());
+        EstadoActivo despues = SolicitudReglas.estadoActivoTras(nuevoEstado, activo.isImpactaCalidad(), antes, otraEnCurso);
+        if (despues != antes) {
+            activo.setEstado(despues);
+            bitacora.registrar(usuarioId, despues == EstadoActivo.BLOQUEADO ? "BLOQUEO_CALIDAD" : "DESBLOQUEO_CALIDAD",
+                    BitacoraService.ENT_ACTIVO, activo.getId(),
+                    activo.getEtiqueta() + ": " + antes + " → " + despues + " " + motivo);
+        }
+    }
+
+    /** Anota en la bitácora una acción sobre la solicitud. */
+    private void anotar(Long usuarioId, String accion, SolicitudMantenimiento s, String detalle) {
+        bitacora.registrar(usuarioId, accion, BitacoraService.ENT_SOLICITUD, s.getId(), detalle);
+    }
+
     private void registrarExcepcion(SolicitudMantenimiento s, boolean aplicada, Long usuarioId) {
         if (aplicada) {
-            bitacora.registrar(usuarioId, "EXCEPCION_GARANTIA", BitacoraService.ENT_SOLICITUD, s.getId(),
+            anotar(usuarioId, "EXCEPCION_GARANTIA", s,
                     "Excepción de garantía/póliza en " + s.getFolioCorto() + ": " + s.getMotivoExcepcion());
         }
     }

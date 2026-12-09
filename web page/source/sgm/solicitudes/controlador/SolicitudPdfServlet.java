@@ -91,7 +91,7 @@ public class SolicitudPdfServlet extends HttpServlet {
         }
         Rol rol = Rol.valueOf((String) sesion.getAttribute(SesionBean.ATTR_ROL));
         Long usuarioId = (Long) sesion.getAttribute(SesionBean.ATTR_USUARIO_ID);
-        Long tecnicoId = s.getTecnico() == null ? null : s.getTecnico().getId();
+        Long tecnicoId = s.getTecnicoId();
         return SolicitudReglas.puedeVer(rol, usuarioId, tecnicoId);
     }
 

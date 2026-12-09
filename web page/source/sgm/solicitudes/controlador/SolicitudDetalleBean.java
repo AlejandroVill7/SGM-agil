@@ -36,6 +36,7 @@ import sgm.solicitudes.negocio.SolicitudService;
 public class SolicitudDetalleBean implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private static final DateTimeFormatter FMT_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @EJB
     private SolicitudService solicitudService;
@@ -77,8 +78,7 @@ public class SolicitudDetalleBean implements Serializable {
             FacesUtil.conservarMensajes();
             return "/vistas/solicitudes/lista?faces-redirect=true";
         }
-        Long tecnicoAsignado = solicitud.getTecnico() == null ? null : solicitud.getTecnico().getId();
-        if (!SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoAsignado)) {
+        if (!SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), solicitud.getTecnicoId())) {
             solicitud = null;
             FacesUtil.error("Solo puedes ver las solicitudes que tienes asignadas.");
             FacesUtil.conservarMensajes();
@@ -90,7 +90,7 @@ public class SolicitudDetalleBean implements Serializable {
         posiciones = solicitudService.posicionesEnFila();
         nuevaPrioridad = solicitud.getPrioridad();
         nuevoEjecutor = solicitud.getEjecutor();
-        tecnicoId = solicitud.getTecnico() == null ? null : solicitud.getTecnico().getId();
+        tecnicoId = solicitud.getTecnicoId();
         trabajoRealizado = solicitud.getTrabajoRealizado();
         programa = programaService.deSolicitud(id);
         fechaProgramada = solicitud.getFechaProgramada();
@@ -207,7 +207,7 @@ public class SolicitudDetalleBean implements Serializable {
             if (advertencia != null) {
                 FacesUtil.advertencia(advertencia);
             }
-            return recargar("Fecha programada: " + fechaProgramada.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            return recargar("Fecha programada: " + fechaProgramada.format(FMT_FECHA)
                     + "." + movida);
         } catch (RuntimeException e) {
             FacesUtil.error(e);
@@ -228,8 +228,7 @@ public class SolicitudDetalleBean implements Serializable {
     }
 
     private boolean esTecnicoAsignado() {
-        return sesion.isTecnico() && solicitud.getTecnico() != null
-                && solicitud.getTecnico().getId().equals(sesion.getUsuarioId());
+        return sesion.isTecnico() && sesion.getUsuarioId().equals(solicitud.getTecnicoId());
     }
 
     private boolean esGestor() {
@@ -244,23 +243,20 @@ public class SolicitudDetalleBean implements Serializable {
         return solicitud != null && SolicitudReglas.puedeEliminar(sesion.getRol());
     }
 
+    /** Hay al menos un estado al que este usuario puede llevar la solicitud. */
     public boolean isPuedeCambiarEstado() {
-        if (solicitud == null || !solicitud.isAbierta()) {
-            return false;
-        }
-        return esGestor() || esTecnicoAsignado()
-                || (solicitud.getEstado() == EstadoSolicitud.PENDIENTE && esSolicitante());
+        return !getSiguientesEstados().isEmpty();
     }
 
-    /** Estados a los que el usuario puede llevar la solicitud (el solicitante solo puede cancelarla). */
+    /** Estados a los que el usuario puede llevar la solicitud (misma regla que valida el servicio). */
     public List<EstadoSolicitud> getSiguientesEstados() {
         if (solicitud == null) {
             return List.of();
         }
-        if (!esGestor() && !esTecnicoAsignado()) {
-            return List.of(EstadoSolicitud.CANCELADO);
-        }
-        return List.copyOf(SolicitudReglas.siguientes(solicitud.getEstado()));
+        return SolicitudReglas.siguientes(solicitud.getEstado()).stream()
+                .filter(e -> SolicitudReglas.puedeCambiarEstado(sesion.getRol(), esTecnicoAsignado(), esSolicitante(),
+                        solicitud.getEstado(), e))
+                .toList();
     }
 
     public boolean isPuedeAsignarTecnico() {

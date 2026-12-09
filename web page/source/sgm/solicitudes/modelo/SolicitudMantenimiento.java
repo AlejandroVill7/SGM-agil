@@ -149,6 +149,8 @@ public class SolicitudMantenimiento implements Serializable {
     public Ejecutor getEjecutor() { return ejecutor; }
     public void setEjecutor(Ejecutor ejecutor) { this.ejecutor = ejecutor; }
     public Usuario getTecnico() { return tecnico; }
+    /** Id del técnico asignado, o null si aún no tiene. */
+    public Long getTecnicoId() { return tecnico == null ? null : tecnico.getId(); }
     public void setTecnico(Usuario tecnico) { this.tecnico = tecnico; }
     public Usuario getAutorizadaPor() { return autorizadaPor; }
     public void setAutorizadaPor(Usuario autorizadaPor) { this.autorizadaPor = autorizadaPor; }

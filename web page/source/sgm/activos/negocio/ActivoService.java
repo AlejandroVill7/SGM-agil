@@ -13,7 +13,6 @@ import sgm.comun.ReglaNegocioException;
 import sgm.comun.datos.DepartamentoFacade;
 import sgm.comun.datos.UsuarioFacade;
 import sgm.comun.modelo.Departamento;
-import sgm.comun.modelo.Rol;
 import sgm.comun.modelo.Usuario;
 import sgm.comun.negocio.BitacoraService;
 import sgm.comun.negocio.UsuarioVigente;
@@ -47,33 +46,7 @@ public class ActivoService {
         return activoFacade.find(id);
     }
 
-    /** GERENCIA y ENCARGADO_MANT editan cualquier activo; JEFE_DEPTO solo los de su departamento. */
-    public static boolean puedeEditar(Rol rol, Long departamentoUsuario, Long departamentoActivo) {
-        if (rol == Rol.GERENCIA || rol == Rol.ENCARGADO_MANT) {
-            return true;
-        }
-        return rol == Rol.JEFE_DEPTO && departamentoUsuario != null
-                && (departamentoActivo == null || departamentoUsuario.equals(departamentoActivo));
-    }
-
-    /**
-     * El bloqueo por calidad solo lo pone y lo quita el sistema al cambiar el estado de una solicitud;
-     * no se puede elegir ni quitar a mano en el formulario.
-     *
-     * @param actual estado guardado (null si el activo es nuevo)
-     */
-    public static void validarEstadoManual(EstadoActivo actual, EstadoActivo nuevo) {
-        if (actual == EstadoActivo.BLOQUEADO && nuevo != EstadoActivo.BLOQUEADO) {
-            throw new ReglaNegocioException("El activo está bloqueado por calidad: se libera solo al concluir o "
-                    + "cancelar su solicitud de mantenimiento.");
-        }
-        if (actual != EstadoActivo.BLOQUEADO && nuevo == EstadoActivo.BLOQUEADO) {
-            throw new ReglaNegocioException("El bloqueo por calidad lo aplica el sistema cuando una solicitud "
-                    + "pasa a «En proceso»; no se puede elegir a mano.");
-        }
-    }
-
-    /** Crea (id null) o actualiza un activo. */
+    /** Crea (id null) o actualiza un activo: valida, copia los datos del formulario y lo anota en la bitácora. */
     public Activo guardar(Activo datos, Long departamentoId, Long usuarioId) {
         Usuario u = UsuarioVigente.requerir(usuarioFacade, usuarioId);
         Departamento dep = departamentoFacade.find(departamentoId);
@@ -84,11 +57,51 @@ public class ActivoService {
         if (datos.getId() != null && original == null) {
             throw new ReglaNegocioException("El activo ya no existe.");
         }
-        Long depU = u.getDepartamento() == null ? null : u.getDepartamento().getId();
-        if (!puedeEditar(u.getRol(), depU, dep.getId())
-                || (original != null && !puedeEditar(u.getRol(), depU, original.getDepartamento().getId()))) {
+        verificarPermiso(u, dep, original);
+        String codigo = validarDatos(datos);
+        EstadoActivo estado = datos.getEstado() == null ? EstadoActivo.OPERATIVO : datos.getEstado();
+        ActivoReglas.validarEstadoManual(original == null ? null : original.getEstado(), estado);
+
+        Activo a = original == null ? new Activo() : original;
+        a.setCodigoInterno(codigo);
+        a.setNumeroInventario(Texto.limpio(datos.getNumeroInventario()));
+        a.setNumeroSerie(Texto.limpio(datos.getNumeroSerie()));
+        a.setNombre(datos.getNombre().trim());
+        a.setTipo(datos.getTipo());
+        a.setDepartamento(dep);
+        a.setUbicacion(Texto.limpio(datos.getUbicacion()));
+        a.setMarca(Texto.limpio(datos.getMarca()));
+        a.setModelo(Texto.limpio(datos.getModelo()));
+        a.setAnioAdquisicion(datos.getAnioAdquisicion());
+        a.setImpactaCalidad(datos.isImpactaCalidad());
+        a.setGarantiaVigente(datos.isGarantiaVigente());
+        a.setFechaFinGarantia(datos.getFechaFinGarantia());
+        a.setPolizaActiva(datos.isPolizaActiva());
+        a.setEstado(estado);
+
+        if (original == null) {
+            a.setFechaAlta(LocalDateTime.now());
+            activoFacade.createAndFlush(a);
+            bitacora.registrar(usuarioId, "ALTA", BitacoraService.ENT_ACTIVO, a.getId(), "Alta de activo " + a.getEtiqueta());
+        } else {
+            bitacora.registrar(usuarioId, "EDICION", BitacoraService.ENT_ACTIVO, a.getId(),
+                    "Edición de activo " + a.getEtiqueta() + " (estado " + a.getEstado() + ")");
+        }
+        return a;
+    }
+
+    /** El usuario debe poder editar el departamento nuevo y, si es edición, también el que tenía el activo. */
+    private static void verificarPermiso(Usuario u, Departamento nuevo, Activo original) {
+        boolean puedeNuevo = ActivoReglas.puedeEditar(u.getRol(), u.getDepartamentoId(), nuevo.getId());
+        boolean puedeOriginal = original == null
+                || ActivoReglas.puedeEditar(u.getRol(), u.getDepartamentoId(), original.getDepartamentoId());
+        if (!puedeNuevo || !puedeOriginal) {
             throw new ReglaNegocioException("No tienes permiso para registrar o editar activos de ese departamento.");
         }
+    }
+
+    /** Campos obligatorios, código único, año y garantía. Devuelve el código interno limpio y en mayúsculas. */
+    private String validarDatos(Activo datos) {
         String codigo = Texto.limpio(datos.getCodigoInterno());
         if (codigo == null) {
             throw new ReglaNegocioException("El código interno es obligatorio.");
@@ -107,33 +120,6 @@ public class ActivoService {
         if (datos.isGarantiaVigente() && datos.getFechaFinGarantia() == null) {
             throw new ReglaNegocioException("Indica la fecha de fin de la garantía vigente.");
         }
-        EstadoActivo estado = datos.getEstado() == null ? EstadoActivo.OPERATIVO : datos.getEstado();
-        validarEstadoManual(original == null ? null : original.getEstado(), estado);
-
-        Activo a = original == null ? new Activo() : original;
-        a.setCodigoInterno(codigo);
-        a.setNumeroInventario(Texto.limpio(datos.getNumeroInventario()));
-        a.setNumeroSerie(Texto.limpio(datos.getNumeroSerie()));
-        a.setNombre(datos.getNombre().trim());
-        a.setTipo(datos.getTipo());
-        a.setDepartamento(dep);
-        a.setUbicacion(Texto.limpio(datos.getUbicacion()));
-        a.setMarca(Texto.limpio(datos.getMarca()));
-        a.setModelo(Texto.limpio(datos.getModelo()));
-        a.setAnioAdquisicion(anio);
-        a.setImpactaCalidad(datos.isImpactaCalidad());
-        a.setGarantiaVigente(datos.isGarantiaVigente());
-        a.setFechaFinGarantia(datos.getFechaFinGarantia());
-        a.setPolizaActiva(datos.isPolizaActiva());
-        a.setEstado(estado);
-        if (original == null) {
-            a.setFechaAlta(LocalDateTime.now());
-            activoFacade.createAndFlush(a);
-            bitacora.registrar(usuarioId, "ALTA", BitacoraService.ENT_ACTIVO, a.getId(), "Alta de activo " + a.getEtiqueta());
-        } else {
-            bitacora.registrar(usuarioId, "EDICION", BitacoraService.ENT_ACTIVO, a.getId(),
-                    "Edición de activo " + a.getEtiqueta() + " (estado " + a.getEstado() + ")");
-        }
-        return a;
+        return codigo;
     }
 }

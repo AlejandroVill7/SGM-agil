@@ -2,13 +2,18 @@ package sgm.comun.datos;
 
 import java.util.List;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.CriteriaQuery;
 
 /**
- * Bean de acceso a datos genérico (patrón facade de NetBeans): CRUD básico sobre una entidad.
- * Las subclases son EJB @Stateless que inyectan el EntityManager de la unidad sigmaPU.
+ * Capa de datos: CRUD básico sobre una entidad (patrón facade de NetBeans).
+ * Cada subclase es un EJB @Stateless que solo agrega sus consultas propias;
+ * el EntityManager de la unidad sigmaPU se inyecta aquí una sola vez.
  */
 public abstract class AbstractFacade<T> {
+
+    @PersistenceContext(unitName = "sigmaPU")
+    protected EntityManager em;
 
     private final Class<T> entityClass;
 
@@ -16,40 +21,51 @@ public abstract class AbstractFacade<T> {
         this.entityClass = entityClass;
     }
 
-    protected abstract EntityManager getEntityManager();
-
     public void create(T entity) {
-        getEntityManager().persist(entity);
+        em.persist(entity);
     }
 
     /** Inserta y sincroniza para que el id generado quede disponible. */
     public T createAndFlush(T entity) {
-        getEntityManager().persist(entity);
-        getEntityManager().flush();
+        em.persist(entity);
+        em.flush();
         return entity;
     }
 
     public T edit(T entity) {
-        return getEntityManager().merge(entity);
+        return em.merge(entity);
     }
 
     public void remove(T entity) {
-        getEntityManager().remove(getEntityManager().merge(entity));
+        em.remove(em.merge(entity));
     }
 
     public T find(Object id) {
-        return id == null ? null : getEntityManager().find(entityClass, id);
+        return id == null ? null : em.find(entityClass, id);
     }
 
     public List<T> findAll() {
-        CriteriaQuery<T> cq = getEntityManager().getCriteriaBuilder().createQuery(entityClass);
+        CriteriaQuery<T> cq = em.getCriteriaBuilder().createQuery(entityClass);
         cq.select(cq.from(entityClass));
-        return getEntityManager().createQuery(cq).getResultList();
+        return em.createQuery(cq).getResultList();
     }
 
     public long count() {
-        CriteriaQuery<Long> cq = getEntityManager().getCriteriaBuilder().createQuery(Long.class);
-        cq.select(getEntityManager().getCriteriaBuilder().count(cq.from(entityClass)));
-        return getEntityManager().createQuery(cq).getSingleResult();
+        CriteriaQuery<Long> cq = em.getCriteriaBuilder().createQuery(Long.class);
+        cq.select(em.getCriteriaBuilder().count(cq.from(entityClass)));
+        return em.createQuery(cq).getSingleResult();
+    }
+
+    /** El primer resultado de una consulta, o null si no hubo ninguno. */
+    protected static <E> E primero(List<E> resultados) {
+        return resultados.isEmpty() ? null : resultados.get(0);
+    }
+
+    /**
+     * Id para la condición "a.id &lt;&gt; :id" cuando no hay nada que excluir: -1 (ningún registro lo tiene),
+     * porque PostgreSQL no acepta un parámetro null sin tipo.
+     */
+    protected static long idExcluido(Long id) {
+        return id == null ? -1L : id;
     }
 }

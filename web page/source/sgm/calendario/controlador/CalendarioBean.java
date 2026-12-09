@@ -186,7 +186,7 @@ public class CalendarioBean implements Serializable {
             return true;
         }
         SolicitudMantenimiento s = p.getSolicitud();
-        Long tecnicoId = s == null || s.getTecnico() == null ? null : s.getTecnico().getId();
+        Long tecnicoId = s == null ? null : s.getTecnicoId();
         return SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoId);
     }
 

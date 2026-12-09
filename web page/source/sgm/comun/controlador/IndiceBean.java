@@ -41,7 +41,7 @@ public class IndiceBean {
                 misSolicitudes = new ArrayList<>(solicitudService.deUsuario(sesion.getUsuarioId()));
                 // El Técnico solo ve las que tiene asignadas (no las que registró para otro)
                 misSolicitudes.removeIf(s -> !SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(),
-                        s.getTecnico() == null ? null : s.getTecnico().getId()));
+                        s.getTecnicoId()));
             }
         } catch (RuntimeException e) {
             FacesUtil.error(e);

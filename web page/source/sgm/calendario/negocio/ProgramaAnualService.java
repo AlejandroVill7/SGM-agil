@@ -224,7 +224,7 @@ public class ProgramaAnualService {
     }
 
     private void verificarPermiso(Usuario u, Activo activo) {
-        Long depU = u.getDepartamento() == null ? null : u.getDepartamento().getId();
+        Long depU = u.getDepartamentoId();
         if (!CalendarioReglas.puedeEditar(u.getRol(), depU, activo.getDepartamento().getId())) {
             throw new ReglaNegocioException(u.getRol() == Rol.JEFE_DEPTO
                     ? "Solo puedes programar activos de tu departamento."

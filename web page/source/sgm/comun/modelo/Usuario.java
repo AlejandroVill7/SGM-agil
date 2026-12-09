@@ -65,6 +65,8 @@ public class Usuario implements Serializable {
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
     public Departamento getDepartamento() { return departamento; }
+    /** Id del departamento, o null si no tiene. */
+    public Long getDepartamentoId() { return departamento == null ? null : departamento.getId(); }
     public void setDepartamento(Departamento departamento) { this.departamento = departamento; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }

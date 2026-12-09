@@ -83,6 +83,18 @@ public final class SolicitudReglas {
         return tecnicoAsignadoId != null && tecnicoAsignadoId.equals(usuarioId);
     }
 
+    /**
+     * Quién cambia el estado: Gerencia, el Encargado o el técnico asignado (siguiendo las transiciones);
+     * el solicitante solo puede cancelarla mientras está Pendiente.
+     */
+    public static boolean puedeCambiarEstado(Rol rol, boolean esTecnicoAsignado, boolean esSolicitante,
+            EstadoSolicitud actual, EstadoSolicitud nuevo) {
+        if (esGestor(rol) || esTecnicoAsignado) {
+            return true;
+        }
+        return esSolicitante && actual == EstadoSolicitud.PENDIENTE && nuevo == EstadoSolicitud.CANCELADO;
+    }
+
     /** El historial (bitácora) de una solicitud no se le muestra al Técnico. */
     public static boolean puedeVerHistorial(Rol rol) {
         return rol != Rol.TECNICO;

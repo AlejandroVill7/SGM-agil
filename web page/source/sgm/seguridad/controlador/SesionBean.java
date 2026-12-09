@@ -55,7 +55,7 @@ public class SesionBean implements Serializable {
     public String getRolEtiqueta() { return usuario == null ? "" : usuario.getRol().getEtiqueta(); }
 
     public Long getDepartamentoId() {
-        return usuario == null || usuario.getDepartamento() == null ? null : usuario.getDepartamento().getId();
+        return usuario == null ? null : usuario.getDepartamentoId();
     }
 
     public String getDepartamentoNombre() {

@@ -191,7 +191,7 @@ public class SolicitudListaBean implements Serializable {
 
     /** true si el usuario puede ver esta solicitud (regla en SolicitudReglas.puedeVer). */
     private boolean visible(SolicitudMantenimiento s) {
-        Long tecnicoId = s.getTecnico() == null ? null : s.getTecnico().getId();
+        Long tecnicoId = s.getTecnicoId();
         return SolicitudReglas.puedeVer(sesion.getRol(), sesion.getUsuarioId(), tecnicoId);
     }
 

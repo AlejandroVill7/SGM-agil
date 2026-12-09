@@ -2,8 +2,6 @@ package sgm.solicitudes.datos;
 
 import java.util.List;
 import jakarta.ejb.Stateless;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import sgm.comun.datos.AbstractFacade;
 import sgm.solicitudes.modelo.EvidenciaMantenimiento;
 
@@ -11,16 +9,8 @@ import sgm.solicitudes.modelo.EvidenciaMantenimiento;
 @Stateless
 public class EvidenciaFacade extends AbstractFacade<EvidenciaMantenimiento> {
 
-    @PersistenceContext(unitName = "sigmaPU")
-    private EntityManager em;
-
     public EvidenciaFacade() {
         super(EvidenciaMantenimiento.class);
-    }
-
-    @Override
-    protected EntityManager getEntityManager() {
-        return em;
     }
 
     /** Evidencias de una solicitud, la más reciente primero. */

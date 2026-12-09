@@ -140,4 +140,21 @@ class SolicitudReglasTest {
         assertTrue(SolicitudReglas.puedeVerHistorial(Rol.GERENCIA));
         assertTrue(SolicitudReglas.puedeVerHistorial(Rol.CALIDAD));
     }
+
+    @Test
+    @DisplayName("Cambian el estado: gestores y técnico asignado; el solicitante solo cancela mientras está Pendiente")
+    void quienCambiaElEstado() {
+        assertTrue(SolicitudReglas.puedeCambiarEstado(Rol.ENCARGADO_MANT, false, false,
+                EstadoSolicitud.PENDIENTE, EstadoSolicitud.EN_PROCESO));
+        assertTrue(SolicitudReglas.puedeCambiarEstado(Rol.TECNICO, true, false,
+                EstadoSolicitud.EN_PROCESO, EstadoSolicitud.CONCLUIDO));
+        assertTrue(SolicitudReglas.puedeCambiarEstado(Rol.JEFE_DEPTO, false, true,
+                EstadoSolicitud.PENDIENTE, EstadoSolicitud.CANCELADO));
+        assertFalse(SolicitudReglas.puedeCambiarEstado(Rol.JEFE_DEPTO, false, true,
+                EstadoSolicitud.PENDIENTE, EstadoSolicitud.EN_PROCESO));
+        assertFalse(SolicitudReglas.puedeCambiarEstado(Rol.JEFE_DEPTO, false, true,
+                EstadoSolicitud.EN_PROCESO, EstadoSolicitud.CANCELADO));
+        assertFalse(SolicitudReglas.puedeCambiarEstado(Rol.CALIDAD, false, false,
+                EstadoSolicitud.PENDIENTE, EstadoSolicitud.CANCELADO));
+    }
 }

@@ -9,6 +9,7 @@ import java.util.List;
 import sgm.activos.modelo.Activo;
 import sgm.activos.modelo.EstadoActivo;
 import sgm.activos.modelo.TipoActivo;
+import sgm.activos.negocio.ActivoReglas;
 import sgm.activos.negocio.ActivoService;
 import sgm.comun.modelo.Departamento;
 import sgm.comun.negocio.DepartamentoService;
@@ -103,8 +104,8 @@ public class ActivoBean implements Serializable {
     }
 
     public boolean isPuedeEditar(Activo a) {
-        return sesion.isAutenticado() && ActivoService.puedeEditar(sesion.getRol(), sesion.getDepartamentoId(),
-                a.getDepartamento() == null ? null : a.getDepartamento().getId());
+        return sesion.isAutenticado() && ActivoReglas.puedeEditar(sesion.getRol(), sesion.getDepartamentoId(),
+                a.getDepartamentoId());
     }
 
     /** Departamentos que el usuario puede asignar en el formulario. */
